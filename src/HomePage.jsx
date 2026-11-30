@@ -5,11 +5,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Mark, Ring } from './ui'
+import { Mark, Ring, Avatar } from './ui'
+import { NUDGES } from './coach/lib'
 import LiveNeeds from './site/LiveNeeds'
-import { m, LazyMotion, AnimatePresence, MotionConfig, useInView, useScroll, useTransform, useMotionValue, useSpring } from 'motion/react'
+import { m, LazyMotion, AnimatePresence, MotionConfig, useInView, useScroll, useTransform, useMotionValue, useSpring, useAnimationFrame } from 'motion/react'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
+// The app's own ready-made messages (src/coach/lib.js), so the site shows the real wording.
+const NUDGE_TEXT = { missed: NUDGES.missed[0].body, quiet: NUDGES.quiet[1].body, away: NUDGES.away[0].body, shout: NUDGES.general[1].body }
 
 // Motion (motion.dev). One spring feel for the whole page: quick, settled, no wobble.
 // MotionConfig reducedMotion="user" turns movement into plain fades for people who ask for less.
@@ -325,7 +328,7 @@ const WEEK = [
     day: 'Mon', time: '6am',
     title: "See how everyone's going.",
     body: 'Before your first session you can see every client at a glance: engaged, drifting or at risk, and who has trained this week. Worked out for you, every day.',
-    shot: 'health', narrow: true,
+    shot: 'dash', close: 'health',
     alt: 'Your clients at a glance: six clients, four engaged, one drifting, one at risk, and who has trained this week',
   },
   {
@@ -337,17 +340,17 @@ const WEEK = [
   },
   {
     day: 'Mon', time: '12:30pm',
-    title: "Sophie's gone quiet. The message is written.",
-    body: 'Ready-made messages for missed sessions, quiet weeks and time away. Change a word or two, then send it in the app or as a text.',
-    shot: 'reachcard',
-    alt: 'Reach out to Sophie: a ready-made message to edit, then send in the app or as a text',
+    title: "A client's gone quiet? The message is written.",
+    body: 'Ready-made messages for missed sessions, quiet weeks, time away and a well done. Pick one, change a word or two, then send it in the app or as a text.',
+    kind: 'messages',
+    alt: 'Four ready-made messages: missed sessions, a quiet week, time away and a shout-out',
   },
   {
     day: 'Tue', time: '5:45pm',
-    title: 'Jane trains your program.',
-    body: "Every set laid out with your targets. If the rack is taken she can swap the exercise for that session, and you'll see what she did instead.",
-    shot: 'log', phone: true,
-    alt: "Logging a workout with the coach's targets and a Swap exercise button",
+    title: 'Jane does her session, set by set.',
+    body: "She sees your plan with every target, ticks each set as she goes, and can swap an exercise if the rack is taken. When she's done, you see it.",
+    kind: 'session',
+    alt: "Jane's session in the app: the plan for today, logging sets against your targets, and the finished screen",
   },
   {
     day: 'Sun', time: '7:30pm',
@@ -433,20 +436,31 @@ function Included() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={INCLUDED[at].tab}><dl key={at} className="mt-6 border-t border-line">
-        {INCLUDED[at].items.map(([name, body], i) => (
-          <m.div
-            key={name}
-            className="border-b border-line py-4 sm:grid sm:grid-cols-[220px_1fr] sm:gap-6"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...SPRING, delay: 0.04 * i }}
-          >
-            <dt className="text-[17px] font-bold">{name}</dt>
-            <dd className="mt-0.5 sm:mt-0 text-[16px] leading-relaxed text-muted">{body}</dd>
-          </m.div>
-        ))}
-      </dl></div>
+      {/* Every tab's list sits in the same spot, so the box is always as tall as the longest
+          one and the page below never moves when the tab changes. */}
+      <div className="grid mt-6">
+        {INCLUDED.map((g, gi) => {
+          const on = gi === at
+          return (
+            <div key={g.tab} role="tabpanel" aria-label={g.tab} aria-hidden={!on || undefined} className={cx('[grid-area:1/1]', !on && 'invisible')}>
+              <dl key={on ? `on-${at}` : 'off'} className="border-t border-line">
+                {g.items.map(([name, body], i) => (
+                  <m.div
+                    key={name}
+                    className="border-b border-line py-4 sm:grid sm:grid-cols-[220px_1fr] sm:gap-6"
+                    initial={on ? { opacity: 0, y: 10 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...SPRING, delay: 0.04 * i }}
+                  >
+                    <dt className="text-[17px] font-bold">{name}</dt>
+                    <dd className="mt-0.5 sm:mt-0 text-[16px] leading-relaxed text-muted">{body}</dd>
+                  </m.div>
+                ))}
+              </dl>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -467,8 +481,9 @@ const FAQ = [
   { q: "Who can see my clients' information?", a: "Only you and each client. Coaches see their own clients and nobody else's, clients see only their own information, and progress photos stay private to the client and their coach." },
 ]
 
-// The client app, tab by tab in the app's own order. Phones swipe; on computers three show
-// at once and it steps along by itself until the visitor uses the arrows. All the same size.
+// The client app, tab by tab in the app's own order, on a row that drifts along by itself and
+// loops forever. It stops while the mouse is over it, can be dragged or swiped, and the arrows
+// on either side move it one screen. Still for reduced motion (arrows and swipe still work).
 const CLIENT = [
   ['home', "This week, and what's on today", "Home: this week ring, today's session, calories and water"],
   ['train', 'Their program, week by week', "Training: the coach's program with this week's sessions"],
@@ -476,72 +491,174 @@ const CLIENT = [
   ['progress', 'Weight, measurements and photos', 'Progress: body weight trend, weigh-ins and measurements'],
   ['msgs', 'Check-ins and messages with you', 'Messages with the coach, including a daily check-in'],
 ]
-
-// Card-by-card scrolling for a snap row: how far one card is, the last position, and moving.
-const stepOf = (el) => {
-  const card = el?.firstElementChild
-  return card ? card.offsetWidth + (parseFloat(getComputedStyle(el).columnGap) || 0) : 1
-}
-const lastOf = (el) => (el ? Math.round((el.scrollWidth - el.clientWidth) / stepOf(el)) : 0)
-const scrollToCard = (el, i) => el?.scrollTo({ left: i * stepOf(el), behavior: calmNow() ? 'auto' : 'smooth' })
+const DRIFT = 0.035 // pixels per millisecond, about 35 a second
 
 function ClientScreens() {
-  const track = useRef(null)
-  const [at, setAt] = useState(0)
-  const [chosen, setChosen] = useState(false)
+  const box = useRef(null)
+  const items = useRef([])
+  const loop = useRef(0) // width of one full set of screens
+  const holdUntil = useRef(0) // after a drag or an arrow, wait a moment before drifting again
+  const drag = useRef(null)
+  const target = useRef(null) // where an arrow press is gliding the row to
   const [hover, setHover] = useState(false)
-  const [inView, setInView] = useState(false)
-  const [max, setMax] = useState(CLIENT.length - 1) // last position the row can scroll to
-  const onScroll = () => { setAt(Math.round(track.current.scrollLeft / stepOf(track.current))); setMax(lastOf(track.current)) }
-  const nudge = (d) => { setChosen(true); scrollToCard(track.current, Math.max(0, Math.min(max, at + d))) }
+  const seen = useInView(box, { amount: 0.25 })
+  const x = useMotionValue(0)
+  // x keeps counting; what's shown is wrapped into one set's width, so the row never ends.
+  const shown = useTransform(x, (v) => {
+    const L = loop.current
+    if (!L) return v
+    const r = v % L
+    return r > 0 ? r - L : r
+  })
 
   useEffect(() => {
-    const measure = () => setMax(lastOf(track.current))
+    const measure = () => {
+      const a = items.current[0]
+      const b = items.current[CLIENT.length]
+      if (a && b) loop.current = b.offsetLeft - a.offsetLeft
+    }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  useEffect(() => {
-    if (calmNow() || !track.current || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.5 })
-    io.observe(track.current)
-    return () => io.disconnect()
-  }, [])
-  const playing = inView && !hover && !chosen && wideNow() && !calmNow()
-  useEffect(() => {
-    if (!playing) return
-    const t = setTimeout(() => scrollToCard(track.current, at >= max ? 0 : at + 1), 3200)
-    return () => clearTimeout(t)
-  }, [playing, at, max])
+  useAnimationFrame((_, delta) => {
+    if (target.current !== null) {
+      // glide to the next screen, easing out
+      const left = target.current - x.get()
+      if (Math.abs(left) < 0.5) { x.set(target.current); target.current = null } else x.set(x.get() + left * Math.min(1, delta / 110))
+      return
+    }
+    if (calmNow() || hover || drag.current || !seen || performance.now() < holdUntil.current) return
+    x.set(x.get() - delta * DRIFT)
+  })
 
-  const arrow = 'w-11 h-11 rounded-full border border-line-strong inline-flex items-center justify-center text-ink hover:bg-surface disabled:opacity-30 disabled:hover:bg-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  const step = () => (loop.current || 1) / CLIENT.length
+  const nudge = (d) => {
+    holdUntil.current = performance.now() + 3000
+    const to = (target.current ?? x.get()) - d * step()
+    if (calmNow()) x.set(to)
+    else target.current = to
+  }
+  const down = (e) => {
+    target.current = null
+    drag.current = { from: e.clientX, x0: x.get() }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const move = (e) => { if (drag.current) x.set(drag.current.x0 + (e.clientX - drag.current.from)) }
+  const up = () => { drag.current = null; holdUntil.current = performance.now() + 2000 }
+
+  const arrow = 'absolute z-10 top-[38%] -translate-y-1/2 w-12 h-12 rounded-full bg-surface/95 backdrop-blur text-ink border border-line shadow-[0_12px_30px_-14px_var(--shadow)] inline-flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  const card = (name, label, alt, i, copy) => (
+    <m.li
+      key={`${copy}-${name}`}
+      ref={(el) => { items.current[copy * CLIENT.length + i] = el }}
+      aria-hidden={copy > 0 || undefined}
+      whileHover={{ y: -8 }}
+      transition={SPRING}
+      className="shrink-0 w-[64cqw] sm:w-[calc((100cqw-2rem)/2)] lg:w-[calc((100cqw-4rem)/3)]"
+    >
+      <Screen name={name} alt={copy > 0 ? '' : alt} className="w-full h-auto aspect-[780/1688] rounded-[32px] border border-line shadow-[0_24px_60px_-30px_var(--shadow)] pointer-events-none select-none" />
+      <p className="mt-4 text-[16px] font-bold">{label}</p>
+    </m.li>
+  )
   return (
-    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <div className="hidden sm:flex justify-end gap-2 -mt-14 mb-3">
-        <button type="button" className={arrow} onClick={() => nudge(-1)} disabled={at <= 0} aria-label="Previous screen"><ChevronLeft size={20} /></button>
-        <button type="button" className={arrow} onClick={() => nudge(1)} disabled={at >= max} aria-label="Next screen"><ChevronRight size={20} /></button>
+    <div
+      ref={box}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => { setHover(false); up() }}
+      className="relative mt-12 -mx-4 sm:mx-0 [container-type:inline-size]"
+    >
+      <button type="button" className={cx(arrow, 'left-2 sm:-left-3')} onClick={() => nudge(-1)} aria-label="Previous screen"><ChevronLeft size={22} /></button>
+      <button type="button" className={cx(arrow, 'right-2 sm:-right-3')} onClick={() => nudge(1)} aria-label="Next screen"><ChevronRight size={22} /></button>
+      <div className="overflow-hidden sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+        <m.ul
+          aria-label="Screens from the client app"
+          style={{ x: shown }}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          className="flex gap-5 sm:gap-8 px-4 sm:px-0 pt-3 pb-2 w-max cursor-grab active:cursor-grabbing touch-pan-y"
+        >
+          {CLIENT.map(([n, l, a], i) => card(n, l, a, i, 0))}
+          {CLIENT.map(([n, l, a], i) => card(n, l, a, i, 1))}
+        </m.ul>
       </div>
-      <ol
-        ref={track}
-        onScroll={onScroll}
-        onPointerDown={() => setChosen(true)}
-        tabIndex={0}
-        aria-label="Screens from the client app"
-        className="focus-visible:outline-2 focus-visible:outline-ink mt-12 sm:mt-0 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-5 sm:gap-8 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {CLIENT.map(([name, label, alt]) => (
-          <m.li key={name} whileHover={{ y: -8 }} transition={SPRING} className="snap-start shrink-0 w-[68%] sm:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]">
-            <Screen name={name} alt={alt} className="w-full h-auto aspect-[780/1688] rounded-[32px] border border-line shadow-[0_24px_60px_-30px_var(--shadow)]" />
-            <p className="mt-4 text-[16px] font-bold">{label}</p>
-          </m.li>
-        ))}
-      </ol>
     </div>
   )
 }
 
-// The week, one moment at a time, with a ring that fills as the week goes, like the client's
+// Moment 3: four of the ready-made messages, the way a coach picks one.
+const MESSAGES = [
+  ['Missed sessions', 'Sophie Brown', NUDGE_TEXT.missed],
+  ['A quiet week', 'Tom Nguyen', NUDGE_TEXT.quiet],
+  ['Been away', 'Priya Shah', NUDGE_TEXT.away],
+  ['A well done', 'Daniel Wright', NUDGE_TEXT.shout],
+]
+function MessageCards({ few }) {
+  const list = few ? MESSAGES.slice(0, 2) : MESSAGES
+  return (
+    <div className={cx('grid gap-3 sm:gap-4 w-full', few ? 'grid-cols-1' : 'grid-cols-2')}>
+      {list.map(([label, name, body], i) => (
+        <m.div
+          key={label}
+          className="rounded-[18px] bg-surface text-ink p-4 sm:p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,0.6)] text-left"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...SPRING, delay: 0.08 * i }}
+        >
+          <div className="flex items-center gap-2.5">
+            <Avatar name={name} size={30} />
+            <div className="min-w-0">
+              <p className="m-0 text-[13px] font-bold leading-tight truncate">{name}</p>
+              <p className="m-0 text-[12px] text-muted leading-tight">{label}</p>
+            </div>
+          </div>
+          <p className={cx('m-0 mt-3 text-[13px] sm:text-[14px] leading-relaxed', few && 'line-clamp-3')}>{body.split('{first name}').join(name.split(' ')[0])}</p>
+          <div className={cx('mt-3 gap-2', few ? 'hidden' : 'flex')}>
+            <span className="h-7 px-3 rounded-full bg-accent text-on-accent text-[12px] font-bold inline-flex items-center">Send in the app</span>
+            <span className="h-7 px-3 rounded-full border border-line text-[12px] font-bold inline-flex items-center">Text</span>
+          </div>
+        </m.div>
+      ))}
+    </div>
+  )
+}
+
+// Moment 4: the whole session on three phones: today's plan, logging sets, done.
+const SESSION = [
+  ['sess-plan', "Today's plan: Lower A, five exercises and sixteen sets"],
+  ['sess-log', "Logging sets against the coach's kg and reps targets"],
+  ['sess-done', 'Done. Not finished. One of three sessions this week, with a new best'],
+]
+function SessionPhones({ fan }) {
+  return (
+    <div className={cx('relative w-full flex items-center justify-center h-full', fan ? 'max-w-[320px]' : 'gap-4 xl:gap-6')}>
+      {SESSION.map(([name, alt], i) => (
+        <m.div
+          key={name}
+          className={cx('h-full', fan && i !== 1 && 'absolute', fan && i === 0 && 'left-0 scale-[0.86] -rotate-3', fan && i === 2 && 'right-0 scale-[0.86] rotate-3', fan && i === 1 && 'relative z-10')}
+          initial={{ opacity: 0, y: 26 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...SPRING, delay: 0.1 * i }}
+        >
+          <Screen name={name} alt={alt} className="h-full w-auto aspect-[780/1688] rounded-[22px] sm:rounded-[26px] shadow-[0_30px_60px_-30px_rgba(0,0,0,0.65)]" />
+        </m.div>
+      ))}
+    </div>
+  )
+}
+
+// What a moment shows: a screen, the message cards or the session phones.
+function MomentVisual({ w, phone }) {
+  if (w.kind === 'messages') return <MessageCards few={phone} />
+  if (w.kind === 'session') return <SessionPhones fan={phone} />
+  if (phone) return <Screen name={w.shot} close={w.close} alt={w.alt} className="max-h-full max-w-full w-auto h-auto rounded-[14px]" />
+  return <Screen name={w.shot} alt={w.alt} className="max-h-full max-w-full w-auto h-auto rounded-[14px] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.6)]" />
+}
+
+// The week, one moment, with a ring that fills as the week goes, like the client's
 // week ring in the app. Big screens: pick a moment and the screen changes. Phones: swipe across.
 function Week() {
   const [at, setAt] = useState(0)
@@ -639,18 +756,14 @@ function Week() {
           <div className="relative aspect-[1600/1025]">
             <AnimatePresence initial={false}>
               <m.div
-                key={cur.shot}
+                key={cur.time}
                 className="absolute inset-0 flex items-center justify-center"
                 initial={{ opacity: 0, y: 24, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -16, scale: 0.98 }}
                 transition={SPRING}
               >
-                <Screen
-                  name={cur.shot}
-                  alt={cur.alt}
-                  className={cx('max-h-full max-w-full w-auto h-auto shadow-[0_30px_70px_-30px_rgba(0,0,0,0.6)]', cur.phone ? 'rounded-[28px]' : 'rounded-[14px]')}
-                />
+                <MomentVisual w={cur} />
               </m.div>
             </AnimatePresence>
           </div>
@@ -669,7 +782,7 @@ function Week() {
               <h3 className="font-display text-[26px] leading-[1.05]">{w.title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-hero-muted">{w.body}</p>
               <div className="mt-5 h-[340px] flex items-center justify-center">
-                <Screen name={w.shot} close={w.close} alt={w.alt} className={cx('max-h-full max-w-full w-auto h-auto', w.phone ? 'rounded-[24px]' : 'rounded-[14px]')} />
+                <MomentVisual w={w} phone />
               </div>
             </li>
           ))}
@@ -855,9 +968,9 @@ export default function HomePage() {
               </m.div>
             ))}
           </div>
-          <div className="mt-10 space-y-2 text-[15px] leading-relaxed text-muted max-w-[44em]">
+          <div className="mt-10 space-y-2 text-[15px] leading-relaxed text-muted">
             <p>Prices in Australian dollars. Coaching more than {FOUNDING.clients} clients, or running a team of coaches? Bigger plans are on the way.</p>
-            <p>Training on your own, without a coach? The UNFNSHD app for one, with workouts, programs, food and progress, will be A$14.99 a month. It opens after the coach beta.</p>
+            <p>Training without a coach? The UNFNSHD app for one, with workouts, programs, food and progress, will be A$14.99 a month once the coach beta ends.</p>
           </div>
         </section>
 
