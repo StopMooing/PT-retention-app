@@ -1,9 +1,11 @@
 // Edit a client's name, email and phone. Before they join, the email is the one their
-// invite link signs up with, so a typo here is fixed here. Also where a client goes on a
-// break (pause) or leaves (archive).
+// invite link signs up with, so a typo here is fixed here. Also whether they can browse the
+// on-demand programs (coached clients normally see only your plan and your Workouts), and
+// where a client goes on a break (pause) or leaves (archive).
 import { useState } from 'react'
 import { Archive, Pause } from 'lucide-react'
 import { Sheet, Field, Button } from '../../ui'
+import { Toggle } from '../../tools/kit'
 import { addDays, toLocalDateStr, isPaused } from '../lib'
 
 // How long a break lasts. null weeks = until the coach ends it.
@@ -16,7 +18,7 @@ export default function EditDetailsSheet({ open, onClose, client, onSave, onArch
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   // Fresh copy of the client each time the sheet opens.
-  const f = form ?? { full_name: client.full_name ?? '', email: client.email ?? '', phone: client.phone ?? '' }
+  const f = form ?? { full_name: client.full_name ?? '', email: client.email ?? '', phone: client.phone ?? '', can_browse_programs: !!client.can_browse_programs }
   const set = (k) => (e) => setForm({ ...f, [k]: e.target.value })
 
   function close() { setForm(null); setError(null); setPausing(false); onClose() }
@@ -47,7 +49,7 @@ export default function EditDetailsSheet({ open, onClose, client, onSave, onArch
     if (!f.full_name.trim()) { setError('Add their name.'); return }
     setSaving(true)
     setError(null)
-    const err = await onSave({ full_name: f.full_name.trim(), email: f.email.trim() || null, phone: f.phone.trim() || null })
+    const err = await onSave({ full_name: f.full_name.trim(), email: f.email.trim() || null, phone: f.phone.trim() || null, can_browse_programs: f.can_browse_programs })
     setSaving(false)
     if (err) { setError(err); return }
     close()
@@ -62,6 +64,13 @@ export default function EditDetailsSheet({ open, onClose, client, onSave, onArch
           hint={client.user_id ? 'For your records. Their sign-in email stays the same.' : 'Their invite link signs up with this email.'}
         />
         <Field label="Phone" type="tel" value={f.phone} onChange={set('phone')} autoComplete="off" />
+        <div className="flex items-center gap-3 rounded-[16px] bg-surface-2 px-4 py-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold text-ink">Can browse on-demand programs</span>
+            <span className="block text-[13px] text-muted">Off: they see only the plan you set, plus your Workouts for an extra day.</span>
+          </span>
+          <Toggle checked={f.can_browse_programs} onChange={(v) => setForm({ ...f, can_browse_programs: v })} label="Can browse on-demand programs" />
+        </div>
         {error && <p role="alert" className="text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
         <Button type="submit" size="lg" block disabled={saving}>{saving ? 'Saving' : 'Save'}</Button>
         {onPause && !client.archived_at && !isPaused(client) && (

@@ -182,10 +182,10 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
         }
         return json(200, next)
       }
-      if (fn === 'copy_program') {
+      if (fn === 'copy_program' || fn === 'copy_program_for_client') {
         const src = db.programs.find((p) => p.id === b.p_program)
         if (!src) return json(400, { message: 'not_found' })
-        const np = { ...src, id: uid(), created_by: user?.id ?? null, is_on_demand: false, kind: 'program', created_at: new Date().toISOString() }
+        const np = { ...src, id: uid(), created_by: user?.id ?? null, is_on_demand: false, kind: 'program', client_id: fn === 'copy_program_for_client' ? b.p_client : null, created_at: new Date().toISOString() }
         db.programs.push(np)
         for (const d of db.program_workouts.filter((w) => w.program_id === b.p_program)) {
           const nd = { ...d, id: uid(), program_id: np.id }

@@ -1,8 +1,8 @@
 // Training: the assigned program, the schedule (drag to move on desktop), logged
 // sessions and personal bests. All saving happens in ClientProfile.jsx.
-import { Fragment, useState, useEffect } from 'react'
+import { Fragment, useState, useEffect, lazy, Suspense } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, closestCenter, useDraggable, useDroppable } from '@dnd-kit/core'
-import { ClipboardList, ChevronLeft, ChevronRight, ChevronDown, Plus, X, CalendarPlus, Trophy, Search, Check, Dumbbell, AlertCircle } from 'lucide-react'
+import { ClipboardList, ChevronLeft, ChevronRight, ChevronDown, Plus, X, CalendarPlus, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil } from 'lucide-react'
 import { Button, Card, Chip, Segmented, Sheet, EmptyState, Field } from '../../ui'
 import { supabase } from '../../supabase'
 import { Panel } from './parts'
@@ -12,6 +12,10 @@ import { prescriptionText } from '../../lib/setTargets.js'
 import { defaultStartDate, defaultTrainingDays, trainingDaysFor, planReady, planWeeks, planSessionCount, daysPerWeek, PAST_START_NOTE } from '../../lib/schedule.js'
 import { fetchIntake } from '../../lib/intake'
 import ProgramBlocks from './ProgramBlocks'
+import NewBlockSheet from './NewBlockSheet'
+
+// The program builder, opened inside the Training tab for one of the client's own blocks.
+const ProgramBuilder = lazy(() => import('../../ProgramBuilder'))
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -235,8 +239,8 @@ function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, 
     return () => { live = false }
   }, [open, clientId])
   function close() { setSearch(''); setSelected(null); setError(null); setStartDate(firstStart()); onClose() }
-  // Single ready-made workouts are for one-off sessions, not a whole program.
-  const list = allPrograms.filter((p) => !(p.readyMade && p.kind === 'workout') && p.name?.toLowerCase().includes(search.toLowerCase()))
+  // Single workouts are for one-off sessions, not a whole program.
+  const list = allPrograms.filter((p) => p.kind !== 'workout' && p.name?.toLowerCase().includes(search.toLowerCase()))
   const dayCount = (p) => daysPerWeek(allProgramWorkouts.filter((pw) => pw.program_id === p.id))
   const n = selected ? dayCount(selected) : 0
   const ready = !!selected && (n === 0 ? !!startDate : planReady({ dayCount: n, startDate, trainingDays, minDate: null }))
@@ -268,7 +272,7 @@ function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, 
       <p className="text-[13px] text-muted -mt-1 mb-3">
         {queue
           ? `Pick what ${clientName} does after ${programAssignment?.programs?.name || 'this program'}. Its sessions go on the calendar now, and it becomes their program on the start day.`
-          : `Pick a program, when ${clientName} starts and the days they train. Every week goes on the schedule.`}
+          : `Pick a program, when ${clientName} starts and the days they train. ${clientName} gets their own copy, so you can change it just for them. Every week goes on the schedule.`}
       </p>
       {preferred && <p className="text-[13px] text-ink bg-surface-2 rounded-[14px] px-4 py-2.5 mb-3">{clientName} can usually train {preferred.map((d) => WEEKDAY_NAMES[d - 1]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Their days are picked from these.</p>}
       <label className="relative block mb-2">
@@ -504,7 +508,8 @@ export default function TrainingTab(props) {
   const [start, setStart] = useState(() => mondayOf(new Date()))
   const [addDate, setAddDate] = useState(null)
   const [autoOpen, setAutoOpen] = useState(false)
-  const [queueOpen, setQueueOpen] = useState(false)
+  const [newBlock, setNewBlock] = useState(null) // { count } while the New block sheet is open
+  const [editingBlockId, setEditingBlockId] = useState(null)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [dragging, setDragging] = useState(null)
@@ -538,6 +543,21 @@ export default function TrainingTab(props) {
     onMoveWorkout(active.id, over.id)
   }
 
+  // A block of the client's open in the builder takes over the tab until Back.
+  if (editingBlockId) {
+    return (
+      <Suspense fallback={null}>
+        <ProgramBuilder
+          user={{ id: props.coachId }}
+          openProgramId={editingBlockId}
+          exitLabel={`${firstName(client.full_name)}'s training`}
+          onExit={() => { setEditingBlockId(null); props.onBlocksChanged?.() }}
+        />
+      </Suspense>
+    )
+  }
+  const ownCurrent = programAssignment?.programs?.client_id === client.id
+
   return (
     <div className="space-y-3 lg:space-y-4">
       {/* Program */}
@@ -564,6 +584,7 @@ export default function TrainingTab(props) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {ownCurrent && <Button size="sm" onClick={() => setEditingBlockId(programAssignment.programs.id)}><Pencil size={16} /> Edit</Button>}
           {programAssignment && <Button variant="secondary" size="sm" onClick={() => setAutoOpen(true)}><CalendarPlus size={16} /> Fill schedule</Button>}
           <Button variant={programAssignment ? 'secondary' : 'primary'} size="sm" onClick={() => setAssignOpen(true)}>{programAssignment ? 'Change' : 'Assign program'}</Button>
           {programAssignment && <Button variant="danger" size="sm" onClick={() => setRemoveOpen(true)}>Remove</Button>}
@@ -573,7 +594,7 @@ export default function TrainingTab(props) {
       <ProgramBlocks
         client={client} programAssignment={programAssignment} programWorkouts={programWorkouts}
         allPrograms={allPrograms} allProgramWorkouts={allProgramWorkouts}
-        refreshKey={props.blocksKey} onLineUp={() => setQueueOpen(true)} onUnqueue={props.onUnqueueProgram}
+        refreshKey={props.blocksKey} onNewBlock={(count) => setNewBlock({ count })} onOpen={setEditingBlockId} onUnqueue={props.onUnqueueProgram}
       />
       <ClientMadePrograms client={client} />
 
@@ -700,17 +721,22 @@ export default function TrainingTab(props) {
           return res
         }}
       />
-      {queueOpen && (
-        <AssignProgramSheet
-          open queue
-          queueStart={props.nextBlockStart}
-          onClose={() => setQueueOpen(false)}
-          clientId={client.id}
+      {newBlock && (
+        <NewBlockSheet
+          open
+          onClose={() => setNewBlock(null)}
+          client={client}
           clientName={firstName(client.full_name)}
+          programAssignment={programAssignment}
+          nextBlockStart={props.nextBlockStart}
+          blockCount={newBlock.count}
           allPrograms={allPrograms}
           allProgramWorkouts={allProgramWorkouts}
-          programAssignment={programAssignment}
-          onAssign={props.onQueueProgram}
+          onCreate={async (f) => {
+            const res = await props.onNewBlock(f)
+            if (res?.ok) { setNewBlock(null); setEditingBlockId(res.id) }
+            return res
+          }}
         />
       )}
       {autoOpen && (

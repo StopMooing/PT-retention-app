@@ -7,7 +7,7 @@ import { fetchUnreadCounts, fetchLatestPerThread } from '../lib/messages'
 import { clientStatus, sessionsLast7, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, isPaused, pauseEnded, checkinDaysLate, programEnding, dayOf, breakEnd } from './lib'
 import { fetchReachOuts, latestByClient } from './reachOuts'
 import { latestPB } from '../client/metrics'
-import { useMessageEvent, READ, INCOMING } from './messages/events'
+import { useMessageEvent, READ, INCOMING, REPLIED } from './messages/events'
 import { fetchTasks, fetchTaskEntries, withStatus } from '../lib/clientTasksData'
 
 export function useCoachClients(user) {
@@ -122,6 +122,10 @@ export function useCoachClients(user) {
   }, [clients, user.id])
   useMessageEvent(INCOMING, refreshMessages)
   useMessageEvent(READ, refreshMessages)
+  // A check-in reply sent anywhere (Overview's Reply, Messages, the profile) clears its row.
+  useMessageEvent(REPLIED, useCallback((ci) => {
+    setCheckins((prev) => prev.map((c) => (c.id === ci.id ? { ...c, coach_reply: ci.coach_reply } : c)))
+  }, []))
 
   useEffect(() => {
     fetchData()

@@ -167,9 +167,9 @@ export default function ClientApp() {
       const hintOk = hint && hint.id === id && (hint.pt_id ?? null) === (clientRow.pt_id ?? null)
       writeClientHint(user.id, clientRow)
 
-      // The on-demand library is only for the Programs list, so the app opens without
-      // waiting for it and the list fills in when it arrives.
-      fetchOnDemand().then(setOnDemand)
+      // The on-demand library (or, with a coach, their Workouts) is only for the lists, so the
+      // app opens without waiting for it and the lists fill in when it arrives.
+      fetchOnDemand({ coachId: clientRow.pt_id ?? null, browse: !clientRow.pt_id || !!clientRow.can_browse_programs }).then(setOnDemand)
       const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, coach, daily, unread, water] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
       setAssignment(asgn.assignment)
       setProgramWorkouts(asgn.programWorkouts)

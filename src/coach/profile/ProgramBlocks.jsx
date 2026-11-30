@@ -1,10 +1,11 @@
 // Training tab: every program block this client has done, the current one and the one lined
-// up next, with dates and sessions done, plus the client's break if they had one. "Line up
-// next block" picks what starts after the current program; private.start_queued_programs
-// makes it their program on the start day. Reads program_assignments itself (refreshKey
+// up next, with dates and sessions done, plus the client's break if they had one. "New block"
+// builds the next one for this client (NewBlockSheet); private.start_queued_programs makes a
+// lined-up block their program on the start day. Blocks that belong to the client
+// (programs.client_id) open in the builder. Reads program_assignments itself (refreshKey
 // reloads it after a change).
 import { useEffect, useState } from 'react'
-import { Layers, Plus, X } from 'lucide-react'
+import { Layers, Plus, X, Pencil } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Button, Chip } from '../../ui'
 import { Panel } from './parts'
@@ -29,11 +30,11 @@ function buildBlocks(rows, days, logs, today = toLocalDateStr()) {
     }
     const ids = new Set(own.map((d) => d.id))
     const sessions = logs.filter((l) => ids.has(l.program_workout_id) && l.day >= r.start_date && l.day <= end).length
-    return { id: r.id, programId: r.program_id, name: r.programs?.name || 'Program', start: r.start_date, end, state: r.queued ? 'next' : r.is_active ? 'current' : 'done', sessions, row: r }
+    return { id: r.id, programId: r.program_id, name: r.programs?.name || 'Program', start: r.start_date, end, state: r.queued ? 'next' : r.is_active ? 'current' : 'done', sessions, row: r, own: !!r.programs?.client_id }
   })
 }
 
-export default function ProgramBlocks({ client, programAssignment, refreshKey, onLineUp, onUnqueue }) {
+export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue }) {
   const [data, setData] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(null)
@@ -42,7 +43,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
     let live = true
     ;(async () => {
       const { data: rows } = await supabase.from('program_assignments')
-        .select('id, program_id, start_date, is_active, queued, ended_at, created_at, programs(name, description)')
+        .select('id, program_id, start_date, is_active, queued, ended_at, created_at, programs(name, description, client_id)')
         .eq('client_id', client.id)
       const ids = [...new Set((rows ?? []).map((r) => r.program_id).filter(Boolean))]
       const [{ data: days }, { data: logs }] = await Promise.all([
@@ -57,10 +58,8 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
 
   if (!data) return null
   const blocks = buildBlocks(data.rows, data.days, data.logs)
-  const next = blocks.find((b) => b.state === 'next')
   // The client's break, shown among the blocks where it falls.
   const pause = client.paused_at ? { start: dayOf(client.paused_at), end: client.pause_until || null } : null
-  if (blocks.length === 0 && !pause) return null
   const list = [...blocks].reverse() // newest first
   const shown = showAll ? list : list.slice(0, 4)
 
@@ -68,15 +67,20 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
     <Panel
       title="Program blocks"
       icon={Layers}
-      action={programAssignment && !next && <Button variant="secondary" size="sm" onClick={onLineUp}><Plus size={16} /> Line up next block</Button>}
+      action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock(blocks.length)}><Plus size={16} /> New block</Button>}
     >
+      {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No blocks yet. Build {client.full_name.split(' ')[0]}'s first one with New block.</p>}
       <ol className="relative">
         {shown.map((b) => (
           <li key={b.id} className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
             <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${b.state === 'current' ? 'bg-accent' : b.state === 'next' ? 'border-2 border-accent' : 'bg-line-strong'}`} />
             <span className="flex-1 min-w-0">
               <span className="flex items-center gap-2 flex-wrap">
-                <span className="text-[15px] font-bold text-ink">{b.name}</span>
+                {b.own && onOpen ? (
+                  <button type="button" onClick={() => onOpen(b.programId)} className="text-[15px] font-bold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink text-left inline-flex items-center gap-1.5">
+                    {b.name} <Pencil size={13} className="text-muted" />
+                  </button>
+                ) : <span className="text-[15px] font-bold text-ink">{b.name}</span>}
                 {b.state === 'current' && <Chip tone="accent">Current</Chip>}
                 {b.state === 'next' && <Chip>Up next</Chip>}
               </span>
@@ -108,7 +112,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
           {showAll ? 'Show fewer' : `Show all ${list.length}`}
         </button>
       )}
-      {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">Assign a program to start the next block.</p>}
+      {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current block. Start the next one with New block.</p>}
     </Panel>
   )
 }

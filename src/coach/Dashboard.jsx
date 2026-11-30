@@ -13,6 +13,7 @@ import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
 import { fmtKg } from '../client/metrics'
 import NudgeSheet from './NudgeSheet'
+import ReplySheet from './ReplySheet'
 import NotificationBell from '../lib/Notifications'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
 
@@ -196,6 +197,7 @@ export default function Dashboard({ user }) {
   const [showAdd, setShowAdd] = useState(false)
   const [questionsOpen, setQuestionsOpen] = useState(false)
   const [nudge, setNudge] = useState(null) // clients to reach out to
+  const [replyTo, setReplyTo] = useState(null) // { client, checkinId } while replying from Overview
   const [needPage, setNeedPage] = useState(0)
   // Needs you keeps the height of its tallest page, so paging never moves the page below.
   const [needMinH, setNeedMinH] = useState({ key: '', h: 0 })
@@ -219,7 +221,7 @@ export default function Dashboard({ user }) {
   }
 
   // One row per client who is owed a reply (their latest check-in, new messages or
-  // both), newest first. Reply opens their chat, where check-ins and messages live.
+  // both), newest first. Reply opens their chat over Overview (ReplySheet).
   const replyItems = active
     .filter((c) => c.awaitingCheckin || c.unreadMessages > 0)
     .map((c) => {
@@ -300,7 +302,7 @@ export default function Dashboard({ user }) {
                       {c.programEnd && !c.paused && !c.queued && <p className="text-[13px] text-hero-muted mt-0.5">{programEndingLine(c.programEnd)}</p>}
                     </button>
                     <button
-                      onClick={() => navigate(`/messages/${c.id}`, ci ? { state: { replyCheckin: ci.id } } : undefined)}
+                      onClick={() => setReplyTo({ client: c, checkinId: ci?.id ?? null })}
                       aria-label={`Reply to ${c.full_name}`}
                       className="h-[38px] max-sm:w-[38px] sm:px-4 rounded-full bg-on-hero text-hero text-[13px] font-bold flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90"
                     >
@@ -491,6 +493,15 @@ export default function Dashboard({ user }) {
           if (nudgeKindFor?.kind === 'welcome') rows.filter((r) => r.channel === 'text').forEach((r) => endPause(r.client_id))
         }}
       />
+      {replyTo && (
+        <ReplySheet
+          client={replyTo.client}
+          checkinId={replyTo.checkinId}
+          userId={user.id}
+          onClose={() => setReplyTo(null)}
+          onOpenMessages={() => navigate(`/messages/${replyTo.client.id}`, replyTo.checkinId ? { state: { replyCheckin: replyTo.checkinId } } : undefined)}
+        />
+      )}
       <ImportClientsSheet open={importOpen} onClose={() => setImportOpen(false)} coachId={user.id} existing={clients} onImported={addImported} />
 
       </>)}

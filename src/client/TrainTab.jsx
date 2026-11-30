@@ -270,6 +270,10 @@ export default function TrainTab({
   const userId = client.user_id
   const coachProgram = !!assignment && assignment.assigned_by !== userId
   const ownProgram = !!assignment && assignment.assigned_by === userId
+  // A client with a coach sticks to the coach's plan: no browsing or copying programs, no
+  // making their own, unless the coach lets them (clients.can_browse_programs). They can
+  // still add one of the coach's Workouts as an extra day.
+  const limited = !!client.pt_id && !client.can_browse_programs
 
   // Programs the client made (from scratch or as their own copy of another).
   const [mine, setMine] = useState({ programs: [], exercises: {} })
@@ -305,7 +309,8 @@ export default function TrainTab({
     if (sw.program_workout_id) coachExtras.push(programItem({ id: sw.program_workout_id, name: workoutName(sw) }, exMap, { eyebrow: 'From your coach' }))
     else if (sw._customWorkout) coachExtras.push(savedItem(sw._customWorkout, { eyebrow: 'From your coach' }))
   }
-  const onDemandItems = onDemand.workouts.map((p) => programItem(p.days[0], exMap, { key: `od_${p.id}`, name: p.name, eyebrow: 'On demand', onDemand: true }))
+  const coachWorkoutItems = onDemand.workouts.filter((p) => p.fromCoach).map((p) => programItem(p.days[0], exMap, { key: `cw_${p.id}`, name: p.name, eyebrow: 'From your coach', onDemand: true }))
+  const onDemandItems = onDemand.workouts.filter((p) => !p.fromCoach).map((p) => programItem(p.days[0], exMap, { key: `od_${p.id}`, name: p.name, eyebrow: 'On demand', onDemand: true }))
   const savedItems = savedWorkouts.map((w) => savedItem(w))
   // Programs is always there: a client can make their own even with nothing else to show.
   const tab = view === 'programs' ? 'programs' : 'workouts'
@@ -527,6 +532,7 @@ export default function TrainTab({
   const pickerGroups = [
     ['Your program', myProgramItems],
     ['From your coach', coachExtras],
+    ['Extra workouts from your coach', coachWorkoutItems],
     ...mine.programs.filter((p) => p.id !== assignment?.programs?.id).map((p) => [p.name, p.days.map((d) => programItem(d, exMap, { eyebrow: `${d.name} of ${p.name}` }))]),
     ['On demand', onDemandItems],
     ['Saved workouts', savedItems],
@@ -549,7 +555,7 @@ export default function TrainTab({
       if (program.days?.length) buttons.push(<Button key="start" size="lg" block disabled={busy} onClick={() => openStartSheet(program)}>Start program</Button>)
     }
     if (made) buttons.unshift(<Button key="edit" size="lg" block variant="secondary" disabled={busy} onClick={() => { setOpenProgram(null); setEditingId(program.id) }}><Pencil size={18} /> Edit program</Button>)
-    else buttons.push(<Button key="copy" size="lg" block variant="secondary" disabled={busy} onClick={() => copyProgram(program)}><Copy size={18} /> Make my own copy</Button>)
+    else if (!limited) buttons.push(<Button key="copy" size="lg" block variant="secondary" disabled={busy} onClick={() => copyProgram(program)}><Copy size={18} /> Make my own copy</Button>)
     const footer = buttons.length ? <>{buttons}</> : null
     programPage = (
       <ProgramDetail
@@ -633,6 +639,12 @@ export default function TrainTab({
             )}
           </div>
 
+          {coachWorkoutItems.length > 0 && (
+            <section>
+              <SectionLabel>Extra workouts from your coach</SectionLabel>
+              <ItemList items={coachWorkoutItems} onOpen={setPreviewItem} />
+            </section>
+          )}
           {onDemandItems.length > 0 && (
             <section>
               <SectionLabel>On demand</SectionLabel>
@@ -651,6 +663,9 @@ export default function TrainTab({
 
       {tab === 'programs' && (
         <div className="space-y-7">
+          {limited && !assignment && mine.programs.length === 0 && (
+            <Card><p className="text-[15px] text-muted">Your coach sets your program. It shows here as soon as it's ready.</p></Card>
+          )}
           {assignment && (
             <section className="space-y-3">
               <ProgramHeader
@@ -660,12 +675,12 @@ export default function TrainTab({
                 busy={busy}
                 onStop={() => setConfirmStop(true)}
                 onEdit={isMine(assignment.programs?.id) ? () => setEditingId(assignment.programs.id) : null}
-                onCopy={isMine(assignment.programs?.id) ? null : () => copyProgram(assignment.programs)}
+                onCopy={isMine(assignment.programs?.id) || limited ? null : () => copyProgram(assignment.programs)}
               />
               {myProgramItems.length > 0 && <ItemList items={myProgramItems} onOpen={setPreviewItem} short />}
             </section>
           )}
-          <section>
+          {(!limited || mine.programs.length > 0) && <section>
             <SectionLabel>My programs</SectionLabel>
             <div className="space-y-3">
               {mine.programs.map((p) => {
@@ -685,12 +700,12 @@ export default function TrainTab({
                   </Card>
                 )
               })}
-              <Button variant="secondary" block onClick={() => setNaming('')}><Plus size={18} /> Create a program</Button>
-              {mine.programs.length === 0 && (
+              {!limited && <Button variant="secondary" block onClick={() => setNaming('')}><Plus size={18} /> Create a program</Button>}
+              {!limited && mine.programs.length === 0 && (
                 <p className="text-[13px] text-muted px-1">Build your own from the exercise library, or open any program and tap Make my own copy.</p>
               )}
             </div>
-          </section>
+          </section>}
 
           {onDemand.programs.length > 0 && (
             <section>

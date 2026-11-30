@@ -12,13 +12,15 @@ import { prescriptionText, supersets } from './lib/setTargets.js'
 import { estMinutes } from './client/metrics'
 import WorkoutEditor from './coach/WorkoutEditor'
 import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
+import { copyForClient, fetchWorkoutLibrary, addWorkoutToProgram } from './lib/programCopy'
 
 // What the "New program" sheet can build. On-demand ones only show once the database
 // has the on-demand columns (see onDemandOK below).
 const NEW_TYPES = [
-  { value: 'coaching', label: 'Coaching program', hint: 'Built for you to assign to clients.' },
-  { value: 'program', label: 'On-demand program', hint: 'A multi-day plan every member can start.' },
-  { value: 'workout', label: 'On-demand workout', hint: 'A single session every member can start.' },
+  { value: 'coaching', label: 'Coaching program', hint: 'Built for you to assign to clients. Each client gets their own copy.' },
+  { value: 'coach_workout', label: 'Workout', hint: 'A single session for your Workouts. Add it to any block, and your clients can add it as an extra day.' },
+  { value: 'program', label: 'On-demand program', hint: 'A multi-day plan every member can start.', publish: true },
+  { value: 'workout', label: 'On-demand workout', hint: 'A single session every member can start.', publish: true },
 ]
 const EMPTY_NEW_PROGRAM = { name: '', description: '', type: 'coaching' }
 
@@ -45,7 +47,10 @@ function formatDate(dateStr) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function ProgramBuilder({ user }) {
+// openProgramId: opened from a client's Training tab, straight into one of their blocks
+// (no program list, no Assign); onExit goes back there, exitLabel names it.
+export default function ProgramBuilder({ user, openProgramId = null, onExit = null, exitLabel = 'Programs' }) {
+  const embedded = !!openProgramId
   // Programs
   const [programs, setPrograms] = useState([])
   // The UNFNSHD library: every on-demand program and workout, whoever made it. Every coach
@@ -63,7 +68,9 @@ export default function ProgramBuilder({ user }) {
   // (migration pending_on_demand_library). Until then every on-demand control is hidden and
   // is_on_demand / kind are never sent.
   const [onDemandOK, setOnDemandOK] = useState(false)
-  const [listView, setListView] = useState('coaching') // 'coaching' (your programs) | 'library'
+  const [listView, setListView] = useState('coaching') // 'coaching' (your programs) | 'workouts' | 'library'
+  const [workoutLib, setWorkoutLib] = useState(null) // the coach's Workouts, for "Add from workouts"
+  const [addingWorkout, setAddingWorkout] = useState(false)
   const [savingOnDemand, setSavingOnDemand] = useState(false)
 
   // Workout days and their exercises (exercisesByDay: day id -> ordered rows)
@@ -110,6 +117,7 @@ export default function ProgramBuilder({ user }) {
       .from('programs')
       .select('*, program_workouts(id, week_number)')
       .eq('created_by', user.id)
+      .is('client_id', null)
       .order('created_at', { ascending: false })
     if (!error && data) setPrograms(data)
     const { data: lib } = await supabase
@@ -158,6 +166,45 @@ export default function ProgramBuilder({ user }) {
       })
   }, [fetchPrograms, fetchAllExercises, user.id])
 
+  useEffect(() => {
+    if (!openProgramId) return
+    let live = true
+    supabase.from('programs').select('*, program_workouts(id, week_number)').eq('id', openProgramId).single()
+      .then(({ data }) => { if (live && data) openProgram(data) })
+    return () => { live = false }
+    // openProgram only sets state and loads the days
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openProgramId])
+
+  async function openWorkoutPicker() {
+    setSheet('pickWorkout')
+    if (!workoutLib) setWorkoutLib(await fetchWorkoutLibrary(user.id))
+  }
+
+  // A workout from the coach's Workouts copied in as the next day of the week on show.
+  async function handleAddWorkout(workout) {
+    if (addingWorkout || !workout.dayId) return
+    const shown = Math.min(week, builtWeeks(workoutDays))
+    const next = workoutDays.filter(d => (d.week_number || 1) === shown).reduce((max, d) => Math.max(max, d.day_number || 0), 0) + 1
+    setAddingWorkout(true)
+    const { error } = await addWorkoutToProgram({ programId: selectedProgram.id, week: shown, dayNumber: next, workout })
+    if (!error) await fetchWorkoutDays(selectedProgram.id)
+    setAddingWorkout(false)
+    if (error) { showToast('Could not add that workout. Try again.', 'bad'); return }
+    setSheet(null)
+    showToast(`${workout.name} added as day ${next}`)
+  }
+
+  // A client's block kept for reuse: a copy in the coach's own programs.
+  async function handleSaveToPrograms() {
+    if (copying) return
+    setCopying(true)
+    const { data: id, error } = await supabase.rpc('copy_program', { p_program: selectedProgram.id })
+    setCopying(false)
+    if (error || !id) { console.error('copy_program', error); showToast('Could not save a copy. Try again.', 'bad'); return }
+    showToast('Saved a copy to your programs')
+  }
+
   function openAssign() {
     setAssignError('')
     setAssignClientId('')
@@ -194,20 +241,25 @@ export default function ProgramBuilder({ user }) {
         return
       }
     }
-    const { error } = await supabase.from('program_assignments').insert({
-      program_id:  selectedProgram.id,
+    // The client gets their own copy, so changing it for them never touches this one.
+    const { id: copyId } = await copyForClient(selectedProgram.id, assignClientId)
+    const { data: copyDays } = copyId ? await supabase.from('program_workouts').select('*').eq('program_id', copyId) : { data: null }
+    const { error } = copyId ? await supabase.from('program_assignments').insert({
+      program_id:  copyId,
       client_id:   assignClientId,
       assigned_by: authUser.id,
       start_date:  assignStartDate,
       is_active:   true,
-    })
+    }) : { error: true }
     if (error) {
       if (previousIds.length > 0) await supabase.from('program_assignments').update({ is_active: true }).in('id', previousIds)
+      if (copyId) await supabase.from('programs').delete().eq('id', copyId)
       setAssignLoading(false)
       setAssignError('Something went wrong. Please try again.')
       return
     }
-    const plan = programPlan({ days: workoutDays, weeks: planWeeks(selectedProgram, workoutDays), startDate: assignStartDate, trainingDays: assignDays })
+    const days = (copyDays ?? []).sort(byWeekDay)
+    const plan = programPlan({ days, weeks: planWeeks(selectedProgram, days), startDate: assignStartDate, trainingDays: assignDays })
     const { error: planError } = await insertPlannedSessions({ clientId: assignClientId, createdBy: authUser.id, plan })
     // A failed clear is only logged (inside clearUpcoming); the new program is already on.
     for (const programId of new Set((previous ?? []).map(a => a.program_id))) {
@@ -258,8 +310,9 @@ export default function ProgramBuilder({ user }) {
   }
 
   function closeProgram() {
+    if (onExit) { onExit(); return }
     // Land on the list the program now belongs to, so a just-toggled one is easy to find.
-    setListView(isOnDemand(selectedProgram) || selectedProgram?.created_by !== user.id ? 'library' : 'coaching')
+    setListView(isOnDemand(selectedProgram) || selectedProgram?.created_by !== user.id ? 'library' : isSingleWorkout(selectedProgram) ? 'workouts' : 'coaching')
     setSelectedProgram(null)
     setEditingDayId(null)
   }
@@ -338,7 +391,7 @@ export default function ProgramBuilder({ user }) {
   }
 
   function openNewProgram() {
-    setNewProgram({ ...EMPTY_NEW_PROGRAM, type: canPublish && listView === 'library' ? 'workout' : 'coaching' })
+    setNewProgram({ ...EMPTY_NEW_PROGRAM, type: listView === 'workouts' ? 'coach_workout' : canPublish && listView === 'library' ? 'workout' : 'coaching' })
     setSheet('program')
   }
 
@@ -355,25 +408,28 @@ export default function ProgramBuilder({ user }) {
   async function handleSaveProgram(e) {
     e.preventDefault()
     if (!newProgram.name.trim()) return
-    const type = canPublish ? newProgram.type : 'coaching'
+    const pick = NEW_TYPES.find(t => t.value === newProgram.type)
+    const type = pick && (!pick.publish || canPublish) ? pick.value : 'coaching'
+    const isWorkout = type === 'workout' || type === 'coach_workout'
     const row = { name: newProgram.name.trim(), description: newProgram.description.trim() || null, created_by: user.id }
     if (onDemandOK) {
-      row.is_on_demand = type !== 'coaching'
-      row.kind = type === 'workout' ? 'workout' : 'program'
+      row.is_on_demand = type === 'program' || type === 'workout'
+      row.kind = isWorkout ? 'workout' : 'program'
     }
     setSavingProgram(true)
     const { data, error } = await supabase.from('programs').insert(row).select().single()
     let day = null
-    if (!error && type === 'workout') day = await createWorkoutDay(data)
+    if (!error && isWorkout) day = await createWorkoutDay(data)
     setSavingProgram(false)
-    if (error) { showToast(type === 'workout' ? 'Could not save workout.' : 'Could not save program.', 'bad'); return }
+    if (error) { showToast(isWorkout ? 'Could not save workout.' : 'Could not save program.', 'bad'); return }
     const withMeta = { ...data, program_workouts: day ? [{ id: day.id, week_number: 1 }] : [] }
     setPrograms(prev => [withMeta, ...prev])
-    if (type !== 'coaching') setLibrary(prev => [withMeta, ...prev])
+    if (row.is_on_demand) setLibrary(prev => [withMeta, ...prev])
+    if (type === 'coach_workout') setWorkoutLib(null)
     setNewProgram(EMPTY_NEW_PROGRAM)
     setSheet(null)
-    setListView(type === 'coaching' ? 'coaching' : 'library')
-    showToast(type === 'workout' ? 'Workout created' : 'Program created')
+    setListView(type === 'coaching' ? 'coaching' : type === 'coach_workout' ? 'workouts' : 'library')
+    showToast(isWorkout ? 'Workout created' : 'Program created')
     openProgram(withMeta)
   }
 
@@ -509,14 +565,14 @@ export default function ProgramBuilder({ user }) {
 
   // ─── Sheets ────────────────────────────────────────────────────────────────
 
-  const newIsWorkout = canPublish && newProgram.type === 'workout'
+  const newIsWorkout = newProgram.type === 'coach_workout' || (canPublish && newProgram.type === 'workout')
   const newProgramSheet = (
-    <Sheet open={sheet === 'program'} onClose={() => setSheet(null)} title={canPublish ? 'Create new' : 'New program'}>
+    <Sheet open={sheet === 'program'} onClose={() => setSheet(null)} title="Create new">
       <form onSubmit={handleSaveProgram} className="flex flex-col gap-4">
-        {canPublish && (
+        {(
           <div role="radiogroup" aria-label="What are you building?" className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-ink mb-0.5">What are you building?</span>
-            {NEW_TYPES.map(t => {
+            {NEW_TYPES.filter(t => !t.publish || canPublish).map(t => {
               const on = newProgram.type === t.value
               return (
                 <button
@@ -653,7 +709,7 @@ export default function ProgramBuilder({ user }) {
     >
       <div className="flex flex-col gap-4">
         <p className="text-[15px] text-muted">
-          <span className="font-bold text-ink">{selectedProgram?.name}</span> goes in your client's app, with every week on their schedule from the start date.
+          Your client gets their own copy of <span className="font-bold text-ink">{selectedProgram?.name}</span>, with every week on their schedule from the start date. Change it for them in their Training tab; this one stays as it is.
         </p>
         {clients.length === 0 ? (
           <p className="text-sm text-muted bg-surface-2 rounded-[14px] px-4 py-3">Add a client from the dashboard first.</p>
@@ -687,7 +743,33 @@ export default function ProgramBuilder({ user }) {
     </Sheet>
   )
 
+  const workoutPickerSheet = (
+    <Sheet open={sheet === 'pickWorkout'} onClose={() => setSheet(null)} title="Add from workouts">
+      {!workoutLib ? <Loading /> : workoutLib.length === 0 ? (
+        <p className="text-[15px] text-muted">No workouts yet. Make them under Programs, Workouts.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-[14px] text-muted mb-1">It goes in as the next day of week {Math.min(week, builtWeeks(workoutDays))}, ready to change for this program.</p>
+          {workoutLib.map(w => (
+            <button
+              key={w.id} type="button" disabled={addingWorkout || !w.exerciseCount} onClick={() => handleAddWorkout(w)}
+              className="w-full text-left flex items-center gap-3 px-3.5 min-h-[60px] py-2 rounded-[14px] border border-line hover:bg-surface-2 disabled:opacity-50"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-ink">{w.name}</span>
+                <span className="block text-[13px] text-muted">{[w.description, plural(w.exerciseCount, 'exercise')].filter(Boolean).join(' · ')}</span>
+              </span>
+              <Plus size={18} className="text-muted shrink-0" />
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  )
+
   // ─── Program list ──────────────────────────────────────────────────────────
+
+  if (!selectedProgram && embedded) return <Loading />
 
   if (!selectedProgram) {
     const programCard = (program) => {
@@ -712,7 +794,8 @@ export default function ProgramBuilder({ user }) {
     }
     const grid = (list) => <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map(programCard)}</div>
     const showLibrary = listView === 'library' && library.length > 0
-    const coaching = programs.filter(p => !isOnDemand(p))
+    const coaching = programs.filter(p => !isOnDemand(p) && !isSingleWorkout(p))
+    const coachWorkouts = programs.filter(p => !isOnDemand(p) && isSingleWorkout(p))
     const libWorkouts = library.filter(p => p.kind === 'workout')
     const libPrograms = library.filter(p => p.kind !== 'workout')
     const libInUse = libPrograms.reduce((n, p) => n + (inUse[p.id] || 0), 0)
@@ -720,17 +803,28 @@ export default function ProgramBuilder({ user }) {
 
     return (
       <div className="flex flex-col gap-6">
-        <PageTitle title="Programs" action={showLibrary ? (canPublish ? newButton('New') : null) : newButton('New program')} />
-        {library.length > 0 && (
-          <Segmented
-            className="max-w-[360px] -mt-2"
-            value={listView}
-            onChange={setListView}
-            options={[{ value: 'coaching', label: 'Your programs' }, { value: 'library', label: 'Library' }]}
-          />
-        )}
+        <PageTitle title="Programs" action={showLibrary ? (canPublish ? newButton('New') : null) : newButton(listView === 'workouts' ? 'New workout' : 'New program')} />
+        <Segmented
+          className="max-w-[480px] -mt-2"
+          value={listView}
+          onChange={setListView}
+          options={[{ value: 'coaching', label: 'Your programs' }, { value: 'workouts', label: 'Workouts' }, ...(library.length > 0 ? [{ value: 'library', label: 'Library' }] : [])]}
+        />
         {loadingPrograms ? (
           <Loading />
+        ) : listView === 'workouts' ? (
+          <>
+            <Card className="flex items-start gap-3">
+              <span className="w-11 h-11 rounded-full bg-accent-soft text-accent flex items-center justify-center shrink-0"><PlayCircle size={20} /></span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold text-ink">Your workouts</span>
+                <span className="block text-[14px] text-muted mt-0.5">Single sessions to drop into any client's block with Add from workouts. Your clients can also add one as an extra day.</span>
+              </span>
+            </Card>
+            {coachWorkouts.length ? grid(coachWorkouts) : (
+              <Card><EmptyState icon={PlayCircle} title="No workouts yet" body="Build a session once, then add it to any client's block." action={newButton('New workout')} /></Card>
+            )}
+          </>
         ) : showLibrary ? (
           <>
             <Card className="flex items-start gap-3">
@@ -817,9 +911,15 @@ export default function ProgramBuilder({ user }) {
           <Pencil size={18} /> Edit
         </Button>
       )}
-      <Button onClick={openAssign} disabled={loadingDays}>
-        <UserPlus size={18} /> Assign
-      </Button>
+      {embedded ? (
+        <Button variant="secondary" onClick={handleSaveToPrograms} disabled={copying || loadingDays}>
+          <Copy size={18} /> {copying ? 'Saving' : 'Save to my programs'}
+        </Button>
+      ) : !(single && !isOnDemand(selectedProgram)) && (
+        <Button onClick={openAssign} disabled={loadingDays}>
+          <UserPlus size={18} /> Assign
+        </Button>
+      )}
     </div>
   )
 
@@ -879,7 +979,7 @@ export default function ProgramBuilder({ user }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <BackLink onClick={closeProgram}>Programs</BackLink>
+        <BackLink onClick={closeProgram}>{exitLabel}</BackLink>
         <PageTitle
           className="mt-1 items-start [&_h1]:whitespace-normal [&_h1]:break-words"
           title={selectedProgram.name}
@@ -908,7 +1008,7 @@ export default function ProgramBuilder({ user }) {
         </Card>
       )}
 
-      {canPublish && !readOnly && (
+      {canPublish && !readOnly && !embedded && (
         <Card className="flex items-center gap-3">
           <span className="w-11 h-11 rounded-full bg-accent-soft text-accent flex items-center justify-center shrink-0">
             <PlayCircle size={20} />
@@ -943,7 +1043,12 @@ export default function ProgramBuilder({ user }) {
             icon={Dumbbell}
             title="No workout days yet"
             body="Add the first day, then fill it with exercises and sets."
-            action={<Button onClick={openNewDay}><Plus size={18} /> Add workout day</Button>}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={openNewDay}><Plus size={18} /> Add workout day</Button>
+                <Button variant="secondary" onClick={openWorkoutPicker}><PlayCircle size={18} /> Add from workouts</Button>
+              </div>
+            }
           />
         </Card>
       ) : (
@@ -983,6 +1088,9 @@ export default function ProgramBuilder({ user }) {
               <Button variant="secondary" onClick={openNewDay}>
                 <Plus size={18} /> Add day to week {shownWeek}
               </Button>
+              <Button variant="secondary" onClick={openWorkoutPicker}>
+                <PlayCircle size={18} /> Add from workouts
+              </Button>
               {weeks > 1 && shownWeek === weeks && (
                 <Button variant="ghost" onClick={handleRemoveWeek} disabled={savingEdits}>
                   <Trash2 size={18} /> Remove week {weeks}
@@ -998,6 +1106,7 @@ export default function ProgramBuilder({ user }) {
       {editDaySheet}
       {weekSheet}
       {assignSheet}
+      {workoutPickerSheet}
       <Toast toast={toast} />
     </div>
   )

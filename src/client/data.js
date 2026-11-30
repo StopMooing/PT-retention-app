@@ -126,23 +126,30 @@ export async function fetchAssignment(clientId) {
   }
 }
 
-// The on-demand library: single workouts and multi-day programs any member can use.
-// Before the on_demand_library migration is applied the is_on_demand column does not
-// exist and this errors. Any error means "no library": the sections stay hidden.
-export async function fetchOnDemand() {
+// What a client can pick from beyond their own plan. Without a coach: the on-demand library
+// (single workouts and multi-day programs any member can use). With a coach: the coach's
+// Workouts (single sessions to add as an extra day) only, unless the coach lets this client
+// browse the on-demand programs too (clients.can_browse_programs). Any error means
+// "nothing extra": the sections stay hidden. Coach workouts come first and say so (fromCoach).
+export async function fetchOnDemand({ coachId = null, browse = true } = {}) {
   const empty = { workouts: [], programs: [], exercises: {} }
   try {
-    const { data, error } = await retryOnce((ms) => timed(supabase
-      .from('programs')
-      .select(`id, name, description, kind, program_workouts(id, name, day_number, week_number, workout_exercises(${EX_SELECT}))`)
-      .eq('is_on_demand', true)
-      .order('name', { ascending: true }), ms))
-    if (error) { console.warn('On-demand library not available:', error.message); return empty }
+    const cols = `id, name, description, kind, created_by, is_on_demand, program_workouts(id, name, day_number, week_number, workout_exercises(${EX_SELECT}))`
+    const [lib, coach] = await Promise.all([
+      browse
+        ? retryOnce((ms) => timed(supabase.from('programs').select(cols).eq('is_on_demand', true).order('name', { ascending: true }), ms))
+        : Promise.resolve({ data: [] }),
+      coachId
+        ? retryOnce((ms) => timed(supabase.from('programs').select(cols).eq('created_by', coachId).eq('kind', 'workout').eq('is_on_demand', false).is('client_id', null).order('name', { ascending: true }), ms))
+        : Promise.resolve({ data: [] }),
+    ])
+    if (lib.error) console.warn('On-demand library not available:', lib.error.message)
+    if (coach.error) console.warn('Coach workouts not available:', coach.error.message)
     const exercises = {}
-    const rows = (data ?? []).map((p) => {
+    const rows = [...(coach.data ?? []), ...(lib.data ?? [])].map((p) => {
       const days = [...(p.program_workouts ?? [])].sort(byWeekDay)
       for (const d of days) exercises[d.id] = [...(d.workout_exercises ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
-      return { id: p.id, name: p.name, description: p.description, kind: p.kind, days: days.map(({ id, name, day_number, week_number }) => ({ id, name, day_number, week_number })) }
+      return { id: p.id, name: p.name, description: p.description, kind: p.kind, fromCoach: !!coachId && p.created_by === coachId && !p.is_on_demand, days: days.map(({ id, name, day_number, week_number }) => ({ id, name, day_number, week_number })) }
     })
     return {
       workouts: rows.filter((p) => p.kind === 'workout' && p.days.length > 0),

@@ -469,3 +469,23 @@ if (process.env.NEW_COACH) {
   t.client_intake = process.env.NO_INTAKE ? [] : jane ? [{ client_id: jane.id, goals: ['strength', 'fat_loss'], goal_note: 'Feel strong for summer.', injuries: 'Tight lower back after long days at the desk.', days_per_week: 4, training_days: [1, 2, 4, 6], equipment: 'full_gym', experience: 'some', created_at: ts(-20), updated_at: ts(-20) }] : []
   t.pt_notes = jane ? [{ id: id(), client_id: jane.id, pt_id: COACH, text: 'Loves squats, hates lunges. Going away 18 to 25 Dec.', created_at: ts(-6) }] : (t.pt_notes ?? [])
 }
+
+// The coach's Workouts (1 Dec): two single sessions copied from Strength Foundations, which
+// Jane can add as an extra day. BROWSE=1 lets Jane browse the on-demand programs too.
+{
+  const t = module.exports.tables
+  const days = t.program_workouts.filter((w) => w.program_id === program.id && (w.week_number || 1) === 1).slice(0, 2)
+  for (const d of days) {
+    const p = { id: id(), name: d.name === 'Lower A' ? 'Legs' : 'Upper body', description: 'From Strength Foundations', created_by: COACH, is_on_demand: false, kind: 'workout', client_id: null, created_at: ts(-2) }
+    t.programs.push(p)
+    const nd = { ...d, id: id(), program_id: p.id, day_number: 1, week_number: 1, name: p.name }
+    t.program_workouts.push(nd)
+    for (const we of t.workout_exercises.filter((x) => x.program_workout_id === d.id)) {
+      const ne = { ...we, id: id(), program_workout_id: nd.id }
+      t.workout_exercises.push(ne)
+      for (const st of (t.workout_exercise_sets || []).filter((x) => x.workout_exercise_id === we.id)) t.workout_exercise_sets.push({ ...st, id: id(), workout_exercise_id: ne.id })
+    }
+  }
+  const jane = t.clients.find((c) => c.full_name === 'Jane Carter')
+  if (jane) jane.can_browse_programs = !!process.env.BROWSE
+}

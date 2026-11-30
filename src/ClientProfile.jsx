@@ -25,6 +25,7 @@ import EditDetailsSheet from './coach/profile/EditDetailsSheet'
 import { programPlan, planWeeks, planEndDate, defaultStartDate } from './lib/schedule.js'
 import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
+import { copyForClient } from './lib/programCopy'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -56,6 +57,7 @@ export default function ClientProfile({ user }) {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [programAssignment, setProgramAssignment] = useState(null)
   const [blocksKey, setBlocksKey] = useState(0) // bumps to reload Program blocks
+  const [reloadKey, setReloadKey] = useState(0) // bumps to reload the whole profile (after editing a block)
   const [habits, setHabits] = useState([])
   const [habitLogs, setHabitLogs] = useState([])
   const [mealPlan, setMealPlan] = useState(null)
@@ -126,7 +128,9 @@ export default function ClientProfile({ user }) {
           .from('programs')
           .select('id, name, description, created_by, is_on_demand, kind')
           // The coach's own programs plus the ready-made library, which every coach can assign.
+          // Blocks built for one client (client_id) stay with that client.
           .or(`created_by.eq.${coachId},is_on_demand.eq.true`)
+          .is('client_id', null)
           .order('created_at', { ascending: false })
           .then((r) => (r.data ?? []).map((p) => ({ ...p, readyMade: p.created_by !== coachId }))))
         const allPWP = programsP.then((progs) => (progs.length > 0
@@ -226,7 +230,7 @@ export default function ClientProfile({ user }) {
     fetchAll()
     // user.id is stable for the session; reloading on it is not wanted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientId])
+  }, [clientId, reloadKey])
 
   useMessageEvent(READ, useCallback(({ clientId: id }) => { if (id === clientId) setUnreadMessages(0) }, [clientId]))
   // A reply sent from the Messages tab shows on Overview and Check-ins straight away.
@@ -509,13 +513,50 @@ export default function ClientProfile({ user }) {
     if (ids.length > 0) setScheduledWorkouts((prev) => prev.filter((sw) => !ids.includes(sw.id)))
   }
 
+  // A coaching client gets their own copy of a program, unless it is already theirs, so
+  // changing it for them never touches the original or another client's.
+  async function ownCopy(program) {
+    if (program.client_id === clientId) return { program, made: false }
+    const { id, error } = await copyForClient(program.id, clientId)
+    if (error || !id) throw error ?? new Error('copy failed')
+    return { program: { ...program, id, client_id: clientId, is_on_demand: false, kind: 'program' }, made: true }
+  }
+
+  // A new block built for this client (NewBlockSheet): a copy of a program or of their current
+  // block, or blank, then started now or lined up after the current one. Returns { ok, id }.
+  async function handleNewBlock({ name, sourceId, when, startDate, trainingDays }) {
+    const { data: { user: me } } = await supabase.auth.getUser()
+    let id
+    if (sourceId) {
+      const res = await copyForClient(sourceId, clientId)
+      if (res.error || !res.id) return { ok: false }
+      id = res.id
+      await supabase.from('programs').update({ name }).eq('id', id)
+    } else {
+      const { data, error } = await supabase.from('programs')
+        .insert({ name, created_by: me.id, client_id: clientId, is_on_demand: false, kind: 'program' })
+        .select('id').single()
+      if (error) { console.error('New block error:', error); return { ok: false } }
+      id = data.id
+    }
+    const program = { id, name, client_id: clientId }
+    const res = when === 'after'
+      ? await handleQueueProgram(program, { startDate, trainingDays })
+      : await handleAssignProgram(program, { startDate, trainingDays })
+    if (!res.ok) { await supabase.from('programs').delete().eq('id', id); return { ok: false } }
+    setBlocksKey((k) => k + 1)
+    return { ok: true, id }
+  }
+
   // Assigns the program from startDate and puts every week of it on the schedule on the
   // chosen weekdays (Mon = 1 .. Sun = 7). The old program's upcoming sessions that aren't
   // done then come off the calendar. Returns { ok, scheduleFailed }.
-  async function handleAssignProgram(program, { startDate, trainingDays }) {
-    if (!program || !startDate) return { ok: false }
+  async function handleAssignProgram(picked, { startDate, trainingDays }) {
+    if (!picked || !startDate) return { ok: false }
     const oldProgramId = programAssignment?.programs?.id ?? programAssignment?.program_id ?? null
     try {
+      const copy = await ownCopy(picked)
+      const program = copy.program
       // One active program per client: switch the old one off first, and back on if the new
       // one fails to save, so the client is never left without a program.
       if (programAssignment) {
@@ -526,13 +567,15 @@ export default function ClientProfile({ user }) {
       const { data: newAssignment, error } = await supabase
         .from('program_assignments')
         .insert({ client_id: clientId, program_id: program.id, assigned_by: user.id, start_date: startDate, is_active: true })
-        .select('id, start_date, assigned_by, programs(id, name, description)')
+        .select('id, start_date, assigned_by, programs(id, name, description, client_id)')
         .single()
       if (error) {
         if (programAssignment) await supabase.from('program_assignments').update({ is_active: true, ended_at: null }).eq('id', programAssignment.id)
+        if (copy.made) await supabase.from('programs').delete().eq('id', program.id)
         throw error
       }
       setProgramAssignment(newAssignment)
+      setBlocksKey((k) => k + 1)
 
       const { data: pwData } = await supabase
         .from('program_workouts')
@@ -558,13 +601,18 @@ export default function ClientProfile({ user }) {
 
   // Lines up the next block: saved as queued (inactive until its start day, when the database
   // makes it the active program) and its sessions go on the calendar now.
-  async function handleQueueProgram(program, { startDate, trainingDays }) {
-    if (!program || !startDate) return { ok: false }
+  async function handleQueueProgram(picked, { startDate, trainingDays }) {
+    if (!picked || !startDate) return { ok: false }
     try {
+      const copy = await ownCopy(picked)
+      const program = copy.program
       const { data: { user } } = await supabase.auth.getUser()
       const { error } = await supabase.from('program_assignments')
         .insert({ client_id: clientId, program_id: program.id, assigned_by: user.id, start_date: startDate, is_active: false, queued: true })
-      if (error) throw error
+      if (error) {
+        if (copy.made) await supabase.from('programs').delete().eq('id', program.id)
+        throw error
+      }
       const { data: pwData } = await supabase.from('program_workouts').select('id, name, day_number, week_number, program_id').eq('program_id', program.id)
       const plan = programPlan({ days: pwData ?? [], weeks: planWeeks(program, pwData ?? []), startDate, trainingDays })
       const { error: planError } = await schedulePlan(plan, user.id)
@@ -865,6 +913,9 @@ export default function ClientProfile({ user }) {
             setAssignOpen={setAssignOpen}
             blocksKey={blocksKey}
             onQueueProgram={handleQueueProgram}
+            onNewBlock={handleNewBlock}
+            onBlocksChanged={() => { setBlocksKey((k) => k + 1); setReloadKey((k) => k + 1) }}
+            coachId={user?.id}
             onUnqueueProgram={handleUnqueueProgram}
             nextBlockStart={nextBlockStart}
           />
