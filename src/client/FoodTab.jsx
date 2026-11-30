@@ -208,7 +208,7 @@ function NutritionHero({ totals, targets, onWorkOut }) {
 
 export default function FoodTab({
   client, setClient, showToast, foodLogs, setFoodLogs, refreshFoodLogs, savedMeals, setSavedMeals,
-  nutritionTargets, setNutritionTargets, view, setView, addOpen, setAddOpen, onOpenAI,
+  nutritionTargets, setNutritionTargets, coachPlan, view, setView, addOpen, setAddOpen, onOpenAI,
   waterByDate, setWaterFor, loadWater,
 }) {
   const today = toLocalDateStr()
@@ -239,7 +239,7 @@ export default function FoodTab({
     return () => { live = false }
   }, [client.id])
 
-  const needLibrary = !!choice || view === 'plans' || view === 'recipes'
+  const needLibrary = (!!choice && !coachPlan) || view === 'plans' || view === 'recipes'
   useEffect(() => {
     if (!needLibrary || library) return
     let live = true
@@ -262,7 +262,8 @@ export default function FoodTab({
   const dayLogs = logsForDate(foodLogs, date)
   const totals = foodTotals(dayLogs)
   const targets = nutritionTargetsFor(client, nutritionTargets)
-  const myPlan = choice && library ? library.plans.find((p) => p.id === choice.plan_id) : null
+  // One plan at a time: a plan from the coach wins over a library plan the client started.
+  const myPlan = !coachPlan && choice && library ? library.plans.find((p) => p.id === choice.plan_id) : null
   const dayType = planDayType(date)
   const myDay = myPlan && planItems && planItems[0]?.plan_id === myPlan.id ? planDay(planItems, library.recipes, dayType) : null
   const meals = MEAL_ORDER.map((type) => ({ type, items: dayLogs.filter((f) => (MEAL_ORDER.includes(f.meal_type?.toLowerCase()) ? f.meal_type.toLowerCase() : 'other') === type) })).filter((m) => m.items.length > 0)
@@ -467,19 +468,28 @@ export default function FoodTab({
           <div className="flex justify-center py-12"><Mark size={36} className="animate-pulse" /></div>
         )
       ) : view === 'plans' ? (
-        <PlansView
-          plans={library.plans}
-          recipes={library.recipes}
-          choice={choice}
-          startSex={(myPlan || closestPlan(library.plans, targets.kcal))?.sex}
-          startGoal={(myPlan || closestPlan(library.plans, targets.kcal))?.goal}
-          targetKcal={targets.kcal}
-          onWorkOut={() => setTdeeOpen(true)}
-          busy={planBusy}
-          onStart={handleStartPlan}
-          onStop={handleStopPlan}
-          onOpenRecipe={openPlanMeal}
-        />
+        <div className="space-y-3">
+          {coachPlan && <MealPlanCard plan={coachPlan} />}
+          <PlansView
+            plans={library.plans}
+            recipes={library.recipes}
+            choice={coachPlan ? null : choice}
+            startSex={(myPlan || closestPlan(library.plans, targets.kcal))?.sex}
+            startGoal={(myPlan || closestPlan(library.plans, targets.kcal))?.goal}
+            targetKcal={targets.kcal}
+            onWorkOut={coachPlan ? null : () => setTdeeOpen(true)}
+            busy={planBusy}
+            onStart={coachPlan ? null : handleStartPlan}
+            onStop={handleStopPlan}
+            onOpenRecipe={openPlanMeal}
+            note={coachPlan ? 'Your coach set your meal plan, so these are here for ideas. Any recipe can still go on your food log.' : null}
+          />
+          {/* Help with what to eat, and (without a coach's plan) working out a daily target. */}
+          <div className={`grid gap-2 ${coachPlan ? 'grid-cols-1' : 'grid-cols-2'}`}>
+            <Button variant="secondary" size="lg" onClick={onOpenAI} className="!bg-transparent !px-2 whitespace-nowrap"><Sparkles size={18} /> AI meal ideas</Button>
+            {!coachPlan && <Button variant="secondary" size="lg" onClick={() => setTdeeOpen(true)} className="!bg-transparent !px-2 whitespace-nowrap"><Calculator size={18} /> Calories</Button>}
+          </div>
+        </div>
       ) : view === 'recipes' ? (
         <RecipesView recipes={library.recipes} onOpen={(r) => setRecipeOpen({ recipe: r, servings: 1, meal: r.meal_type, planItemId: null })} />
       ) : view === 'saved' && savedMeals.length > 0 ? (
@@ -487,6 +497,8 @@ export default function FoodTab({
       ) : (
         <div className="space-y-3">
           <NutritionHero totals={totals} targets={targets} onWorkOut={() => setTdeeOpen(true)} />
+
+          {coachPlan && <MealPlanCard plan={coachPlan} />}
 
           <Button size="lg" block onClick={() => openAdd(null)}><Plus size={20} /> Log food</Button>
 
@@ -524,13 +536,6 @@ export default function FoodTab({
 
           <WaterCard client={client} date={date} showToast={showToast} logs={waterByDate[date]} setLogs={(update) => setWaterFor(date, update)} onLoad={loadWater} />
 
-          <MealPlanCard client={client} />
-
-          {/* Always here: bodies change, so targets do too. */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" size="lg" onClick={onOpenAI} className="!bg-transparent !px-2 whitespace-nowrap"><Sparkles size={18} /> AI meal ideas</Button>
-            <Button variant="secondary" size="lg" onClick={() => setTdeeOpen(true)} className="!bg-transparent !px-2 whitespace-nowrap"><Calculator size={18} /> Calories</Button>
-          </div>
         </div>
       )}
 

@@ -41,7 +41,7 @@ function PlanSheet({ plan, recipes, isMine, onClose, onStart, onStop, onOpenReci
       title={PLAN_FAMILIES[plan.family]?.name || plan.family_name}
       footer={isMine ? (
         <Button variant="secondary" size="lg" block disabled={busy} onClick={onStop}>{busy ? 'Stopping...' : 'Stop this plan'}</Button>
-      ) : (
+      ) : !onStart ? null : (
         <Button size="lg" block disabled={busy || !items} onClick={onStart}>{busy ? 'Starting...' : startLabel}</Button>
       )}
     >
@@ -92,7 +92,7 @@ function PlanSheet({ plan, recipes, isMine, onClose, onStart, onStop, onOpenReci
 
 // The coach's Nutrition library uses this too: no choice or calculator, and startLabel
 // says what the button does there (give the plan to a client).
-export default function PlansView({ plans, recipes, choice, startSex, startGoal, targetKcal, onWorkOut, onStart, onStop, onOpenRecipe, busy, startLabel, audience = 'client' }) {
+export default function PlansView({ plans, recipes, choice, startSex, startGoal, targetKcal, onWorkOut, onStart, onStop, onOpenRecipe, busy, startLabel, audience = 'client', note = null }) {
   const [sex, setSex] = useState(startSex || 'male')
   const [goal, setGoal] = useState(startGoal || 'maintain')
   const [openId, setOpenId] = useState(null)
@@ -114,6 +114,8 @@ export default function PlansView({ plans, recipes, choice, startSex, startGoal,
           <ChevronRight size={18} className="text-faint shrink-0" />
         </Card>
       )}
+
+      {note && <p className="text-[15px] text-muted px-1">{note}</p>}
 
       <Card className="@3xl:max-w-[760px]">
         <p className="text-[17px] font-bold text-ink">Built for the average Australian</p>
@@ -183,7 +185,7 @@ export default function PlansView({ plans, recipes, choice, startSex, startGoal,
           busy={busy}
           startLabel={startLabel}
           onClose={() => setOpenId(null)}
-          onStart={async () => { if (await onStart(open)) setOpenId(null) }}
+          onStart={onStart ? async () => { if (await onStart(open)) setOpenId(null) } : null}
           onStop={async () => { if (await onStop()) setOpenId(null) }}
           onOpenRecipe={(m) => onOpenRecipe(m)}
         />

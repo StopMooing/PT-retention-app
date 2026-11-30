@@ -6,11 +6,11 @@ import { Home, Dumbbell, Utensils, TrendingUp, MessageCircle } from 'lucide-reac
 import { supabase } from './supabase'
 import { Button, TabBar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
-import { completedKeys, workoutName, sessionsThisWeek, weekStreak } from './client/metrics'
+import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
   fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchDailyCheckins, FOOD_DAYS,
-  fetchClientRow, readClientHint, writeClientHint, fetchWaterLogs,
+  fetchClientRow, readClientHint, writeClientHint, fetchWaterLogs, fetchCoachMealPlan,
 } from './client/data'
 import { fetchUnreadCounts, unseenReplyCount, markConversationOpened } from './lib/messages'
 import { saveAiWorkout, saveAiMeal } from './client/aiSaves'
@@ -83,6 +83,7 @@ export default function ClientApp() {
   const [weightLogs, setWeightLogs] = useState([])
   const [strength, setStrength] = useState({ personalBests: [], heavySets: [] })
   const [nutritionTargets, setNutritionTargets] = useState({ calories: 0, protein: 0, carbs: 0, fats: 0 })
+  const [coachMealPlan, setCoachMealPlan] = useState(null)
   const [onDemand, setOnDemand] = useState({ workouts: [], programs: [], exercises: {} })
   const [coachName, setCoachName] = useState(null)
   const [userId, setUserId] = useState(null)
@@ -142,6 +143,7 @@ export default function ClientApp() {
           fetchDailyCheckins(id),
           ptId ? fetchUnreadCounts({ readerId: user.id, clientId: id }) : {},
           fetchWaterLogs(id, toLocalDateStr()),
+          fetchCoachMealPlan(id, ptId),
         ])
       }
       // On a return visit the client id is already known, so the rest starts loading
@@ -170,7 +172,7 @@ export default function ClientApp() {
       // The on-demand library (or, with a coach, their Workouts) is only for the lists, so the
       // app opens without waiting for it and the lists fill in when it arrives.
       fetchOnDemand({ coachId: clientRow.pt_id ?? null, browse: !clientRow.pt_id || !!clientRow.can_browse_programs }).then(setOnDemand)
-      const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, coach, daily, unread, water] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
+      const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, coach, daily, unread, water, mealPlan] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
       setAssignment(asgn.assignment)
       setProgramWorkouts(asgn.programWorkouts)
       setAllProgramExercises(asgn.exercises)
@@ -194,7 +196,8 @@ export default function ClientApp() {
       setProgressPhotos(photos)
       setWeightLogs(weights)
       setStrength(str)
-      setNutritionTargets({
+      setCoachMealPlan(mealPlan)
+      setNutritionTargets(coachPlanTargets(mealPlan) || {
         calories: clientRow.calorie_target || 0,
         protein: clientRow.protein_target_g || 0,
         carbs: clientRow.carbs_target_g || 0,
@@ -505,6 +508,7 @@ export default function ClientApp() {
             setSavedMeals={setSavedMeals}
             nutritionTargets={nutritionTargets}
             setNutritionTargets={setNutritionTargets}
+            coachPlan={coachMealPlan}
             view={foodView}
             setView={setFoodView}
             addOpen={addFoodOpen}

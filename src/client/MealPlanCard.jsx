@@ -1,32 +1,14 @@
 // The meal plan the coach set (NutritionPlanner), read-only for the client. A card on the
-// Nutrition tab opens the full plan. Hidden when there is no active plan.
-import { useEffect, useState } from 'react'
+// Nutrition tab opens the full plan. Hidden when there is no plan. ClientApp loads it,
+// because its calories are also the client's daily target.
+import { useState } from 'react'
 import { ChevronRight, ClipboardList } from 'lucide-react'
-import { supabase } from '../supabase'
 import { Card, Sheet } from '../ui'
 
 const n = (v) => Math.round(Number(v) || 0)
 
-export default function MealPlanCard({ client }) {
-  const [plan, setPlan] = useState(null)
+export default function MealPlanCard({ plan }) {
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    if (!client?.id || !client.pt_id) return
-    let cancelled = false
-    ;(async () => {
-      const { data, error } = await supabase
-        .from('meal_plans')
-        .select('id, name, description, daily_calories, protein_target_g, carbs_target_g, fats_target_g, meals(id, name, meal_time, order_index, meal_foods(id, food_name, brand, serving_size_g, calories, protein_g, carbs_g, fats_g))')
-        .eq('client_id', client.id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(1)
-      if (error) { console.error('Meal plan load error:', error); return }
-      if (!cancelled) setPlan(data?.[0] ?? null)
-    })()
-    return () => { cancelled = true }
-  }, [client?.id, client?.pt_id])
 
   const meals = [...(plan?.meals ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)).filter((m) => m.meal_foods?.length)
   if (!plan || meals.length === 0) return null
@@ -39,7 +21,7 @@ export default function MealPlanCard({ client }) {
       <Card as="button" onClick={() => setOpen(true)} className="w-full flex items-center gap-3 text-left">
         <span className="w-10 h-10 rounded-full bg-accent-soft text-accent flex items-center justify-center shrink-0"><ClipboardList size={20} /></span>
         <span className="flex-1 min-w-0">
-          <span className="block text-[13px] font-bold text-muted">Your meal plan</span>
+          <span className="block text-[13px] font-bold text-muted">Your meal plan, from your coach</span>
           <span className="block text-[15px] font-bold text-ink truncate">{plan.name}</span>
         </span>
         <ChevronRight size={18} className="text-faint shrink-0" />

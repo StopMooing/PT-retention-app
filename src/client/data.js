@@ -216,6 +216,21 @@ export async function fetchWaterLogs(clientId, date) {
   return data ?? []
 }
 
+// The meal plan the coach set (NutritionPlanner), with its meals and foods. Null when there
+// is none. While it is active it is the client's plan and its calories are the target.
+export async function fetchCoachMealPlan(clientId, ptId) {
+  if (!ptId) return null
+  const { data, error } = await supabase
+    .from('meal_plans')
+    .select('id, name, description, daily_calories, protein_target_g, carbs_target_g, fats_target_g, meals(id, name, meal_time, order_index, meal_foods(id, food_name, brand, serving_size_g, calories, protein_g, carbs_g, fats_g))')
+    .eq('client_id', clientId)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error) { console.error('Meal plan load error:', error); return null }
+  return data?.[0] ?? null
+}
+
 export async function fetchByClient(table, clientId, orderCol) {
   const { data } = await supabase.from(table).select('*').eq('client_id', clientId).order(orderCol, { ascending: false })
   return data ?? []

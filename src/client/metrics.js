@@ -258,6 +258,23 @@ export function foodTotals(logs) {
   return { kcal: sum('calories'), protein: sum('protein_g'), carbs: sum('carbs_g'), fats: sum('fats_g') }
 }
 
+// The coach's meal plan wins: its daily calories (or, if the coach left those blank, what its
+// foods add up to) are the target, so the plan and the target always agree. Null when the
+// plan has no calories at all.
+export function coachPlanTargets(plan) {
+  if (!plan) return null
+  const foods = (plan.meals ?? []).flatMap((m) => m.meal_foods ?? [])
+  const sum = (k) => Math.round(foods.reduce((s, f) => s + (Number(f[k]) || 0), 0))
+  const calories = plan.daily_calories || sum('calories')
+  if (!calories) return null
+  return {
+    calories,
+    protein: plan.protein_target_g || sum('protein_g'),
+    carbs: plan.carbs_target_g || sum('carbs_g'),
+    fats: plan.fats_target_g || sum('fats_g'),
+  }
+}
+
 export function nutritionTargetsFor(client, targets) {
   return {
     kcal: targets?.calories || client?.calorie_target || 0,

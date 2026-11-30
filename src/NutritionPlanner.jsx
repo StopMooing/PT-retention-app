@@ -318,6 +318,17 @@ export default function NutritionPlanner() {
         is_template: false,
       });
       if (error) throw error;
+      // The plan's numbers become the client's daily targets, so every screen shows the same.
+      if (newPlan.client_id && newPlan.daily_calories) {
+        const num = (v) => (v ? parseInt(v) : null);
+        const { error: tErr } = await supabase.from("clients").update({
+          calorie_target: num(newPlan.daily_calories),
+          protein_target_g: num(newPlan.protein_target_g),
+          carbs_target_g: num(newPlan.carbs_target_g),
+          fats_target_g: num(newPlan.fats_target_g),
+        }).eq("id", newPlan.client_id);
+        if (tErr) console.error("plan targets:", tErr);
+      }
       setNewPlan(EMPTY_PLAN);
       setShowNewPlanForm(false);
       await fetchMealPlans();
