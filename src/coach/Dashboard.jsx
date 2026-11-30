@@ -5,7 +5,6 @@ import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy, ChevronRight } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
 import { STATUS, relativeDay, checkinsThisWeek, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
-import { closeReachOut } from './reachOuts'
 import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
 import { Pager, InviteButton, AddClientSheet } from './clientParts'
@@ -199,8 +198,6 @@ export default function Dashboard({ user }) {
   const [nudge, setNudge] = useState(null) // clients to reach out to
   const [replyTo, setReplyTo] = useState(null) // { client, checkinId } while replying from Overview
   const [needPage, setNeedPage] = useState(0)
-  // Needs you keeps the height of its tallest page, so paging never moves the page below.
-  const [needMinH, setNeedMinH] = useState({ key: '', h: 0 })
 
   function markPbSeen(pb) {
     setPbSeen((prev) => {
@@ -210,9 +207,6 @@ export default function Dashboard({ user }) {
     })
   }
 
-  async function dismissFollowUp(r) {
-    if (await closeReachOut(r.id)) setReachOuts((prev) => prev.map((x) => (x.id === r.id ? { ...x, closed_at: new Date().toISOString() } : x)))
-  }
 
   async function handleAddClient(fields) {
     const err = await addClient(fields)
@@ -316,7 +310,6 @@ export default function Dashboard({ user }) {
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
         chip={c.status === 'Drifting' || c.status === 'At Risk' ? c.status : null}
         line={`No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}${c.reach.channel === 'text' ? ' by text' : ''}`}
-        extra={<button onClick={() => dismissFollowUp(c.reach)} aria-label={`Not now, ${c.full_name}`} title="Not now" className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-hero-muted hover:text-on-hero hover:bg-hero-track shrink-0"><X size={16} /></button>}
         action={{ label: 'Follow up', icon: MessageCircleHeart, onClick: () => openNudge(c, 'followup', `No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}.`) }}
       />
     )),
@@ -387,7 +380,6 @@ export default function Dashboard({ user }) {
   const NEEDS_PER_PAGE = 5
   const needPages = Math.max(1, Math.ceil(needRows.length / NEEDS_PER_PAGE))
   const needPageSafe = Math.min(needPage, needPages - 1)
-  const needKey = `${needRows.length}`
 
   return (
     <div className="pb-8">
@@ -431,15 +423,7 @@ export default function Dashboard({ user }) {
           {needsCount === 0 ? (
             <p className="text-[14px] text-hero-muted mt-2">Every check-in and message has a reply, and everyone is showing up.</p>
           ) : (
-            <div
-              className="mt-3 divide-y divide-hero-track"
-              style={needPages > 1 && needMinH.key === needKey ? { minHeight: needMinH.h } : undefined}
-              ref={(el) => {
-                if (!el || needPages < 2) return
-                const h = el.offsetHeight
-                if (needMinH.key !== needKey || h > needMinH.h) setNeedMinH({ key: needKey, h })
-              }}
-            >
+            <div className="mt-3 divide-y divide-hero-track">
               {needRows.slice(needPageSafe * NEEDS_PER_PAGE, needPageSafe * NEEDS_PER_PAGE + NEEDS_PER_PAGE)}
             </div>
           )}
