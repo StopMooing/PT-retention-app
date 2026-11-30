@@ -1,0 +1,208 @@
+## alias Foam Roller Alternating Chest Press > Alternating Chest Press (Dumbbell)
+## alias Foam Roller Chest Press > Bench Press (Dumbbell)
+## alias Foam Roller Chest Fly > Chest Fly (Dumbbell)
+## alias Foam Roller Skullcrusher > Skull Crusher (Dumbbell)
+## alias Foam Roller Hollow Hold > Hollow Body Hold
+## alias Foam Roller Modified Tuck Crunch > V Sit Tuck
+## alias Foam Roller Hip Internal Rotation (Seated) > Hip Rotation Drill
+## alias Static Lat and Tricep Stretch > Lat Stretch (Band)
+## alias Static Oblique and Lat Stretch > Lat Stretch (Band)
+## alias Static Overhead Reach with Thoracic Extension > Thoracic Rotation
+## alias Dynamic Hip Opening Flow > Spiderman Lunge
+## alias Toe Tap > Dead Bug
+
+## Foam Roll Calves | Legs | foam_roller | mobility | aka Foam Roller Calf, Foam Roller Calf Smash, Foam Roller Shin, Foam Roller Side Shin, Lacrosse Ball Calf Release
+how: Sit with the roller or ball under your calf, hands behind you to lift your hips.
+how: Roll slowly from ankle to knee, pausing on tight spots.
+cue: Slow rolls.
+cue: Cross the other leg on top for more pressure.
+cue: 30 to 60 seconds each leg.
+
+## Foam Roll Hamstrings | Legs | foam_roller | mobility | aka Foam Roller Hamstring, Foam Roller Single Leg Hamstring, Lacrosse Ball Hamstring Release
+how: Sit with the roller under the back of your thighs.
+how: Roll slowly from just above the knee to below your bum.
+cue: Turn your leg in and out to find tight spots.
+cue: Slow rolls.
+cue: Breathe and relax.
+
+## Foam Roll Quads | Legs | foam_roller | mobility | aka Foam Roller Quadricep, Foam Roller Hip Flexor, Lacrosse Ball Quad Release, Lacrosse Ball Hip Flexor Release
+how: Lie face down with the roller under the front of your thighs.
+how: Roll slowly from above the knee to your hip.
+cue: Support yourself on your forearms.
+cue: One leg at a time for more pressure.
+cue: Pause on tight spots.
+
+## Foam Roll Glutes | Glutes | foam_roller | mobility | aka Foam Roller Glute, Foam Roller Side Glute, Foam Roller Abduction, Lacrosse Ball Glute Release
+how: Sit on the roller or ball and cross one ankle over the other knee.
+how: Lean towards the crossed side and roll slowly around your glute.
+cue: Small movements.
+cue: Pause on tight spots.
+cue: Breathe and relax.
+
+## Foam Roll Adductors | Legs | foam_roller | mobility | aka Foam Roller Adductor, Adductor Foam Roller
+how: Lie face down with one leg out to the side and the roller under your inner thigh.
+how: Roll slowly from the knee towards your groin.
+cue: Gentle pressure.
+cue: Slow rolls.
+cue: Both legs.
+
+## Foam Roll Upper Back | Back | foam_roller | mobility | aka Foam Roller Back, Foam Roller Upper Back, Foam Roller T-Spine, Foam Roller Thoracic Extension, Foam Roller 90/90 Thoracic Opener, Foam Roller Lower Back
+how: Lie with the roller across your upper back and your hands supporting your head.
+how: Roll slowly up and down your upper back, or pause and lean back over it.
+cue: Stay off your lower back.
+cue: Hips can lift or stay down.
+cue: Breathe out as you lean back.
+
+## Foam Roll Lats | Back | foam_roller | mobility | aka Foam Roller Lat, Lacrosse Ball Lat Release
+how: Lie on your side with the roller under your armpit and arm overhead.
+how: Roll slowly down your side towards your ribs and back.
+cue: Turn slightly to find tight spots.
+cue: Slow rolls.
+cue: Both sides.
+
+## Foam Roll Chest | Chest | foam_roller | mobility | aka Foam Roller Chest, Foam Roller Chest Opener Stretch
+how: Lie on your back along the roller with your arms out wide.
+how: Let your arms fall towards the floor and breathe, or roll a ball on your chest muscle against a wall.
+cue: Relax your shoulders.
+cue: Slow breathing.
+cue: 60 seconds.
+
+## Foam Roll Triceps | Triceps | foam_roller | mobility | aka Foam Roller Tricep
+how: Lie on your side with the roller under the back of your upper arm.
+how: Roll slowly from elbow to armpit.
+cue: Gentle pressure.
+cue: Slow rolls.
+cue: Both arms.
+
+## Forearm Release (Ball) | Biceps | foam_roller | mobility | aka Lacrosse Ball Wrist Extensor Release, Lacrosse Ball Wrist Flexor Release
+how: Rest your forearm on a ball on a table.
+how: Lean in and roll slowly along the forearm.
+cue: Both sides of the forearm.
+cue: Gentle pressure.
+cue: 30 to 60 seconds.
+
+## Neck Release (Ball) | Other | foam_roller | mobility | aka Lacrosse Ball Neck Release
+how: Lie on your back with a ball under the muscle beside your neck at the base of your skull.
+how: Let your head relax and turn it slowly side to side.
+cue: Never on the spine itself.
+cue: Very gentle pressure.
+cue: Stop if anything tingles.
+
+## 90 90 Hip Stretch | Glutes | bodyweight | mobility | aka 90-90 hip stretch, 90-90 Hip Stretch (Internal Bias)
+how: Sit with your front knee bent to 90 degrees in front and the back knee bent to 90 degrees to the side.
+how: Sit tall and lean over the front shin until you feel a stretch, then hold.
+cue: Chest tall.
+cue: Hold 30 seconds.
+cue: Both sides.
+
+## Frog Stretch | Legs | bodyweight | mobility | aka Static Frog Stretch, Dynamic Frog Stretch, Single Leg Frog Stretch
+how: Kneel on all fours and slide your knees wide with feet in line with your knees.
+how: Lower onto your forearms and sink your hips back until you feel the inner thighs.
+cue: Back flat.
+cue: Gentle.
+cue: Hold or rock slowly.
+
+## Side Lunge Stretch | Legs | bodyweight | mobility | aka Static Side Lunge Stretch, Dynamic Side Lunge Stretch, Active Adductor Stretch, Adductor Stretch with Thoracic Twist
+how: Stand wide and shift into one knee, keeping the other leg straight.
+how: Hold where you feel the inner thigh stretch, or move slowly side to side.
+cue: Toes forward.
+cue: Hips back.
+cue: Both sides.
+
+## Straddle Stretch | Legs | bodyweight | mobility | aka Straddle Stretch, Straddle Side Stretch Alternating
+how: Sit with your legs out wide and straight.
+how: Lean forward or over one leg and hold.
+cue: Sit tall first.
+cue: Hinge from your hips.
+cue: Hold 30 seconds.
+
+## Hamstring Stretch | Legs | bodyweight | mobility | aka Dynamic Hamstring Stretch, Static Distal Hamstring Stretch, Static Proximal Hamstring Stretch, Forward Fold Stretch, Wide Stance Forward Fold, Forward Fold with Alternating Hip Shift, Runner Stretch
+how: Put one heel forward on the floor or a low step with the leg straight.
+how: Hinge forward with a flat back until you feel the stretch, then hold.
+cue: Back flat.
+cue: Hinge from your hips.
+cue: Hold 30 seconds each side.
+
+## Hip Flexor Stretch | Legs | bodyweight | mobility | aka Static Hip Flexor Stretch, Dynamic Hip Flexor Stretch, Rear Foot Elevated Hip Flexor Stretch, Static Rear Foot Elevated Hip Flexor Stretch, Dynamic Rear Foot Elevated Hip Flexor Stretch
+how: Kneel on one knee with the other foot forward.
+how: Squeeze the glute of the back leg and shift your hips forward until you feel the stretch.
+cue: Tuck your hips under.
+cue: Stay tall.
+cue: Hold 30 seconds each side.
+
+## Pigeon Stretch | Glutes | bodyweight | mobility | aka Static Pigeon Stretch, Dynamic Pigeon Stretch
+how: From all fours, bring one knee forward behind your wrist and straighten the back leg.
+how: Lower your hips and lean forward over the front leg, then hold.
+cue: Hips square.
+cue: Support yourself on your hands.
+cue: Hold 30 to 60 seconds.
+
+## Glute Stretch | Glutes | bodyweight | mobility | aka Lying Piriformis Stretch, Seated Piriformis Stretch, Standing Piriformis Stretch, Single Leg Glute Stretch, Standing Cross Body Glute Stretch, Thread the Needle Glute Stretch, Cross Leg Stretch, figure four stretch
+how: Lie on your back and cross one ankle over the other knee.
+how: Pull the bottom leg towards you until you feel the stretch in your glute, then hold.
+cue: Relax your shoulders.
+cue: Flex the top foot.
+cue: Hold 30 seconds each side.
+
+## Quad Stretch | Legs | bodyweight | mobility | aka Static Quadricep Stretch, standing quad stretch
+how: Stand on one leg and hold the other foot behind you.
+how: Pull your heel towards your bum and push your hips forward slightly, then hold.
+cue: Knees together.
+cue: Stand tall.
+cue: Hold a wall for balance.
+
+## Calf Stretch | Legs | bodyweight | mobility | aka Lower Calf Stretch, Upper Calf Stretch
+how: Stand facing a wall with one foot back and the heel down.
+how: Lean into the wall with the back leg straight, then bend the knee to feel the lower calf.
+cue: Heel stays down.
+cue: Toes point forward.
+cue: Hold 30 seconds each.
+
+## IT Band Stretch | Legs | bodyweight | mobility | aka Side-Lying IT Band Stretch
+how: Stand and cross one leg behind the other.
+how: Lean your hips towards the back leg's side until you feel the stretch along the outer thigh.
+cue: Reach the same side arm overhead.
+cue: Gentle.
+cue: Hold 30 seconds each side.
+
+## Neck Stretch | Other | bodyweight | mobility | aka Static Lateral Neck Stretch, Static Neck Extension Stretch, Static Neck Flexion Stretch, Suspension Neck Stretch
+how: Sit or stand tall.
+how: Gently tip your head to one side, forward or back and hold.
+cue: Gentle, no pulling.
+cue: Shoulders relaxed.
+cue: Hold 20 to 30 seconds.
+
+## Forearm Stretch | Biceps | bodyweight | mobility | aka Static Forearm Stretch, Static Wrist Flexion Stretch, wrist stretch
+how: Hold one arm straight out in front.
+how: Gently pull the fingers back, then down, holding each.
+cue: Gentle.
+cue: Arm straight.
+cue: Both arms.
+
+## Rear Delt Stretch | Shoulders | bodyweight | mobility | aka Static Rear Delt Stretch, cross body shoulder stretch
+how: Bring one arm across your chest.
+how: Hold it with the other hand and gently pull until you feel the back of the shoulder.
+cue: Shoulder down.
+cue: Gentle.
+cue: Hold 30 seconds each side.
+
+## Thread the Needle | Back | bodyweight | mobility | aka Thread the Needle Alternating Back Stretch
+how: Kneel on all fours.
+how: Slide one arm under your body along the floor, rest your shoulder down, then return.
+cue: Hips stay over your knees.
+cue: Breathe into your upper back.
+cue: Both sides.
+
+## Crocodile Breathing | Core | bodyweight | cooldown | aka Crocodile Breathing
+how: Lie face down with your forehead on your hands.
+how: Breathe slowly into your belly so your lower back rises.
+cue: Slow breaths in through your nose.
+cue: Long breaths out.
+cue: 1 to 2 minutes.
+
+## Sciatic Nerve Glide | Legs | bodyweight | mobility | aka Sciatic Nerve Glide
+how: Sit tall on a chair.
+how: Straighten one knee while looking up, then bend it while looking down, slowly.
+cue: Gentle, no stretch pain.
+cue: Smooth movement.
+cue: Stop if symptoms increase.

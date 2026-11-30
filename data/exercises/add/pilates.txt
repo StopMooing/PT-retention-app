@@ -1,0 +1,290 @@
+## alias Pilates - Bicycle > Bicycle Crunch
+## alias Pilates - Advanced Side Plank > Side Plank with Leg Lift
+## alias Pilates - Plank to Pike > Plank to Pike
+## alias Pilates - Plank with Ball Under Toes > Plank
+## alias Pilates - Walkout to Push up > Inchworm
+## alias Pilates - Push-Up with Ball Under One Hand > Push Up (Medicine Ball)
+## alias Pilates - Bear Plank Adductor Squeeze > Bear Plank
+## alias Pilates - Glute Bridge with Ball Squeeze > Glute Bridge
+## alias Pilates - Glute Bridge with Feet on Ball > Glute Bridge (Stability Ball)
+## alias Pilates - Glute Bridge with Marching > Marching Glute Bridge
+## alias Pilates - Static Glute Bridge with Heel Lifts > Glute Bridge
+## alias Pilates - Shoulder Bridge > Bridge Pose
+## alias Pilates - Hollow Body Hold with Ball Squeeze > Hollow Body Hold
+## alias Pilates - Dead Bug with Ball > Dead Bug
+## alias Pilates - Ipsilateral Dead Bug with Ball > Dead Bug
+## alias Pilates - Toe Taps with Ball Under Lower Back > Dead Bug
+## alias Pilates - Seated Russian Twist with Ball > Russian Twist
+## alias Pilates - Oblique Twists with Ball > Russian Twist
+## alias Pilates - Alternating Ab Curl Twist with Ball > Cross Body Crunch
+## alias Pilates Ball Crunch with Rotation > Cross Body Crunch
+## alias Pilates - Ball Crunch > Crunch
+## alias Pilates - Donkey Kicks > Donkey Kick
+## alias Pilates - Donkey Kick with Ball Below Knee > Donkey Kick
+## alias Pilates - Donkey Kick with Ball Between Knee > Donkey Kick
+## alias Pilates - Donkey Kick to Cross Knee Tap > Donkey Kick
+## alias Pilates - Swimming into Child's Pose > Child's Pose
+## alias Pilates - Seated Forward Fold > Seated Forward Bend
+## alias Pilates - Overhead Arm Stretch with Ball Squeeze > Seated Side Stretch
+## alias Pilates - Mermaid Stretch with Ball Under Side Hand > Seated Side Stretch
+## alias Pilates - Lunge with Side Stretch > Crescent Lunge
+## alias Pilates - Standing Side Bend with Ball Between Hands > Seated Side Stretch
+## alias Pilates - Overhead Tricep Extension with Ball Squeeze > Overhead Tricep Extension (Dumbbell)
+## alias Pilates Ball Bird Dog Tricep Pulse > Bird Dog
+## alias Pilates Ball Bird Dog Tricep Push Up > Bird Dog
+## alias Pilates - Miniband Front to Back Lunge > Reverse Lunge
+## alias Pilates - Miniband Reverse Lunge to Knee Drive > Reverse Lunge
+## alias Pilates - Miniband Split Lunge to Back Leg Raise > Reverse Lunge
+## alias Pilates - Miniband Squat to Curtsy Lunge > Curtsy Lunge
+## alias Pilates - Miniband Single Squat Leg Raise > Squat (Band)
+## alias Pilates - Squats with Ball Between Thighs > Squat (Bodyweight)
+## alias Pilates - Standing Lunges with Ball Under Front Foot > Stationary Lunge
+## alias Pilates - Side Kneeling Oblique Pulldown Miniband > Oblique Crunch
+## alias Pilates - Side Kneeling Oblique Twist > Oblique Crunch
+## alias Pilates - Arm Reach with Ball under Ribs > Seated Side Stretch
+## alias Pilates Ball Pick Ups > Squat (Bodyweight)
+
+## The Hundred (Pilates) | Core | bodyweight | pilates | aka Pilates - The Hundred, Pilates - Modified Hundred (Feet on Mat), hundreds
+how: Lie on your back, lift your head and shoulders and hold your legs up or feet on the mat.
+how: Pump your straight arms up and down, breathing in for 5 pumps and out for 5, up to 100.
+cue: Lower back pressed down.
+cue: Small, quick arm pumps.
+cue: Feet on the mat to make it easier.
+
+## Roll Up (Pilates) | Core | bodyweight | pilates | aka Pilates - Roll-Up, Pilates - Roll-Up with Ball Between Knees, Pilates - Standing Roll-Down
+how: Lie on your back with your arms overhead.
+how: Roll up one vertebra at a time to reach for your toes, then roll back down slowly.
+cue: Peel up slowly.
+cue: Bend your knees to make it easier.
+cue: Breathe out as you roll up.
+
+## Rolling Like a Ball (Pilates) | Core | bodyweight | pilates | aka Pilates - Rolling Like a Ball, Pilates - Roll Like a Ball with Ball Between Knees, Pilates - Rolling Like a Ball into Teaser
+how: Sit balanced on your tailbone hugging your shins into a tight ball.
+how: Roll back to your shoulder blades and back up to balance.
+cue: Stay in the same shape.
+cue: Not onto your neck.
+cue: Use your middle to roll up.
+
+## Open Leg Rocker (Pilates) | Core | bodyweight | pilates | aka Pilates - Open-Leg Rocker, Pilates - Open Leg Rocker Balance Hold
+how: Balance on your tailbone holding your ankles with legs straight in a V.
+how: Roll back to your shoulder blades and back up to balance, or simply hold.
+cue: Chest lifted.
+cue: Keep the V shape.
+cue: Control the roll.
+
+## Single Leg Stretch (Pilates) | Core | bodyweight | pilates | aka Pilates - Single Leg Stretch, Pilates - Single Leg Stretch with Twist
+how: Lie on your back with your head and shoulders lifted.
+how: Hug one knee in as the other leg stretches out, then switch.
+cue: Lower back down.
+cue: Reach the straight leg long.
+cue: Smooth switches.
+
+## Double Leg Stretch (Pilates) | Core | bodyweight | pilates | aka Pilates - Double Leg Stretch, Pilates - Double-Leg Stretch with Ball Between Ankles
+how: Lie on your back hugging both knees with your head lifted.
+how: Reach your arms overhead and legs out long, then circle the arms and hug back in.
+cue: Lower back down.
+cue: Reach long.
+cue: Breathe out as you reach.
+
+## Double Leg Lower Lift (Pilates) | Core | bodyweight | pilates | aka Pilates - Double Leg Lower Lift
+how: Lie on your back with legs straight up and hands behind your head.
+how: Lower both legs slowly, then lift them back up.
+cue: Lower back stays down.
+cue: Only lower as far as you stay flat.
+cue: Breathe out as you lift.
+
+## Scissors (Pilates) | Core | bodyweight | pilates | aka Pilates - Scissors, Pilates - Low Scissors
+how: Lie on your back with head lifted and legs straight up.
+how: Lower one leg as you pull the other towards you, then switch.
+cue: Hips steady.
+cue: Legs long.
+cue: Lower back down.
+
+## Corkscrew (Pilates) | Core | bodyweight | pilates | aka Pilates - Corkscrew
+how: Lie on your back with your legs together and straight up.
+how: Circle your legs to one side, down and around, then reverse.
+cue: Small circles to start.
+cue: Shoulders stay down.
+cue: Legs stay together.
+
+## Jackknife (Pilates) | Core | bodyweight | pilates | aka Pilates - Jackknife
+how: Lie on your back and roll your legs over your head.
+how: Lift your legs straight up to the ceiling, then roll down slowly.
+cue: Weight on your shoulders, not your neck.
+cue: Slow roll down.
+cue: Advanced.
+
+## Neck Pull (Pilates) | Core | bodyweight | pilates | aka Pilates - Neck Pull
+how: Lie on your back with your hands behind your head and legs straight.
+how: Roll up to sitting, hinge forward, then roll back down slowly.
+cue: Don't pull on your neck.
+cue: Peel up one vertebra at a time.
+cue: Legs stay down.
+
+## Oblique Roll Back (Pilates) | Core | bodyweight | pilates | aka Pilates - Oblique Roll-Back
+how: Sit tall with knees bent and arms out in front.
+how: Roll back halfway as you twist and open one arm, then return and switch.
+cue: Curl your lower back.
+cue: Twist from your middle.
+cue: Breathe out as you roll back.
+
+## Saw (Pilates) | Core | bodyweight | pilates | aka Pilates - Saw
+how: Sit tall with legs wide and arms out to the sides.
+how: Twist, then reach your hand past the opposite little toe, then return and switch.
+cue: Sit bones stay down.
+cue: Twist first, then fold.
+cue: Breathe out as you reach.
+
+## Seal (Pilates) | Core | bodyweight | pilates | aka Pilates - Seal
+how: Sit in a ball with soles together and hands holding your ankles.
+how: Clap your feet, roll back to your shoulders, clap, and roll back up.
+cue: Keep the shape.
+cue: Not onto your neck.
+cue: Have fun with it.
+
+## Spine Stretch Forward (Pilates) | Back | bodyweight | pilates | aka Pilates - Spine Stretch Forward, Pilates - Spine Stretch Forward with Ball Between Hands
+how: Sit tall with legs straight and slightly apart, arms forward.
+how: Round forward from the top of your head, then roll back up to sitting.
+cue: Hips stay still.
+cue: Breathe out as you round.
+cue: Stack up slowly.
+
+## Spine Twist (Pilates) | Core | bodyweight | pilates | aka Pilates - Spine Twist
+how: Sit tall with legs straight together and arms out to the sides.
+how: Twist to one side in two pulses, then return and switch.
+cue: Hips stay square.
+cue: Grow taller as you twist.
+cue: Breathe out as you twist.
+
+## Swan (Pilates) | Back | bodyweight | pilates | aka Pilates - Swan, Pilates - Swan with Ball
+how: Lie face down with your hands under your shoulders.
+how: Press up to lift your chest, lengthening forward, then lower slowly.
+cue: Long neck.
+cue: Lift from your upper back.
+cue: Hips stay down.
+
+## Swimming (Pilates) | Back | bodyweight | pilates | aka Pilates - Swimming
+how: Lie face down with your arms and legs long and lifted.
+how: Flutter opposite arms and legs quickly, breathing steadily.
+cue: Long body.
+cue: Small, quick movements.
+cue: Neck long.
+
+## Single Leg Kick (Pilates) | Legs | bodyweight | pilates | aka Pilates - Single Leg Kick
+how: Lie face down propped on your forearms.
+how: Kick one heel towards your bum twice, then switch.
+cue: Hips press down.
+cue: Chest lifted.
+cue: Quick double kicks.
+
+## Double Leg Kick (Pilates) | Back | bodyweight | pilates | aka Pilates - Double Leg Kick
+how: Lie face down with your hands clasped behind your back.
+how: Kick both heels towards your bum three times, then straighten and lift your chest.
+cue: Reach your hands long.
+cue: Squeeze your glutes as you lift.
+cue: Turn your head each time.
+
+## Leg Beats (Pilates) | Glutes | bodyweight | pilates | aka Pilates - Leg Beats (Prone Position)
+how: Lie face down with your legs lifted slightly.
+how: Beat your heels together quickly, keeping the legs up.
+cue: Squeeze your glutes.
+cue: Small, quick beats.
+cue: Lower back long.
+
+## Leg Pull Front (Pilates) | Core | bodyweight | pilates | aka Pilates - Leg Pull Front
+how: Hold a high plank.
+how: Lift one straight leg up and down, then switch.
+cue: Hips stay level.
+cue: Long body.
+cue: Slow lifts.
+
+## Leg Pull Back (Pilates) | Core | bodyweight | pilates | aka Pilates - Leg Pull Back
+how: Hold a reverse plank with your hands behind you.
+how: Kick one straight leg up and lower it, then switch.
+cue: Hips stay high.
+cue: Chest open.
+cue: Slow kicks.
+
+## Teaser (Pilates) | Core | bodyweight | pilates | aka Pilates - Teaser I, Pilates - Teaser II, Pilates - Teaser III, Pilates - Teaser with Ball Between Knees
+how: Lie on your back with legs lifted at an angle and arms overhead.
+how: Roll up to a V balance reaching towards your toes, then roll down slowly.
+cue: Bend your knees to make it easier.
+cue: Roll up one vertebra at a time.
+cue: Breathe out as you rise.
+
+## Control Balance (Pilates) | Core | bodyweight | pilates | aka Pilates - Control Balance
+how: Roll your legs overhead and hold one ankle.
+how: Lift the other leg to the ceiling, then switch legs.
+cue: Weight on your shoulders, not your neck.
+cue: Advanced.
+cue: Controlled switches.
+
+## Rocking (Pilates) | Back | bodyweight | pilates | aka Pilates - Rocking
+how: Lie face down holding your ankles behind you.
+how: Lift into a bow and rock gently forwards and back.
+cue: Keep the shape.
+cue: Breathe.
+cue: Gentle rocks.
+
+## Single Leg Circle (Pilates) | Core | bodyweight | pilates | aka Pilates - Single Leg Circle Left (Contralateral), Pilates - Single Leg Circle Right (Contralateral), Pilates - Hip Circles
+how: Lie on your back with one leg straight up.
+how: Draw circles with the leg, keeping your hips still, then reverse.
+cue: Hips stay still.
+cue: Small circles to start.
+cue: Both legs.
+
+## Side Kick Series (Pilates) | Glutes | bodyweight | pilates | aka Pilates - Side Kick Series (Circles), Pilates - Side Kick Series (Front/Back), Pilates - Side Kick Series (Up/Down), Pilates - Side Kick Series with Ball Under Ribs, Pilates - Kneeling Side Kick
+how: Lie on your side with your legs slightly forward of your hips.
+how: Lift the top leg and kick it front and back, up and down, or in circles.
+cue: Hips stacked.
+cue: Body stays still.
+cue: Both sides.
+
+## Side Lying Leg Lift (Pilates) | Glutes | bodyweight | pilates | aka Pilates - (Bent Knee) Side-Lying Leg Lift, Pilates - Side-Lying Leg Lifts with Ball Between Ankles, Pilates - Side Lying Oblique Leg Lift, Pilates - Side Lying Oblique Leg Pulse, Pilates - Side Lying Developé
+how: Lie on your side with your legs straight or knees bent.
+how: Lift the top leg, or both legs together, then lower slowly.
+cue: Hips stacked.
+cue: Lift with control.
+cue: Both sides.
+
+## Inner Thigh Lift (Pilates) | Legs | bodyweight | pilates | aka Pilates - Side-Lying Inner Thigh Lifts, Pilates - Side-Lying Inner Thigh Circles, Pilates - Inner Thigh Squeeze with Ball Between Knees
+how: Lie on your side with the top leg bent in front and the bottom leg straight.
+how: Lift the bottom leg up and down, or in small circles.
+cue: Bottom leg straight.
+cue: Small range.
+cue: Both sides.
+
+## Frog (Pilates) | Legs | bodyweight | pilates | aka Pilates - Frog
+how: Lie on your back with your knees bent and heels together, knees wide.
+how: Press your legs out straight on a diagonal, then draw them back in.
+cue: Lower back down.
+cue: Heels stay together.
+cue: Smooth presses.
+
+## Twist (Pilates) | Core | bodyweight | pilates | aka Pilates - Twist (Side Plank to twist)
+how: Hold a side plank with your top arm up.
+how: Reach the top arm under your body as you lift your hips, then open back up.
+cue: Hips lift as you thread.
+cue: Slow and controlled.
+cue: Both sides.
+
+## Push Up (Pilates) | Chest | bodyweight | pilates | aka Pilates - Push-Ups (Pilates Style)
+how: Stand tall, roll down to the floor and walk your hands out to a plank.
+how: Do push ups with elbows close to your ribs, then walk back and roll up.
+cue: Elbows hug your ribs.
+cue: Roll down slowly.
+cue: Long body.
+
+## Ball Pass (Pilates) | Core | bodyweight | pilates | aka Pilates - Ball Pass
+how: Lie on your back holding a small ball overhead, legs long.
+how: Curl up and pass the ball to your feet, lower, then pass it back to your hands.
+cue: Lower back down.
+cue: Slow lowering.
+cue: Breathe out as you curl.
+
+## Wide Second Plié (Pilates) | Legs | bodyweight | pilates | aka Pilates - Wide Second plié - Full Range, Pilates - Wide Second plié - Pulses, Pilates - Wide Second plié - Alternating Heel Raises, Pilates - Wide second plié to split lunge, Pilates Ball Weighted Plie Squats, Pilates Ball Weighted Pulse
+how: Stand wide with toes turned out.
+how: Bend your knees straight down, then rise, adding pulses or heel raises.
+cue: Knees over the toes.
+cue: Tall spine.
+cue: Slow and controlled.
