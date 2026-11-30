@@ -42,6 +42,10 @@ begin
   insert into public.reach_outs (client_id, coach_id, body) values
     ('7a28e527-484b-4013-98ce-8dae59cb9e07', '4e069296-5e11-4be3-9dc9-1e046f734f89', 'test'),
     ('fcb3ea76-e20c-50fc-ba57-e9d322e75541', '9287e733-61a0-4b98-8452-afb80bc3129f', 'test');
+  -- And a check-in task each (client_tasks), so its read rule is tested on real rows.
+  insert into public.client_tasks (client_id, kind, every_days, start_date, created_by) values
+    ('7a28e527-484b-4013-98ce-8dae59cb9e07', 'photos', 28, current_date, '4e069296-5e11-4be3-9dc9-1e046f734f89'),
+    ('fcb3ea76-e20c-50fc-ba57-e9d322e75541', 'photos', 28, current_date, '9287e733-61a0-4b98-8452-afb80bc3129f');
   for p in select * from persona loop
     execute format('set local role %I', p.role);
     perform set_config('request.jwt.claims',
@@ -157,6 +161,18 @@ begin
         update public.clients set calorie_target = 1 where id = 'fcb3ea76-e20c-50fc-ba57-e9d322e75541'; get diagnostics n = row_count;
         if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'changed another client''s record', 'rows', n); end if;
       exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.client_tasks (client_id, kind, every_days, start_date) values (p.own_clients[1], 'weigh_in', 7, current_date);
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'set their own check-in task (coach only)', 'rows', 1);
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.client_intake (client_id, goals) values (other_client, array['strength']);
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'wrote another client''s starting answers', 'rows', 1);
+      exception when insufficient_privilege or raise_exception or unique_violation or not_null_violation then null; end;
+      begin
+        update public.program_assignments set queued = true where client_id = p.own_clients[1]; get diagnostics n = row_count;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'changed their coach''s program blocks', 'rows', n); end if;
+      exception when insufficient_privilege or raise_exception then null; end;
     end if;
 
     if p.who = 'coach A' then
@@ -188,6 +204,24 @@ begin
       begin
         delete from public.pt_notes where client_id = other_client; get diagnostics n = row_count;
         if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'deleted another coach''s notes', 'rows', n); end if;
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.client_tasks (client_id, kind, every_days, start_date) values (other_client, 'weigh_in', 7, current_date);
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'set a check-in task for another coach''s client', 'rows', 1);
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        update public.client_tasks set active = false where client_id = other_client; get diagnostics n = row_count;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'stopped another coach''s check-in task', 'rows', n); end if;
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.program_assignments (client_id, program_id, start_date, is_active, queued)
+          select other_client, pr.id, current_date + 7, false, true from public.programs pr where pr.created_by = p.uid limit 1;
+        get diagnostics n = row_count;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'lined up a block for another coach''s client', 'rows', n); end if;
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.programs (name, created_by) values ('x', '9287e733-61a0-4b98-8452-afb80bc3129f');
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'made a program in another coach''s name', 'rows', 1);
       exception when insufficient_privilege or raise_exception then null; end;
     end if;
 

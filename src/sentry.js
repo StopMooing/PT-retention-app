@@ -9,7 +9,9 @@ import * as Sentry from '@sentry/react'
 
 const dsn = import.meta.env.VITE_SENTRY_DSN
 
-export function initSentry() {
+// ignore(error): true for an error that is already being handled and isn't worth a report
+// (main.jsx: an open tab running old code after a release, which reloads itself).
+export function initSentry({ ignore } = {}) {
   if (!dsn || !import.meta.env.PROD) return
 
   Sentry.init({
@@ -29,7 +31,8 @@ export function initSentry() {
       }
       return crumb
     },
-    beforeSend(event) {
+    beforeSend(event, hint) {
+      if (ignore?.(hint?.originalException)) return null
       if (event.request) {
         delete event.request.data
         delete event.request.cookies

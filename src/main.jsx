@@ -9,7 +9,9 @@ import { registerServiceWorker } from './lib/push'
 import { demoRole, muteDemoAi } from './demo/demo.js'
 
 // The demo runs on made-up data: its hiccups are not real errors.
-if (!demoRole()) initSentry()
+// An old open tab after a release reloads itself (below), so its error is not reported.
+// If the reloads run out (3 in 2 minutes) reloading stays false and it is reported.
+if (!demoRole()) initSentry({ ignore: (e) => reloading && isUpdateError(e) })
 else { muteDemoAi(); document.documentElement.dataset.demo = '1' }
 registerServiceWorker()
 
