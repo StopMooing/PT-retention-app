@@ -1,4 +1,5 @@
-// Overview: the latest check-in and reply first, then this week, weight and food.
+// Overview: the latest check-in and reply first, then this week, habits and notes. Beside it,
+// who they are (goal, injuries, starting answers, tasks) and how they are tracking.
 import { Fragment, useState } from 'react'
 import { MessageSquare, Scale, Utensils, Plus, ChevronRight, Check, AlertCircle, Activity, Dumbbell } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
@@ -8,6 +9,8 @@ import { weightSeries, weekStreak } from '../../client/metrics'
 import Measurements from '../../lib/Measurements'
 import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
+import HabitsPanel from './HabitsPanel'
+import { GoalPanel, InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
 
 const PERIODS = [
   { value: '14', label: '2 wks' },
@@ -309,23 +312,18 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily }) {
 }
 
 export default function OverviewTab(props) {
-  const { limitations } = props
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
       <div className="space-y-3 lg:space-y-4 min-w-0">
         <LatestCheckin {...props} />
         <ThisWeek {...props} />
+        <HabitsPanel {...props} />
+        <CoachNotes {...props} />
+        <PhotosPanel {...props} />
       </div>
       <div className="space-y-3 lg:space-y-4 min-w-0">
-        {limitations?.trim() && (
-          <div className="flex gap-3 rounded-[20px] bg-warn-soft px-4 py-3">
-            <AlertCircle size={18} className="text-warn shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <p className="text-[13px] font-bold text-warn">Injuries and limitations</p>
-              <p className="text-[15px] text-ink">{limitations}</p>
-            </div>
-          </div>
-        )}
+        <GoalPanel {...props} />
+        <InjuriesPanel {...props} />
         <StartingAnswers clientId={props.client.id} />
         <CheckinTasks client={props.client} coachId={props.client.pt_id} />
         <Feeling {...props} />

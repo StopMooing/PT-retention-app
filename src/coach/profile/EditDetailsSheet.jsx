@@ -11,9 +11,11 @@ import { addDays, toLocalDateStr, isPaused } from '../lib'
 // How long a break lasts. null weeks = until the coach ends it.
 const BREAKS = [{ weeks: 2, label: '2 weeks' }, { weeks: 4, label: '4 weeks' }, { weeks: 8, label: '8 weeks' }, { weeks: null, label: 'Until I end it' }]
 
-export default function EditDetailsSheet({ open, onClose, client, onSave, onArchive, onPause }) {
+export default function EditDetailsSheet({ open, onClose, client, onSave, onArchive, onPause, startPausing = false }) {
   const [breakWeeks, setBreakWeeks] = useState(4)
-  const [pausing, setPausing] = useState(false)
+  const [pausingState, setPausing] = useState(false)
+  // More, Pause coaching opens the sheet with the break options already showing.
+  const pausing = pausingState || startPausing
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)

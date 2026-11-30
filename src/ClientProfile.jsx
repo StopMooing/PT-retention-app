@@ -2,7 +2,7 @@
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, ClipboardList, Pencil, MessageCircleHeart, Sun } from 'lucide-react'
+import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal } from 'lucide-react'
 import { supabase } from './supabase'
 import { FOOD_LOG_SELECT } from './lib/meals'
 import { fetchExercisesFor } from './client/data'
@@ -10,14 +10,11 @@ import { Avatar, Chip, Button, Mark, Card, EmptyState } from './ui'
 import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason, isPaused, pauseEnded, breakEnd } from './coach/lib'
 import TimelineTab from './coach/profile/TimelineTab'
 import NudgeSheet from './coach/NudgeSheet'
-import OverviewTab, { Feeling, Weight } from './coach/profile/OverviewTab'
-import Measurements from './lib/Measurements'
+import OverviewTab from './coach/profile/OverviewTab'
 import CheckinsTab from './coach/profile/CheckinsTab'
 import TrainingTab from './coach/profile/TrainingTab'
 import NutritionTab from './coach/profile/NutritionTab'
-import HabitsTab from './coach/profile/HabitsTab'
-import NotesTab from './coach/profile/NotesTab'
-import MessagesTab from './coach/profile/MessagesTab'
+import ReplySheet from './coach/ReplySheet'
 import { fetchUnreadCounts, saveCheckinReply } from './lib/messages'
 import { useMessageEvent, READ, REPLIED } from './coach/messages/events'
 import WorkoutSheet from './coach/profile/WorkoutSheet'
@@ -27,16 +24,42 @@ import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
 import { copyForClient } from './lib/programCopy'
 
+// Five tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
+// Overview; messages open from the Message button over whichever tab is showing.
 const TABS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'messages', label: 'Messages' },
   { id: 'checkins', label: 'Check-ins' },
   { id: 'training', label: 'Training' },
   { id: 'nutrition', label: 'Nutrition' },
-  { id: 'habits', label: 'Habits' },
-  { id: 'notes', label: 'Notes' },
+  { id: 'timeline', label: 'Timeline' },
 ]
+
+// The header's More button: a small list of less used actions.
+function MoreMenu({ items }) {
+  const [open, setOpen] = useState(false)
+  const list = items.filter(Boolean)
+  return (
+    <div className="relative">
+      <Button variant="secondary" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <MoreHorizontal size={16} /> More
+      </Button>
+      {open && (
+        <>
+          <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
+          <div role="menu" className="absolute right-0 max-md:left-0 max-md:right-auto top-11 z-40 min-w-[200px] rounded-[18px] bg-surface border border-line shadow-lg p-1.5">
+            {list.map((it) => {
+              const cls = 'w-full flex items-center gap-2.5 h-11 px-3 rounded-[12px] text-[15px] font-semibold text-ink hover:bg-surface-2 text-left'
+              const body = <><it.icon size={17} className="text-muted" /> {it.label}</>
+              return it.href
+                ? <a key={it.label} role="menuitem" href={it.href} className={cls} onClick={() => setOpen(false)}>{body}</a>
+                : <button key={it.label} role="menuitem" type="button" className={cls} onClick={() => { setOpen(false); it.onClick() }}>{body}</button>
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 const SW_SELECT = 'id, scheduled_date, created_at, program_workout_id, custom_workout_id, program_workouts(id, name, day_number, week_number), saved_workouts(id, name, content)'
 const enrichSW = (sw) => ({ ...sw, _displayName: sw.program_workouts?.name || sw.saved_workouts?.name || 'Workout', _isCustom: !!sw.custom_workout_id })
@@ -48,7 +71,7 @@ export default function ClientProfile({ user }) {
   const [loading, setLoading] = useState(true)
   // Other screens can open a tab directly (the Nutrition page's ready-made plans link).
   const location = useLocation()
-  const [activeTab, setActiveTab] = useState(() => location.state?.tab ?? 'overview')
+  const [activeTab, setActiveTab] = useState(() => (TABS.some((t) => t.id === location.state?.tab) ? location.state.tab : 'overview'))
   // Check-ins tab view: 'weekly' or 'daily'. The Overview feeling card opens 'daily'.
   const [checkinsView, setCheckinsView] = useState('weekly')
   const [client, setClient] = useState(null)
@@ -83,7 +106,8 @@ export default function ClientProfile({ user }) {
   // "Next block" in Needs you opens Training with the assign sheet up.
   const [assignOpen, setAssignOpen] = useState(() => !!location.state?.assign)
   const [inviteCopied, setInviteCopied] = useState(false)
-  const [editOpen, setEditOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false) // false, 'details' or 'pause'
+  const [replyOpen, setReplyOpen] = useState(false)
   const [nudgeOpen, setNudgeOpen] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [restoreError, setRestoreError] = useState(null)
@@ -722,6 +746,8 @@ export default function ClientProfile({ user }) {
   const shared = {
     client, checkins, dailyCheckins, reply, onOpenTab: setActiveTab,
     onOpenDaily: () => { setCheckinsView('daily'); setActiveTab('checkins') }, weightLogs, onLogWeight: handleLogWeight,
+    clientGoal, onSaveGoal: handleSaveGoal, clientLimitations, onSaveLimitations: handleSaveLimitations,
+    savedNotes, onSaveNote: handleSaveNote, progressPhotos, habits, habitLogs,
     scheduledWorkouts, workoutLogs, onOpenWorkout: openWorkout, foodLogs, waterLogs, targets, limitations: clientLimitations,
   }
 
@@ -765,35 +791,27 @@ export default function ClientProfile({ user }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 md:justify-end md:max-w-[460px]">
-          {client.user_id && (
-            <Button size="sm" onClick={() => setActiveTab('messages')}>
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
+          {client.user_id ? (
+            <Button size="sm" onClick={() => setReplyOpen(true)}>
               <MessageSquare size={16} /> Message
+              {unreadMessages > 0 && <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-tan text-on-tan text-xs tabular-nums">{unreadMessages}</span>}
             </Button>
-          )}
-          {client.user_id ? null : !client.email ? (
-            <Button variant="soft" size="sm" onClick={() => setEditOpen(true)}><Mail size={16} /> Add an email to invite</Button>
+          ) : !client.email ? (
+            <Button variant="soft" size="sm" onClick={() => setEditOpen('details')}><Mail size={16} /> Add an email to invite</Button>
           ) : (
             <Button variant="soft" size="sm" onClick={handleCopyInvite}>
               {inviteCopied ? <Check size={16} /> : <Link2 size={16} />} {inviteCopied ? 'Copied' : 'Copy invite link'}
             </Button>
           )}
-          {client.phone && (
-            <a href={`sms:${client.phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-bold bg-surface text-ink border border-line-strong hover:bg-surface-2">
-              <MessageCircle size={16} /> Text
-            </a>
-          )}
-          {client.email && (
-            <a href={`mailto:${client.email}`} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-bold bg-surface text-ink border border-line-strong hover:bg-surface-2">
-              <Mail size={16} /> Email
-            </a>
-          )}
-          <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil size={16} /> Edit details
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => { setActiveTab('training'); setAssignOpen(true) }}>
-            <ClipboardList size={16} /> {programAssignment ? 'Change program' : 'Assign program'}
-          </Button>
+          <MoreMenu
+            items={[
+              client.phone && { icon: MessageCircle, label: 'Text', href: `sms:${client.phone.replace(/\s+/g, '')}` },
+              client.email && { icon: Mail, label: 'Email', href: `mailto:${client.email}` },
+              { icon: Pencil, label: 'Edit details', onClick: () => setEditOpen('details') },
+              !client.archived_at && !paused && { icon: Pause, label: 'Pause coaching', onClick: () => setEditOpen('pause') },
+            ]}
+          />
         </div>
       </div>
 
@@ -848,9 +866,6 @@ export default function ClientProfile({ user }) {
                 className={`relative h-11 px-3 text-[15px] font-bold whitespace-nowrap transition-colors ${active ? 'text-ink' : 'text-muted hover:text-ink'}`}
               >
                 {t.label}
-                {t.id === 'messages' && unreadMessages > 0 && (
-                  <span className="ml-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-tan text-on-tan text-xs tabular-nums">{unreadMessages}</span>
-                )}
                 {t.id === 'checkins' && awaiting > 0 && (
                   <span className="ml-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warn-soft text-warn text-xs tabular-nums">{awaiting}</span>
                 )}
@@ -875,17 +890,6 @@ export default function ClientProfile({ user }) {
             progressPhotos={progressPhotos}
             savedNotes={savedNotes}
           />
-        )}
-        {activeTab === 'messages' && (
-          // The chat, with how they have been doing beside it on a wide screen.
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
-            <MessagesTab client={client} userId={user?.id} />
-            <div className="hidden lg:block space-y-4">
-              <Feeling {...shared} />
-              <Weight {...shared} />
-              <Measurements clientId={client.id} variant="coach" name={firstName(client.full_name)} />
-            </div>
-          </div>
         )}
         {activeTab === 'checkins' && <CheckinsTab client={client} checkins={checkins} dailyCheckins={dailyCheckins} reply={reply} view={checkinsView} onViewChange={setCheckinsView} />}
         {activeTab === 'training' && (
@@ -936,22 +940,18 @@ export default function ClientProfile({ user }) {
             savingWater={savingWater}
           />
         )}
-        {activeTab === 'habits' && <HabitsTab client={client} habits={habits} habitLogs={habitLogs} />}
-        {activeTab === 'notes' && (
-          <NotesTab
-            client={client}
-            clientGoal={clientGoal}
-            onSaveGoal={handleSaveGoal}
-            clientLimitations={clientLimitations}
-            onSaveLimitations={handleSaveLimitations}
-            savedNotes={savedNotes}
-            onSaveNote={handleSaveNote}
-            progressPhotos={progressPhotos}
-          />
-        )}
       </div>
 
-      <EditDetailsSheet open={editOpen} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onArchive={handleArchive} onPause={handlePause} />
+      <EditDetailsSheet open={!!editOpen} startPausing={editOpen === 'pause'} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onArchive={handleArchive} onPause={handlePause} />
+      {replyOpen && (
+        <ReplySheet
+          client={client}
+          checkinId={awaitingReply(checkins)?.id ?? null}
+          userId={user?.id}
+          onClose={() => setReplyOpen(false)}
+          onOpenMessages={() => navigate(`/messages/${client.id}`)}
+        />
+      )}
 
       <WorkoutSheet
         selectedDay={selectedCalendarDay}
