@@ -48,8 +48,9 @@ export default function ExerciseInfoSheet({ exercise, onClose }) {
           <>
             {info.video && (
               <section>
-                <h4 className="text-[15px] font-bold text-ink mb-1.5">From your coach</h4>
+                <h4 className="text-[15px] font-bold text-ink mb-1.5">{info.video.library ? 'How it looks' : 'From your coach'}</h4>
                 <ExerciseVideo media={info.video} />
+                {info.video.channel && <p className="text-[12px] text-faint mt-1.5 text-center">Video: {info.video.channel} on YouTube</p>}
               </section>
             )}
             {info.instructions && (

@@ -2,6 +2,8 @@
 // The coach adds it on the Exercises page; their clients see it when they open that
 // exercise in a workout. Row level security returns only the coach's own videos to the
 // coach, and only their coach's videos to a client.
+// Library exercises also have a YouTube video everyone sees (exercise_library_videos,
+// mostly Shorts). The coach's own video wins over it.
 import { supabase } from '../supabase'
 import { canShrink, shrinkVideo } from './shrinkVideo'
 
@@ -14,10 +16,35 @@ export function youtubeId(url) {
   return m ? m[1] : null
 }
 
-export async function fetchExerciseVideo(exerciseId) {
+export const isShortLink = (url) => /youtube\.com\/shorts\//.test(String(url || ''))
+
+// The coach's (or, for a client, their coach's) own video, or null.
+export async function fetchOwnVideo(exerciseId) {
   const { data, error } = await supabase.from('exercise_media').select('id, kind, url, coach_id').eq('exercise_id', exerciseId).limit(1)
   if (error) { console.error('Exercise video load error:', error); return null }
   return data?.[0] ?? null
+}
+
+// The library video, shaped like exercise_media, or null (also when the weekly check found
+// it no longer plays).
+export async function fetchLibraryVideo(exerciseId) {
+  const { data, error } = await supabase.from('exercise_library_videos').select('youtube_id, is_short, channel').eq('exercise_id', exerciseId).eq('ok', true).maybeSingle()
+  if (error) { console.error('Library video load error:', error); return null }
+  if (!data) return null
+  const url = data.is_short ? `https://www.youtube.com/shorts/${data.youtube_id}` : `https://www.youtube.com/watch?v=${data.youtube_id}`
+  return { kind: 'youtube', url, library: true, channel: data.channel }
+}
+
+// What a client sees: the coach's own video first, else the library one.
+export async function fetchExerciseVideo(exerciseId) {
+  return (await fetchOwnVideo(exerciseId)) ?? (await fetchLibraryVideo(exerciseId))
+}
+
+// Which exercises have a working library video: Set of exercise ids.
+export async function fetchLibraryVideoIds() {
+  const { data, error } = await supabase.from('exercise_library_videos').select('exercise_id').eq('ok', true)
+  if (error) { console.error('Library videos load error:', error); return new Set() }
+  return new Set((data ?? []).map((r) => r.exercise_id))
 }
 
 // Which exercises this coach has a video for: Set of exercise ids.
@@ -51,7 +78,8 @@ async function save(coachId, exerciseId, kind, url, previous) {
 export async function saveYoutubeVideo(coachId, exerciseId, link, previous) {
   const id = youtubeId(link)
   if (!id) return { error: new Error('not_youtube') }
-  return save(coachId, exerciseId, 'youtube', `https://www.youtube.com/watch?v=${id}`, previous)
+  const url = isShortLink(link) ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`
+  return save(coachId, exerciseId, 'youtube', url, previous)
 }
 
 // Big clips and iPhone .mov files are shrunk first (see shrinkVideo.js), so any normal phone

@@ -7,7 +7,7 @@ import { PageTitle, SectionLabel, Card, Button, Chip, Sheet, EmptyState, Field }
 import { Loading, Toast, Select, TextArea, SearchBox, FilterChips } from './tools/kit'
 import { useToast } from './tools/useToast'
 import { getCoachingTips } from './tools/coachingTips'
-import { fetchExerciseVideo, fetchMyVideoIds, uploadExerciseVideo, saveYoutubeVideo, removeExerciseVideo } from './lib/exerciseVideo'
+import { fetchOwnVideo, fetchLibraryVideo, fetchLibraryVideoIds, fetchMyVideoIds, uploadExerciseVideo, saveYoutubeVideo, removeExerciseVideo } from './lib/exerciseVideo'
 import { MAX_SECONDS } from './lib/shrinkVideo'
 
 const stageLabel = (s) => (s?.step === 'shrinking' ? `Preparing ${Math.round((s.p || 0) * 100)}%` : 'Uploading')
@@ -63,6 +63,7 @@ function ExerciseFields({ form, setForm, autoFocus }) {
 // a YouTube link. Their clients see it when they open the exercise in a workout.
 function VideoSection({ exercise, userId, onChange }) {
   const [media, setMedia] = useState(undefined) // undefined while loading, null when none
+  const [libraryVideo, setLibraryVideo] = useState(null)
   const [mode, setMode] = useState(null) // 'link' while pasting a link
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
@@ -71,7 +72,8 @@ function VideoSection({ exercise, userId, onChange }) {
 
   useEffect(() => {
     let live = true
-    fetchExerciseVideo(exercise.id).then((m) => { if (live) setMedia(m && m.coach_id === userId ? m : null) })
+    fetchOwnVideo(exercise.id).then((m) => { if (live) setMedia(m && m.coach_id === userId ? m : null) })
+    fetchLibraryVideo(exercise.id).then((m) => { if (live) setLibraryVideo(m) })
     return () => { live = false }
   }, [exercise.id, userId])
 
@@ -98,7 +100,7 @@ function VideoSection({ exercise, userId, onChange }) {
   if (media === undefined) return <div className="h-12 rounded-[14px] bg-surface-2 animate-pulse" />
   return (
     <div>
-      <SectionLabel>Your video</SectionLabel>
+      <SectionLabel>{!media && libraryVideo ? 'Video' : 'Your video'}</SectionLabel>
       {media ? (
         <div className="space-y-2.5">
           <ExerciseVideo media={media} />
@@ -114,8 +116,15 @@ function VideoSection({ exercise, userId, onChange }) {
           </div>
         </div>
       ) : (
+        <div className="space-y-3">
+        {libraryVideo && (
+          <div className="space-y-1.5">
+            <ExerciseVideo media={libraryVideo} />
+            <p className="text-[13px] text-muted px-1 text-center">Library video{libraryVideo.channel ? ` from ${libraryVideo.channel}` : ''}. Your clients see this until you add your own.</p>
+          </div>
+        )}
         <div className="rounded-[16px] border border-dashed border-line-strong p-4 space-y-3">
-          <p className="text-[14px] text-muted">Show your clients how you want it done. Film yourself on your phone, or use a YouTube video you like.</p>
+          <p className="text-[14px] text-muted">{libraryVideo ? 'Rather show your own way? Your video replaces the library one for your clients.' : 'Show your clients how you want it done. Film yourself on your phone, or use a YouTube video you like.'}</p>
           {mode === 'link' ? (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => saveYoutubeVideo(userId, exercise.id, link, null)) }}>
               <input autoFocus value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste link here" className="flex-1 min-w-0 h-10 px-4 rounded-full border border-line-strong bg-surface text-[15px] text-ink outline-none focus:border-accent" />
@@ -132,6 +141,7 @@ function VideoSection({ exercise, userId, onChange }) {
             </div>
           )}
           <p className="text-[12px] text-faint">{mode === 'link' ? 'Any YouTube link works, including Shorts.' : `Any clip from your phone, up to ${MAX_SECONDS / 60} minutes. We shrink it for you (sound is not kept). 10 to 30 seconds works best.`}</p>
+        </div>
         </div>
       )}
       {error && <p className="mt-2 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
@@ -295,9 +305,13 @@ export default function ExerciseLibrary({ user }) {
   const [saveError, setSaveError] = useState('')
   const [selectedExercise, setSelectedExercise] = useState(null)
   const [videoIds, setVideoIds] = useState(() => new Set()) // exercises you have a video for
+  const [libraryIds, setLibraryIds] = useState(() => new Set()) // exercises with a library video
+  const [noVideo, setNoVideo] = useState(false)
   const [toast, showToast] = useToast()
 
   useEffect(() => { fetchMyVideoIds(user.id).then(setVideoIds) }, [user.id])
+  useEffect(() => { fetchLibraryVideoIds().then(setLibraryIds) }, [])
+  const hasVideo = (id) => videoIds.has(id) || libraryIds.has(id)
 
   const fetchExercises = useCallback(async () => {
     const { data, error } = await fetchAllPages((from, to) => supabase
@@ -317,6 +331,7 @@ export default function ExerciseLibrary({ user }) {
     .filter(e => filter === 'All' || e.muscle_group === filter)
     .filter(e => !equipmentFilter || e.equipment === equipmentFilter)
     .filter(e => matchesExercise(e, search))
+    .filter(e => !noVideo || !hasVideo(e.id))
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -355,7 +370,7 @@ export default function ExerciseLibrary({ user }) {
   // Fixed groups first, then any other group found in the data (e.g. Hamstrings).
   const muscleOptions = [...MUSCLE_GROUPS, ...[...new Set(exercises.map(e => e.muscle_group).filter(g => g && !MUSCLE_GROUPS.includes(g)))].sort()]
   const customCount = exercises.filter(e => !e.is_global && e.created_by === user.id).length
-  const filtering = search || filter !== 'All' || equipmentFilter
+  const filtering = search || filter !== 'All' || equipmentFilter || noVideo
 
   return (
     <div className="flex flex-col gap-5">
@@ -371,6 +386,14 @@ export default function ExerciseLibrary({ user }) {
             <option value="">Any equipment</option>
             {EQUIPMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
+          <button
+            type="button"
+            aria-pressed={noVideo}
+            onClick={() => { setNoVideo(!noVideo); setLimit(60) }}
+            className={`h-11 px-4 rounded-full text-[14px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 border transition-colors ${noVideo ? 'bg-accent text-on-accent border-transparent' : 'bg-surface text-ink border-line-strong hover:bg-surface-2'}`}
+          >
+            <PlayCircle size={17} /> No video yet
+          </button>
         </div>
         <FilterChips options={muscleOptions} value={filter} onChange={(v) => { setFilter(v); setLimit(60) }} />
       </div>
@@ -407,7 +430,8 @@ export default function ExerciseLibrary({ user }) {
                         <span className="flex items-center gap-2">
                           <span className="text-[15px] font-semibold text-ink truncate">{exercise.name}</span>
                           {isOwn && <Chip tone="accent" className="shrink-0">Yours</Chip>}
-                          {videoIds.has(exercise.id) && <PlayCircle size={16} className="text-accent shrink-0" aria-label="Has your video" />}
+                          {videoIds.has(exercise.id) ? <PlayCircle size={16} className="text-accent shrink-0" aria-label="Has your video" />
+                            : libraryIds.has(exercise.id) && <PlayCircle size={16} className="text-faint shrink-0" aria-label="Has a library video" />}
                         </span>
                         <span className="block text-[13px] text-muted truncate">
                           {[exercise.muscle_group, exercise.equipment && equipmentLabel(exercise.equipment)].filter(Boolean).join(' · ')}

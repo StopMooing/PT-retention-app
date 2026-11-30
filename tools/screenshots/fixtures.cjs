@@ -213,7 +213,7 @@ module.exports = {
     progress_photos: [], resources: [], resource_assignments: [], saved_meals: [], saved_workouts: [], water_logs: [
       { id: id(), client_id: CLIENT, logged_by: CLIENT_USER, amount_ml: 750, logged_date: day(0), created_at: ts(0) },
     ],
-    pt_notes: [], meal_plans: [], meals: [], meal_foods: [], meal_templates: [], meal_template_foods: [], foods: [],
+    pt_notes: [], exercise_library_videos: [], meal_plans: [], meals: [], meal_foods: [], meal_templates: [], meal_template_foods: [], foods: [],
     recipes: lib.recipes, recipe_ingredients: lib.recipe_ingredients, meal_plan_library: lib.meal_plan_library, meal_plan_library_items: lib.meal_plan_library_items,
     // NO_PLAN=1: Jane has not picked an on-demand meal plan.
     client_meal_plans: process.env.NO_PLAN ? [] : [{ client_id: CLIENT, plan_id: lib.planId('balanced-female-maintain'), started_at: ts(-3) }],
@@ -488,4 +488,14 @@ if (process.env.NEW_COACH) {
   }
   const jane = t.clients.find((c) => c.full_name === 'Jane Carter')
   if (jane) jane.can_browse_programs = !!process.env.BROWSE
+}
+
+// Appended: library videos (Shorts) for two exercises, for the Exercises page and the
+// client's exercise sheet. Fake ids: the harness has no network, so nothing plays.
+{
+  const t = module.exports.tables
+  for (const [name, yt] of [['Barbell Back Squat', 'sampleSquat'], ['Romanian Deadlift', 'sampleRDL01']]) {
+    const ex = t.exercises.find((e) => e.name === name)
+    if (ex) t.exercise_library_videos.push({ exercise_id: ex.id, youtube_id: yt, is_short: true, channel: 'Sample Channel', title: name, ok: true, added_at: ts(-5), checked_at: null })
+  }
 }
