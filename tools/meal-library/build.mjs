@@ -3,6 +3,10 @@
 //   node tools/meal-library/build.mjs            report only
 //   node tools/meal-library/build.mjs --write supabase/migrations/<14-digit version>
 //                                                also writes the four seed migrations
+//   node tools/meal-library/build.mjs --library supabase/migrations/<version>_<name>.sql
+//                                                writes only the open library recipes
+//                                                (recipes-5 and 6: in no meal plan), new
+//                                                rows only, so it can run through apply_migration
 //
 // The seed was applied on 2026-11-05 as migrations 20261105075343, 075641, 080039 and
 // 080146. Its inserts skip rows that already exist, so changing a recipe or plan after
@@ -21,7 +25,7 @@ import { maintenanceCalories, goalCalories, macroTargets, ACTIVITY } from '../..
 import { scaleRecipe, sumMacros, PLAN_FAMILIES, GOALS, REFERENCE, MEAL_TYPES } from '../../src/lib/recipes.js'
 
 const require = createRequire(import.meta.url)
-const recipes = [...require('./recipes-1.cjs'), ...require('./recipes-2.cjs'), ...require('./recipes-3.cjs'), ...require('./recipes-4.cjs')]
+const recipes = [...require('./recipes-1.cjs'), ...require('./recipes-2.cjs'), ...require('./recipes-3.cjs'), ...require('./recipes-4.cjs'), ...require('./recipes-5.cjs'), ...require('./recipes-6.cjs')]
 const foodMap = require('./food-map.cjs')
 const foods = require('./foods.json')
 
@@ -32,14 +36,14 @@ const uuid = (s) => {
 const r1 = (n) => Math.round(n * 10) / 10
 // Diets come from what is in the recipe, so a cheese toastie from Everyday balanced still
 // shows under Vegetarian. Bread, pasta and the like are taken as plant based.
-const MEAT = /^(Beef|Lamb|Chicken|Ham|Sausage|Pork|Bacon)\b/
-const FISH = /^(Tuna|Salmon|Prawn|Barramundi|Fish)\b/
-const ANIMAL = /^(Egg|Milk, cow|Yoghurt|Cheese|Butter|Honey|Protein powder, whey|Mayonnaise)\b/
+const MEAT = /^(Beef|Lamb|Chicken|Ham|Sausage|Pork|Bacon|Turkey|Prosciutto)\b/
+const FISH = /^(Tuna|Salmon|Prawn|Barramundi|Fish|Cod|Snapper|Sauce, fish|Sauce, oyster)\b/
+const ANIMAL = /^(Egg|Milk, cow|Yoghurt|Cheese|Butter|Honey|Protein powder, whey|Mayonnaise|Noodle, wheat with egg|Biscuit, sweet|Chocolate)\b/
 // Gluten: wheat, barley, rye and oats (Australia does not count oats as gluten free), and
 // packaged foods that usually contain wheat (soy sauce, sausages, seasoning mixes, sweet
 // chilli sauce, baked beans, malt-style vinegar). Dairy: milk, yoghurt, cheese, butter, whey.
-const GLUTEN = /^(Bagel|Biscuit, savoury, from wholemeal|Bread|Breadcrumbs|Bulgur|Couscous|Flour, wheat|Muesli|Oats|Pasta|Sauce, soy|Sausage|Taco seasoning|Baked beans|Sauce, sweet chilli|Vinegar \(except)/
-const DAIRY = /^(Milk, cow|Yoghurt|Cheese|Butter|Protein powder, whey)/
+const GLUTEN = /^(Bagel|Biscuit, savoury, from wholemeal|Biscuit, sweet|Bread|Breadcrumbs|Bulgur|Couscous|Flour, wheat|Muesli|Muffin|Noodle, (wheat|soba)|Oats|Pasta|Sauce, (soy|oyster|hoi sin)|Sausage|Taco seasoning|Baked beans|Sauce, sweet chilli|Vinegar \(except|Miso|Stock)/
+const DAIRY = /^(Milk, cow|Yoghurt|Cheese|Butter|Protein powder, whey|Biscuit, sweet|Chocolate)/
 function dietsOf(foodNames) {
   const free = [...(foodNames.some((n) => GLUTEN.test(n)) ? [] : ['glutenfree']), ...(foodNames.some((n) => DAIRY.test(n)) ? [] : ['dairyfree'])]
   if (foodNames.some((n) => MEAT.test(n))) return free
@@ -131,9 +135,9 @@ if (problems.length) { console.log('\nPROBLEMS:\n' + problems.join('\n')); proce
 // Ingredient macros are worked out in the database from the foods table.
 // --refresh <file> writes one migration that updates the live library in place (same ids,
 // so chosen plans and ticked meals stay linked). It needs the SQL Editor (it updates rows).
-const WRITE = process.argv.includes('--write'), REFRESH = process.argv.includes('--refresh')
-if ((WRITE || REFRESH) && !problems.length) {
-  const base = process.argv[process.argv.indexOf(WRITE ? '--write' : '--refresh') + 1] // e.g. supabase/migrations/20261105080000
+const WRITE = process.argv.includes('--write'), REFRESH = process.argv.includes('--refresh'), LIBRARY = process.argv.includes('--library')
+if ((WRITE || REFRESH || LIBRARY) && !problems.length) {
+  const base = process.argv[process.argv.indexOf(WRITE ? '--write' : REFRESH ? '--refresh' : '--library') + 1] // e.g. supabase/migrations/20261105080000
   const up = (cols) => (REFRESH ? `on conflict (id) do update set ${cols.map((c) => `${c} = excluded.${c}`).join(', ')}` : 'on conflict (id) do nothing')
   const foodIds = [...new Set(built.flatMap((r) => r.ingredients.map((i) => i.food_id)))]
   const ID = (expr) => `md5('unfnshd-meal-library:' || (${expr}))::uuid`
@@ -186,6 +190,12 @@ ${up(['plan_id', 'day_type', 'meal_type', 'position', 'recipe_id', 'servings'])}
     return { s: p.slug, f: p.family, fn: PLAN_FAMILIES[p.family].name, x: p.sex, g: p.goal, n: p.name, ds: desc, w: ref.weightKg, h: ref.heightCm, a: ref.age, af: ACTIVITY.moderate, mc: p.maintenance,
       t: [p.target.calories, p.target.protein, p.target.carbs, p.target.fats], v: [p.avg.calories, p.avg.protein_g, p.avg.carbs_g, p.avg.fats_g], sv }
   })
+  if (LIBRARY) {
+    const lib = built.filter((r) => r.family === 'library')
+    writeFileSync(base, `-- The open recipe library (${lib.length} recipes in no meal plan). Generated by tools/meal-library/build.mjs --library; do not edit by hand.\n-- Adds rows only: recipes and ingredients that already exist are left as they are.\n` + recipeSql(lib))
+    console.log('Wrote', base)
+    process.exit(process.exitCode || 0)
+  }
   if (REFRESH) {
     const keep = built.map((r) => `('${r.key}', ${r.ingredients.length})`).join(', ')
     writeFileSync(base, `-- Refreshes the whole recipe and meal plan library in place. Generated by tools/meal-library/build.mjs --refresh; do not edit by hand.
