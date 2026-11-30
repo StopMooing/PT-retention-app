@@ -1,0 +1,330 @@
+## alias Band Alternating Bicep Curl > Bicep Curl (Band)
+## alias Band Single Arm Bicep Curl > Bicep Curl (Band)
+## alias Mini Band Split Stance Band Bicep Curl > Bicep Curl (Band)
+## alias Band Anchored Incline Curl > Bicep Curl (Band)
+## alias Band Anchored Alternating Incline Curl > Bicep Curl (Band)
+## alias Band Anchored Single Arm Incline Curl > Bicep Curl (Band)
+## alias Band Anchored Chest Press > Chest Press (Band)
+## alias Band Anchored Single Arm Chest Press > Chest Press (Band)
+## alias Resistance Band Anchored Chest Press > Chest Press (Band)
+## alias Band Anchored Standing Incline Chest Press > Chest Press (Band)
+## alias Band Anchored Alternating Standing Incline Chest Press > Chest Press (Band)
+## alias Band Anchored Single Arm Standing Incline Press > Chest Press (Band)
+## alias Band Anchored Decline Chest Press > Chest Press (Band)
+## alias Band Anchored Alternating Decline Chest Press > Chest Press (Band)
+## alias Band Single Arm Decline Chest Press > Chest Press (Band)
+## alias SuperBand Anchored Decline Chest Press > Chest Press (Band)
+## alias SuperBand Anchored Single Arm Decline Chest Press > Chest Press (Band)
+## alias Band Anchored Tricep Pushdown > Tricep Pushdown (Band)
+## alias Band Anchored Single Arm Tricep Pushdown > Tricep Pushdown (Band)
+## alias SuperBand Anchored Tricep Pushdown > Tricep Pushdown (Band)
+## alias Band Front To Lateral Raise > Front to Lateral Raise (Dumbbell)
+## alias Band Pallof Press and Raise > Pallof Press with Raise (Cable)
+## alias Half Kneeling Band Pallof Press and Raise > Pallof Press with Raise (Cable)
+## alias Half Kneeling SuperBand Pallof Press and Raise > Pallof Press with Raise (Cable)
+## alias SuperBand Pallof Press and Raise > Pallof Press with Raise (Cable)
+## alias Band-Assisted GHD Hip Extension > Hip Extension (GHD)
+## alias Band-Assisted Glute-Ham Raise > Glute Ham Raise
+## alias Band-Assisted Hanging Leg Raise > Hanging Leg Raise
+## alias Banded Bear Crawl > Bear Crawl
+## alias Mini Band Around Arms Bear Crawl > Bear Crawl
+## alias Mini Band Bear Crawl (Around Arms) > Bear Crawl
+## alias Mini Band Bear Crawl (Around Legs) > Bear Crawl
+## alias Deadbug with band > Dead Bug
+## alias Mini Band Bent Arm Pull Apart > Band Pull Apart
+## alias Mini Band Pull Aparts > Band Pull Apart
+## alias Superband Overhead Lat Pull Apart > Band Pull Apart
+## alias Mini Band Bicycle Crunch > Bicycle Crunch
+## alias Mini Band Mountain Climbers > Mountain Climber
+## alias SuperBand Mountain Climber > Mountain Climber
+## alias Mini Band Burpee > Burpee
+## alias Mini Band Jumping Jack > Jumping Jacks
+## alias Mini Band Clamshell > Clamshell
+## alias Mini Band Clamshell with Internal Rotation > Clamshell
+## alias Mini Band Clamshell Hip Lift with Internal Rotation > Clamshell
+## alias Mini Band Hip Lifted Clamshell > Clamshell
+## alias Mini Band Fire Hydrants > Fire Hydrant
+## alias Mini Band Frog Pumps > Frog Pump
+## alias Mini Band Single Leg Glute Bridge > Single Leg Glute Bridge
+## alias SuperBand Single Leg Glute Bridge > Single Leg Glute Bridge
+## alias SuperBand Kneeling Hip Thrust > Hip Thrust (Band)
+## alias Mini Band Squat Jumps > Jump Squat
+## alias Mini Band Standing Hip Abduction > Standing Hip Abduction (Band)
+## alias Mini Band Alternating Hip Abduction > Standing Hip Abduction (Band)
+## alias Superband Standing Clam Shell > Standing Hip Abduction (Band)
+## alias Mini Band Side Lying Hip Abduction > Lying Hip Abduction (Band)
+## alias Mini Band Single Leg Deadlift > Single Leg Romanian Deadlift
+## alias Mini Band Squat > Squat (Band)
+## alias Resistance Band Squat > Squat (Band)
+## alias Mini Band Wall Sit > Wall Sit
+## alias Mini Band Wall Sit Marches > Wall Sit
+## alias Mini Band Wall Sit with Abductions > Wall Sit
+## alias Mini Band Wall Sit Y's > Wall Sit
+## alias Superband Anchored Crunches > Crunch
+## alias Superband Anchored Leg Drops > Lying Leg Raise
+## alias Superband Anchored Alternating Leg Drops > Lying Leg Raise
+## alias Superband Anchored Russian Twist > Russian Twist
+## alias Superband Anchored Toe Touches > Toe Touch
+## alias Superband Resisted Sit Ups > Sit Up
+## alias SuperBand Birddog > Bird Dog
+## alias SuperBand Broad Jump > Broad Jump
+## alias SuperBand Overhead Squat > Overhead Squat (Barbell)
+
+## Front Raise (Band) | Shoulders | band | accessory | aka Band Alternating Front Raise, Band Anchored Alternating Front Raise, Band Anchored Single Arm Front Raise
+how: Stand on the middle of a band holding an end in each hand at your thighs.
+how: Raise your arms in front to shoulder height, then lower slowly.
+cue: Arms nearly straight.
+cue: No leaning back.
+cue: Slow on the way down.
+
+## Shoulder Press (Band) | Shoulders | band | strength | aka Band Shoulder Press, Band Alternating Shoulder Press, Superband Shoulder Press, Half Kneeling Band Overhead Press
+how: Stand on the band and hold the ends at your shoulders.
+how: Press your hands overhead until your arms are straight, then lower.
+cue: Ribs down.
+cue: Press straight up.
+cue: Control the band on the way down.
+
+## Lateral Raise (Band) | Shoulders | band | accessory | aka Band Lateral Raise, Band Alternating Tension Lateral Raise, SuperBand Single Arm Lateral Raise, Mini Band Delt Raises
+how: Stand on the band and hold the ends at your sides.
+how: Raise your arms out to the sides to shoulder height, then lower slowly.
+cue: Soft elbows.
+cue: No shrugging.
+cue: Slow on the way down.
+
+## Bent Over Row (Band) | Back | band | strength | aka Band Bent Over Row, Band Anchored Alternating Bent Over Row
+how: Stand on the band, hinge forward and hold the ends with straight arms.
+how: Row your hands to your sides, squeeze your shoulder blades, then lower.
+cue: Back flat.
+cue: Pull with your elbows.
+cue: Squeeze at the top.
+
+## Chest Fly (Band) | Chest | band | accessory | aka Band Anchored Chest Fly, Superband Chest Fly
+how: Anchor the band behind you at chest height and hold an end in each hand, arms out wide.
+how: Bring your hands together in front of your chest with soft elbows, then open slowly.
+cue: Soft elbows.
+cue: Step forward for more tension.
+cue: Slow on the way back.
+
+## Woodchop (Band) | Core | band | accessory | aka Band Anchored High-Low Woodchop, Band Anchored Low-High Woodchop, SuperBand Anchored high-low woodchop, Superband Anchored Low High Woodchop, SuperBand Anchored Woodchop, Superband Half Kneeling Diagonal Chop, Superband Split Stance Diagonal Chop
+how: Anchor the band high or low to one side and hold it with both hands.
+how: Pull it diagonally across your body, turning through your trunk, then return slowly.
+cue: Arms stay long.
+cue: Turn through your trunk, not just your arms.
+cue: Control the way back.
+
+## Overhead Tricep Extension (Band) | Triceps | band | accessory | aka Band Overhead Tricep Extension, Band Anchored Overhead Tricep Extension, Band Anchored Single Arm Overhead Tricep Extension, Band Anchored Kneeling Tricep Extension, Band Single Arm Kneeling Overhead Tricep Extension, SuperBand Overhead Tricep Extension, Mini Band Single Arm Tricep Extension
+how: Anchor the band low behind you and hold it with your hands behind your head.
+how: Straighten your arms overhead, then bend your elbows slowly.
+cue: Elbows point forward.
+cue: Upper arms stay still.
+cue: Full stretch.
+
+## Reverse Fly (Band) | Shoulders | band | accessory | aka Band Anchored Reverse Fly
+how: Hold a band in front of you at shoulder height with straight arms.
+how: Pull your hands apart and back until your arms are out wide, then return slowly.
+cue: Soft elbows.
+cue: Squeeze the back of your shoulders.
+cue: No shrugging.
+
+## Lateral Lunge (Band) | Legs | band | strength | aka Band Anchored Side Lunge, Resistance Band Lateral Lunge, Superband Side Lunge, Mini Band Lateral Lunge, Mini Band Alternating Lateral Lunge
+how: With a band around your thighs or held at your chest, step wide to the side.
+how: Sit back into that leg, then push back to the middle.
+cue: Hips back, chest up.
+cue: Knees push out against the band.
+cue: Push off the bent leg.
+
+## Single Arm Row (Band) | Back | band | strength | aka Band Anchored Single Arm Row, Half Kneeling SuperBand Single Arm Row, SuperBand Single Arm Row
+how: Anchor the band in front of you at chest height and hold one end.
+how: Row your hand to your side, then let your arm reach forward.
+cue: No twisting.
+cue: Elbow close to your body.
+cue: Slow on the way back.
+
+## Tricep Kickback (Band) | Triceps | band | accessory | aka Band Tricep Kickback, Band Anchored Tricep Kickback, Band Anchored Single Arm Tricep Kickback
+how: Hinge forward holding the band with your elbow bent and tucked at your side.
+how: Straighten your arm back, squeeze, then bend it slowly.
+cue: Upper arm stays still.
+cue: Squeeze at full lockout.
+cue: Slow return.
+
+## Band Assisted Pull Up | Back | band | strength | aka Band Assisted Chin Up, Band Assisted Mid Grip Pull Up, Band Assisted Parallel Grip Pull Up, Band Assisted Wide Grip Pull Up, Banded chest to bar pull up
+how: Loop a band over the bar and place a foot or knee in it.
+how: Pull your chin over the bar, then lower until your arms are straight.
+cue: Thicker band means more help.
+cue: Full hang at the bottom.
+cue: Chest up to the bar.
+
+## Deadlift (Band) | Back | band | strength | aka Band Deadlift, SuperBand Deadlift
+how: Stand on the middle of a band and hold the ends near your shins.
+how: Push the floor away and stand tall, then lower.
+cue: Back flat.
+cue: Squeeze your glutes at the top.
+cue: The band is hardest at the top.
+
+## External Rotation (Band) | Shoulders | band | accessory | aka Band External Shoulder Rotation, Band External Shoulder Rotation (90 degrees), Mini Band External Rotation, Mini Band External Rotation with Scoop
+how: Hold a band with your elbow bent to 90 degrees and tucked at your side.
+how: Rotate your forearm out away from your body, then return slowly.
+cue: Elbow stays at your side.
+cue: Light band.
+cue: Slow both ways.
+
+## Internal Rotation (Band) | Shoulders | band | accessory | aka Band Internal Shoulder Rotation, Band Internal Shoulder Rotation (90 degrees)
+how: Anchor the band to your side at elbow height and hold it with your elbow tucked in.
+how: Rotate your forearm in across your stomach, then return slowly.
+cue: Elbow stays put.
+cue: Light band.
+cue: Small, controlled range.
+
+## Face Pull (Band) | Shoulders | band | accessory | aka Band Face Pulls, SuperBand Face Pulls, SuperBand Seated Face Pull
+how: Anchor the band at face height and hold it with both hands.
+how: Pull towards your face with your elbows high and wide, then return.
+cue: Elbows high.
+cue: Squeeze your upper back.
+cue: Pull the band apart as you pull.
+
+## Glute Kickback (Band) | Glutes | band | accessory | aka Band Glute Kickback, SuperBand Glute Kickback, Mini Band Glute Kickback, Superband Standing Kick Back, Superband Quadraped Kick Back, Superband Standing Step Over Kick Back, Mini Band Donkey Kicks
+how: With a band around your feet or anchored in front, kick one leg straight back.
+how: Squeeze your glute at the top, then return slowly.
+cue: Hips stay square.
+cue: No arching your lower back.
+cue: Squeeze at the top.
+
+## Lat Pulldown (Band) | Back | band | strength | aka Band Lat Pull Down, Band Single Arm Lat Pull Down, SuperBand Lat Pull Down, SuperBand Single Arm Lat Pull Down
+how: Anchor the band high and kneel or sit holding it with straight arms.
+how: Pull your hands down to your shoulders, elbows to your sides, then return.
+cue: Chest up.
+cue: Elbows drive down.
+cue: Full stretch overhead.
+
+## Lying Leg Press (Band) | Legs | band | strength | aka Band Lying Leg Press, Band Single Leg Lying Press
+how: Lie on your back with the band around your feet and the ends in your hands.
+how: Press your feet away until your legs are straight, then bend your knees back in.
+cue: Lower back stays down.
+cue: Press through your heels.
+cue: Control the way back.
+
+## Reverse Lunge (Band) | Legs | band | strength | aka Band Reverse Lunge, Band Overhead Reverse Lunge, SuperBand Overhead Reverse Lunge, Band Split Squat
+how: Stand on the band holding the ends at your shoulders, then step one foot back.
+how: Lower your back knee towards the floor, then drive back to standing.
+cue: Front foot stays on the band.
+cue: Torso tall.
+cue: Control the step.
+
+## Pallof Press (Band) | Core | band | accessory | aka Band Pallof Press, Half Kneeling Band Pallof Press, Half Kneeling SuperBand Pallof Press, SuperBand Pallof Press
+how: Anchor the band at chest height and stand side on, holding it at your chest.
+how: Press your hands straight out and hold, then bring them back in.
+cue: Don't let the band turn you.
+cue: Hips and shoulders face forward.
+cue: Breathe out as you press.
+
+## Pull Through (Band) | Glutes | band | strength | aka Band Pull Through, SuperBand Pull Through
+how: Anchor the band low behind you and hold it between your legs.
+how: Push your hips back, then drive them forward to stand tall.
+cue: Hips back, not down.
+cue: Squeeze your glutes at the top.
+cue: Arms just hold on.
+
+## Straight Arm Pulldown (Band) | Back | band | accessory | aka Band Straight Arm Pulldown, Band Single Arm Straight Arm Pulldown
+how: Anchor the band high and hold it with straight arms in front of you.
+how: Pull your hands down to your thighs, then let them rise slowly.
+cue: Arms stay straight.
+cue: Feel it in your lats.
+cue: Slow on the way up.
+
+## Hip Adduction (Band) | Legs | band | accessory | aka Band Standing Hip Adduction
+how: Anchor the band low to your side and loop it around your inside ankle.
+how: Pull the leg across in front of the other, then return slowly.
+cue: Stand tall.
+cue: Hold something for balance.
+cue: Slow on the way back.
+
+## Hip Flexion (Band) | Legs | band | accessory | aka Band Standing Hip Flexion, Mini Band Alternating Hip Flexion, MiniBand Hip Flexion, Superband Knee Drives
+how: With a band around your feet or anchored behind you, stand tall.
+how: Drive one knee up to hip height, then lower slowly.
+cue: Stand tall, no leaning back.
+cue: Knee to hip height.
+cue: Control the way down.
+
+## Standing Row (Band) | Back | band | strength | aka Band Standing Row, SuperBand Standing Row, SuperBand Seated Row, Mini Band Split Stance Band Row
+how: Anchor the band at chest height and hold an end in each hand.
+how: Row your hands to your sides, squeeze your shoulder blades, then return.
+cue: Chest tall.
+cue: Pull with your elbows.
+cue: Slow on the way back.
+
+## Y Raise (Band) | Shoulders | band | accessory | aka Band Standing Y's, Mini Band Standing Y's, Mini Band Bent Over Y's, Mini Band Standing I's
+how: Hold a light band in both hands in front of you.
+how: Raise your arms up and out into a Y shape, pulling the band apart, then lower.
+cue: Thumbs up.
+cue: Shoulders down.
+cue: Light band, slow reps.
+
+## Upright Row (Band) | Shoulders | band | accessory | aka Band Upright Row, SuperBand Upright Row
+how: Stand on the band and hold the ends in front of your thighs.
+how: Pull your hands up to chest height with your elbows leading, then lower.
+cue: Elbows lead.
+cue: Stop at chest height.
+cue: Smooth reps.
+
+## Lat Stretch (Band) | Back | band | mobility | aka Banded elbow lat stretch, Banded Lat Stretch
+how: Loop a band over a high bar and hold it with one hand, then step back and sink your hips.
+how: Let the band pull your arm up and lean away until you feel a stretch down your side.
+cue: Relax into it.
+cue: Breathe slowly.
+cue: Hold 30 seconds each side.
+
+## Resisted Sprint (Band) | Cardio | band | cardio | aka Banded Sprinter, SuperBand Stationary Sprint
+how: Loop a band around your waist, anchored behind you or held by a partner.
+how: Drive forward running hard against the band for the set time.
+cue: Lean forward.
+cue: Drive your knees.
+cue: Short, hard efforts.
+
+## Thruster (Band) | Full Body | band | strength | aka Banded Thruster, SuperBand Thruster, SuperBand Thrusters
+how: Stand on the band holding the ends at your shoulders.
+how: Squat down, then drive up and press your hands overhead.
+cue: Legs start the press.
+cue: Chest up in the squat.
+cue: Lock out overhead.
+
+## Lateral Band Walk (Mini Band) | Glutes | band | accessory | aka Mini Band Side Steps, Mini Band Side Steps (Squat Stance), Mini Band Alternating Side Steps, Mini Band Alternating Side Steps (Squat Stance), Mini Band Lateral Squat Walk (Ankles), Mini Band Lateral Squat Walk (Feet), Mini Band Lateral Squat Walk (Knees), Superband Lateral Squat Walk, crab walk band
+how: Place a mini band around your knees, ankles or feet and sit into a half squat.
+how: Step sideways keeping tension on the band, then step back the other way.
+cue: Stay low.
+cue: Toes forward.
+cue: Never let the band go slack.
+
+## Monster Walk (Mini Band) | Glutes | band | accessory | aka Mini Band Backward Fencing Walk, Mini Band Fencer Walk, Mini Band Forward Backward Zig Zag Walk
+how: Place a mini band around your knees or ankles and sit into a half squat.
+how: Walk forwards or backwards on a diagonal, keeping your feet wide.
+cue: Stay low.
+cue: Knees push out.
+cue: Tension the whole time.
+
+## Glute Bridge (Band) | Glutes | band | accessory | aka Mini Band Glute Bridge, SuperBand Glute Bridge
+how: Lie on your back with a band around your knees and your feet flat.
+how: Push your knees out and lift your hips, squeeze, then lower.
+cue: Knees push out against the band.
+cue: Squeeze at the top.
+cue: Ribs down.
+
+## Seated Hip Abduction (Band) | Glutes | band | accessory | aka Mini Band Seated Abduction
+how: Sit on a bench with a band around your knees, feet flat.
+how: Push your knees apart, hold for a moment, then return slowly.
+cue: Lean forward slightly for more glute.
+cue: Slow return.
+cue: Hold at the end.
+
+## Good Morning (Band) | Back | band | strength | aka Superband Good Morning
+how: Stand on the band with the other end looped behind your neck.
+how: Push your hips back until your torso is near level, then stand up.
+cue: Back flat.
+cue: Knees soft.
+cue: Feel it in your hamstrings.
+
+## Shoulder Pass Through (Band) | Shoulders | band | mobility | aka SuperBand Dislocates, Reverse Dislocates, Pass Through, shoulder dislocates
+how: Hold a light band or stick wide in front of your thighs.
+how: Lift it overhead and behind you with straight arms, then bring it back.
+cue: Wider grip makes it easier.
+cue: Arms stay straight.
+cue: Slow and pain free.
