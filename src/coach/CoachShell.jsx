@@ -1,10 +1,11 @@
 // The frame around every coach page: a slim sidebar on desktop, a floating tab bar on
 // phones. Pages render their own PageTitle inside the frame.
-// Phone tabs follow what a coach does daily: Clients, Messages, Library (Programs,
-// Exercises, Nutrition, Habits, with a switcher on top), You (account and appearance).
+// Phone tabs follow what a coach does daily: Overview, Clients, Messages, Tools (Programs,
+// Exercises, Nutrition, Habits, with a switcher on top). Account and appearance open from
+// the photo on the Overview (useOutletContext().openSettings) or the sidebar.
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, Settings, MessageSquare, LibraryBig, CircleUser, ListChecks, ChevronRight } from 'lucide-react'
+import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, Settings, MessageSquare, LibraryBig, ListChecks, ChevronRight } from 'lucide-react'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
 import { NotificationSettingsRow } from '../lib/Notifications'
 import { supabase } from '../supabase'
@@ -13,14 +14,15 @@ import { Logo, Avatar, Sheet, ThemeSwitch, Button, TabBar, StatusBarCover } from
 import { totalUnread } from './lib'
 import { emit, useMessageEvent, READ, INCOMING } from './messages/events'
 
-const CLIENTS = { label: 'Clients', icon: Users, path: '/dashboard', also: ['/clients'] }
+const OVERVIEW = { label: 'Overview', icon: House, path: '/dashboard' }
+const CLIENTS = { label: 'Clients', icon: Users, path: '/clients', also: ['/clients'] }
 const MESSAGES = { label: 'Messages', icon: MessageSquare, path: '/messages', also: ['/messages'], badge: true }
 const PROGRAMS = { label: 'Programs', icon: ClipboardList, path: '/program-builder' }
 const EXERCISES = { label: 'Exercises', icon: Dumbbell, path: '/exercise-library' }
 const NUTRITION = { label: 'Nutrition', icon: Utensils, path: '/nutrition' }
 const HABITS = { label: 'Habits', icon: Heart, path: '/habits' }
 
-const SIDEBAR = [CLIENTS, MESSAGES, PROGRAMS, EXERCISES, NUTRITION, HABITS]
+const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES, PROGRAMS, EXERCISES, NUTRITION, HABITS]
 const LIBRARY = [PROGRAMS, EXERCISES, NUTRITION, HABITS]
 
 function isActive(item, pathname) {
@@ -176,7 +178,7 @@ export default function CoachShell({ user }) {
         <main className="flex-1 min-h-0 overflow-y-auto max-md:pb-[var(--tabbar-space)]">
           <div className="mx-auto w-full max-w-[1200px] h-full px-4 md:px-6 pt-[max(env(safe-area-inset-top),20px)] md:pt-8 pb-6">
             {inLibrary && <LibrarySwitch pathname={pathname} navigate={navigate} />}
-            <Outlet />
+            <Outlet context={{ openSettings: () => setSettingsOpen(true) }} />
           </div>
         </main>
 
@@ -184,10 +186,10 @@ export default function CoachShell({ user }) {
         <TabBar
           className="md:hidden"
           items={[
+            { key: 'overview', label: OVERVIEW.label, icon: House, active: !settingsOpen && isActive(OVERVIEW, pathname), onClick: () => navigate(OVERVIEW.path) },
             { key: 'clients', label: CLIENTS.label, icon: Users, active: !settingsOpen && isActive(CLIENTS, pathname), onClick: () => navigate(CLIENTS.path) },
             { key: 'messages', label: MESSAGES.label, icon: MessageSquare, active: !settingsOpen && isActive(MESSAGES, pathname), badge: unread, onClick: () => navigate(MESSAGES.path) },
             { key: 'library', label: 'Tools', icon: LibraryBig, active: !settingsOpen && inLibrary, onClick: () => navigate(inLibrary ? pathname : PROGRAMS.path) },
-            { key: 'you', label: 'You', icon: CircleUser, active: settingsOpen, onClick: () => setSettingsOpen(true) },
           ]}
         />
       </div>

@@ -1,7 +1,7 @@
 // Coach view of one client. This file loads the data and owns every save; the tabs in
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
 import { useState, useEffect, useCallback } from 'react'
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, ClipboardList, Pencil, MessageCircleHeart, Sun } from 'lucide-react'
 import { supabase } from './supabase'
 import { FOOD_LOG_SELECT } from './lib/meals'
@@ -243,7 +243,7 @@ export default function ClientProfile({ user }) {
   if (!client) {
     return (
       <Card>
-        <EmptyState title="Client not found" body="They may have been removed, or the link is wrong." action={<Button onClick={() => navigate('/dashboard')}>Back to clients</Button>} />
+        <EmptyState title="Client not found" body="They may have been removed, or the link is wrong." action={<Button onClick={() => navigate('/clients')}>Back to clients</Button>} />
       </Card>
     )
   }
@@ -637,9 +637,13 @@ export default function ClientProfile({ user }) {
 
   return (
     <div className="pb-8">
-      <Link to="/dashboard" className="inline-flex items-center gap-1 -ml-1 h-9 pr-2 text-sm font-semibold text-muted hover:text-ink">
-        <ChevronLeft size={18} /> Clients
-      </Link>
+      {/* Back to wherever they came from (Overview, Clients, Messages); straight in from a link goes to Clients. */}
+      <button
+        onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/clients'))}
+        className="inline-flex items-center gap-1 -ml-1 h-9 pr-2 text-sm font-semibold text-muted hover:text-ink"
+      >
+        <ChevronLeft size={18} /> Back
+      </button>
 
       {client.archived_at && (
         <div className="mt-3 flex items-center gap-3 rounded-[16px] bg-surface-2 px-4 py-3">

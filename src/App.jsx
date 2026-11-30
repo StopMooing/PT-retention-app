@@ -29,6 +29,7 @@ const ClientProfile = lazy(() => import('./ClientProfile'))
 const ClientApp = lazy(() => import('./ClientApp'))
 const CoachShell = lazy(() => import('./coach/CoachShell'))
 const Dashboard = lazy(() => import('./coach/Dashboard'))
+const ClientsPage = lazy(() => import('./coach/ClientsPage'))
 const MessagesPage = lazy(() => import('./coach/messages/MessagesPage'))
 const ResetPasswordPage = lazy(() => import('./ResetPasswordPage'))
 
@@ -180,6 +181,9 @@ export default function App() {
           } />
           <Route path="/habits" element={
             userRole === 'pt' ? <HabitTracker /> : <Navigate to="/my-workout" replace />
+          } />
+          <Route path="/clients" element={
+            userRole === 'pt' ? <ClientsPage user={session.user} /> : <Navigate to="/my-workout" replace />
           } />
           <Route path="/clients/:clientId" element={
             userRole === 'pt' ? <ClientProfile user={session.user} /> : <Navigate to="/my-workout" replace />

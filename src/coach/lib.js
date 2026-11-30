@@ -240,6 +240,19 @@ export function programEnding({ assignment, days, today = toLocalDateStr() }) {
   return { end, left, name: program?.name ?? 'Their program' }
 }
 
+// Where a client is in their active program: "Week 3 of 6", "Starts Mon 7 Dec" or
+// "Finished 2 Dec". Weeks come from the program's days (planWeeks), as for programEnding.
+export function programWeekLine({ assignment, days, today = toLocalDateStr() }) {
+  if (!assignment?.start_date) return null
+  const weeks = planWeeks(assignment.programs ?? null, days)
+  const start = assignment.start_date
+  if (start > today) return `Starts ${formatDate(start, { weekday: 'short', day: 'numeric', month: 'short' })}`
+  const end = planEndDate(start, weeks)
+  if (end < today) return `Finished ${formatDate(end, { day: 'numeric', month: 'short' })}`
+  const week = Math.floor((new Date(today + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 86400000)) + 1
+  return `Week ${Math.min(week, weeks)} of ${weeks}`
+}
+
 export function programEndingLine({ left, end, name }) {
   if (left > 1) return `${name} finishes ${formatDate(end, { weekday: 'long' })}`
   if (left === 1) return `${name} finishes tomorrow`

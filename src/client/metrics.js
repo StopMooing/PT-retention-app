@@ -221,6 +221,18 @@ export function weightSeries(weightLogs) {
   })
 }
 
+// Change in the 7-day average across the last `days` days: { change, from, latest, latestDate }
+// or null with fewer than two weigh-ins in that time. Same rule as the weight cards (last
+// average minus first, inside the window).
+export function weightChange(weightLogs, days = 30, today = toLocalDateStr()) {
+  const from = addDays(today, -days)
+  const s = weightSeries(weightLogs).filter((p) => p.date >= from)
+  if (s.length < 2) return null
+  const first = s[0]
+  const last = s[s.length - 1]
+  return { change: Math.round((last.avg - first.avg) * 10) / 10, from: first.date, latest: last.weight, latestDate: last.date }
+}
+
 export function currentWeight(weightLogs) {
   const s = weightSeries(weightLogs)
   return s.length ? s[s.length - 1].weight : null
