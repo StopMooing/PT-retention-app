@@ -772,6 +772,7 @@ export default function NutritionPlanner() {
         title="Nutrition"
         action={activeTab === "plans" ? <Button onClick={() => { setNewPlan(EMPTY_PLAN); setShowNewPlanForm(true); }}><Plus size={18} /> New plan</Button> : null}
       />
+      <p className="-mt-3 text-[15px] text-muted">Give a client a ready-made plan, or build one meal by meal. Its calories become their daily target.</p>
       {tabs}
 
       {/* ── Library: the ready-made plans and recipes ── */}

@@ -22,7 +22,8 @@ const EXERCISES = { label: 'Exercises', icon: Dumbbell, path: '/exercise-library
 const NUTRITION = { label: 'Nutrition', icon: Utensils, path: '/nutrition' }
 const HABITS = { label: 'Habits', icon: Heart, path: '/habits' }
 
-const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES, PROGRAMS, EXERCISES, NUTRITION, HABITS]
+// Desktop sidebar: the daily three, then the Library (what a coach builds once and reuses).
+const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES]
 const LIBRARY = [PROGRAMS, EXERCISES, NUTRITION, HABITS]
 
 function isActive(item, pathname) {
@@ -136,7 +137,8 @@ export default function CoachShell({ user }) {
           <Logo size={22} />
         </div>
         <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto" aria-label="Main">
-          {SIDEBAR.map((item) => {
+          {[...SIDEBAR, 'library', ...LIBRARY].map((item) => {
+            if (item === 'library') return <p key="library" className="px-3 pt-5 pb-1.5 text-[13px] font-semibold text-muted">Library</p>
             const active = isActive(item, pathname)
             const Icon = item.icon
             return (

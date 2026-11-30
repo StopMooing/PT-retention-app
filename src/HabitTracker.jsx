@@ -16,6 +16,14 @@ const FREQUENCIES = [
   { label: "Weekdays",        value: "Weekdays only", target: 5 },
 ];
 const EMPTY_HABIT = { name: "", description: "", icon: "✅", frequency: "Daily", target_per_week: 7 };
+// Ready-made starters: one tap fills the form, then it goes to as many clients as you pick.
+const STARTERS = [
+  { name: "Drink 3L of water", icon: "💧", frequency: "Daily", target_per_week: 7 },
+  { name: "10k steps", icon: "🏃", frequency: "Daily", target_per_week: 7 },
+  { name: "8 hours of sleep", icon: "😴", frequency: "Daily", target_per_week: 7 },
+  { name: "Protein at every meal", icon: "🥗", frequency: "Daily", target_per_week: 7 },
+  { name: "Stretch for 10 minutes", icon: "🧘", frequency: "Daily", target_per_week: 7 },
+];
 
 function frequencyLabel(value) {
   return FREQUENCIES.find(f => f.value.toLowerCase() === String(value ?? "").toLowerCase())?.label ?? value ?? "";
@@ -35,6 +43,7 @@ export default function HabitTracker() {
   const [habitsLoading, setHabitsLoading] = useState(false)
   const [currentUser, setCurrentUser] = useState(null)
   const [formError, setFormError] = useState("")
+  const [forIds, setForIds] = useState(() => new Set()) // clients the new habit goes to
   const [toast, showToast] = useToast()
 
   // Local dates, never toISOString(): that is UTC and lags a day every Adelaide morning.
@@ -157,6 +166,7 @@ export default function HabitTracker() {
 
   function openAddHabit() {
     setNewHabit(EMPTY_HABIT)
+    setForIds(new Set(selectedClient ? [selectedClient.id] : []))
     setFormError("")
     setShowAddHabit(true)
   }
@@ -164,35 +174,38 @@ export default function HabitTracker() {
   async function handleSaveHabit(e) {
     e?.preventDefault()
     if (!newHabit.name.trim()) { setFormError("Please enter a habit name"); return }
+    if (forIds.size === 0) { setFormError("Pick at least one client"); return }
     setFormError("")
     setSaving(true)
     try {
-      const { error } = await supabase.from('habits').insert({
+      // One row per client, so each client ticks off and keeps a streak of their own.
+      const ids = [...forIds]
+      const { error } = await supabase.from('habits').insert(ids.map((clientId) => ({
         name: newHabit.name.trim(),
         description: newHabit.description.trim(),
         icon: newHabit.icon,
         frequency: newHabit.frequency,
         target_per_week: newHabit.target_per_week,
-        client_id: selectedClient.id,
+        client_id: clientId,
         created_by: currentUser.id,
         is_active: true,
-      })
+      })))
       if (error) throw error
 
-      showToast(`${newHabit.name.trim()} added`)
+      showToast(ids.length === 1 ? `${newHabit.name.trim()} added` : `${newHabit.name.trim()} added for ${ids.length} clients`)
       setShowAddHabit(false)
       setNewHabit(EMPTY_HABIT)
+      setClientHabitCounts(prev => { const next = { ...prev }; ids.forEach((id) => { next[id] = (next[id] || 0) + 1 }); return next })
 
-      const { data: updated } = await supabase
-        .from('habits')
-        .select('*')
-        .eq('client_id', selectedClient.id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-
-      const updatedHabits = updated ?? []
-      setHabits(updatedHabits)
-      setClientHabitCounts(prev => ({ ...prev, [selectedClient.id]: updatedHabits.length }))
+      if (selectedClient && forIds.has(selectedClient.id)) {
+        const { data: updated } = await supabase
+          .from('habits')
+          .select('*')
+          .eq('client_id', selectedClient.id)
+          .eq('is_active', true)
+          .order('created_at', { ascending: true })
+        setHabits(updated ?? [])
+      }
     } catch (err) {
       console.error(err)
       showToast("Could not add the habit. Please try again.", "bad")
@@ -427,7 +440,8 @@ export default function HabitTracker() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageTitle title="Habits" />
+      <PageTitle title="Habits" action={clients.length > 0 && <Button onClick={openAddHabit}><Plus size={18} /> New habit</Button>} />
+      <p className="-mt-3 text-[15px] text-muted">Small daily wins your clients tick off on their Home screen. Give one habit to as many clients as you like.</p>
       <div className="grid gap-5 md:grid-cols-[320px_minmax(0,1fr)] items-start">
         {clientList}
         {detail}
@@ -436,14 +450,26 @@ export default function HabitTracker() {
       <Sheet
         open={showAddHabit}
         onClose={() => setShowAddHabit(false)}
-        title={selectedClient ? `New habit for ${selectedClient.full_name?.split(' ')[0] ?? 'client'}` : 'New habit'}
+        title="New habit"
         footer={
           <Button type="submit" form="new-habit-form" size="lg" block disabled={saving}>
-            {saving ? 'Adding…' : 'Add habit'}
+            {saving ? 'Adding' : forIds.size > 1 ? `Add for ${forIds.size} clients` : 'Add habit'}
           </Button>
         }
       >
         <form id="new-habit-form" onSubmit={handleSaveHabit} className="flex flex-col gap-5">
+          {!newHabit.name && (
+            <div>
+              <p className="text-sm font-semibold text-ink mb-1.5">Start from</p>
+              <div className="flex flex-wrap gap-2">
+                {STARTERS.map((t) => (
+                  <button key={t.name} type="button" onClick={() => setNewHabit({ ...EMPTY_HABIT, ...t })} className="h-9 px-3.5 rounded-full text-[13px] font-bold bg-surface-2 text-ink hover:bg-accent-soft">
+                    {t.icon} {t.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <Field
               label="Habit" autoFocus placeholder="e.g. Drink 3L of water"
@@ -476,6 +502,32 @@ export default function HabitTracker() {
                   {emoji}
                 </button>
               ))}
+            </div>
+          </div>
+          <div>
+            <div className="flex items-baseline justify-between gap-3 mb-1.5">
+              <p className="text-sm font-semibold text-ink">Give it to</p>
+              <button type="button" onClick={() => setForIds(forIds.size === clients.length ? new Set() : new Set(clients.map((c) => c.id)))} className="text-[13px] font-bold text-muted hover:text-ink">
+                {forIds.size === clients.length ? 'Clear' : 'Everyone'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {clients.map((c) => {
+                const on = forIds.has(c.id)
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setForIds((prev) => { const next = new Set(prev); if (next.has(c.id)) next.delete(c.id); else next.add(c.id); return next })}
+                    className={`h-9 pl-1 pr-3.5 rounded-full text-[13px] font-bold inline-flex items-center gap-2 border transition-colors ${on ? 'bg-accent text-on-accent border-transparent' : 'bg-surface text-ink border-line-strong hover:bg-surface-2'}`}
+                  >
+                    <Avatar name={c.full_name ?? ''} src={c.profile_photo_url} size={28} />
+                    {c.full_name?.split(' ')[0]}
+                    {on && <Check size={14} strokeWidth={3} />}
+                  </button>
+                )
+              })}
             </div>
           </div>
           <TextArea
