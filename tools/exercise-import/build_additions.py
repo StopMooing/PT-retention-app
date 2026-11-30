@@ -94,19 +94,24 @@ q = lambda s: "'" + s.replace("'", "''") + "'"
 arr = lambda xs: 'array[' + ', '.join(q(x) for x in xs) + ']::text[]'
 
 def sql(file, adds, alias_lines, base):
-    out = [f'-- Exercise library additions from data/exercises/add/{file} (tools/exercise-import/build_additions.py).',
-           '-- Additive only: new global exercises and other names. Safe to run twice.', '']
+    import json
     mine = [e for e in adds.values() if e['file'] == file]
-    for e in mine:
-        out.append(f"insert into exercises (id, name, muscle_group, equipment, category, instructions, cues, is_global, created_by) values ("
-                   f"{q(e['id'])}, {q(e['name'])}, {q(e['mg'])}, {q(e['eq'])}, {q(e['cat'])}, {q(chr(10).join(e['how']))}, {arr(e['cues'])}, true, null) "
-                   f"on conflict (id) do nothing;")
+    rows = [{'i': e['id'], 'n': e['name'], 'm': e['mg'], 'e': e['eq'], 'c': e['cat'], 'h': '\n'.join(e['how']), 'q': e['cues']} for e in mine]
     pairs = [(e['name'], a) for e in mine for a in e['aka']] + [(b, a) for a, b, _, f in alias_lines if f == file]
-    for target, a in dict.fromkeys(pairs):
-        if a.lower() == target.lower():
-            continue
-        out.append(f"insert into exercise_aliases (exercise_id, alias) select e.id, {q(a)} from exercises e where e.is_global and lower(e.name) = lower({q(target)}) "
-                   f"and not exists (select 1 from exercise_aliases x where x.exercise_id = e.id and lower(x.alias) = lower({q(a)}));")
+    # Only names with a word the exercise's own name lacks: search already finds the rest.
+    pairs = [{'t': t, 'a': a} for t, a in dict.fromkeys(pairs) if not set(norm(a).split()) <= set(norm(t).split())]
+    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('},{', '},\n{')
+    out = [f'-- Exercise library additions from data/exercises/add/{file} (tools/exercise-import/build_additions.py).',
+           '-- Additive only: new global exercises and other names. Safe to run twice.',
+           'insert into exercises (id, name, muscle_group, equipment, category, instructions, cues, is_global, created_by)',
+           "select (r->>'i')::uuid, r->>'n', r->>'m', r->>'e', r->>'c', r->>'h', array(select jsonb_array_elements_text(r->'q')), true, null",
+           f'from jsonb_array_elements($j${j(rows)}$j$::jsonb) r',
+           'on conflict (id) do nothing;',
+           'insert into exercise_aliases (exercise_id, alias)',
+           'select distinct on (e.id, lower(x.a)) e.id, x.a',
+           f'from jsonb_to_recordset($j${j(pairs)}$j$::jsonb) x(t text, a text)',
+           'join exercises e on e.is_global and lower(e.name) = lower(x.t)',
+           'where not exists (select 1 from exercise_aliases k where k.exercise_id = e.id and lower(k.alias) = lower(x.a));']
     return '\n'.join(out) + '\n', len(mine), len(pairs)
 
 if __name__ == '__main__':
