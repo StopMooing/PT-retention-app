@@ -53,7 +53,7 @@ export function MilestonesSheet({ open, onClose, ms }) {
   )
 }
 
-// Home: a just-earned milestone in tan, or the next one with a ring. Nothing before the
+// Progress: a just-earned milestone in tan, or the next one with a ring. Nothing before the
 // first session.
 export function MilestoneCard({ ms, recent }) {
   const [open, setOpen] = useState(false)

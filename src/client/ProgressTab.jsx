@@ -1,16 +1,18 @@
-// Progress: body weight trend, measurements, consistency, past sessions, strength, photos and weekly check-ins.
+// Progress, in three tabs: Body (weight, measurements, photos), Strength (milestones, best
+// lifts) and History (sessions, weekly check-ins). Above them, the week recap on Sunday and
+// Monday, and a milestone earned in the last week (both moved here from Home).
 // Everything comes from data the app already saves. Empty sections are hidden.
 import { useState, useRef } from 'react'
 import { ChevronDown, ChevronRight, X, Camera, MessageCircle, Trash2, Columns2 } from 'lucide-react'
 import PhotoCompare from '../lib/PhotoCompare'
 import { supabase } from '../supabase'
-import { Card, Button, SectionLabel, PhotoViewer, Hero, Ring } from '../ui'
+import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented } from '../ui'
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
-  weightSeries, currentWeight, weightAverage7, weightForDay, plural, sessionsTotal, bestWeekStreak, weekStreak, liftBests, fmtKg, sessionsThisWeek, milestones,
+  weightSeries, currentWeight, weightAverage7, weightForDay, plural, liftBests, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
 } from './metrics'
-import { MilestonesRow } from './Milestones'
+import { MilestonesRow, MilestoneCard, WeekRecapCard } from './Milestones'
 import LiftChartSheet from './LiftChart'
 import WeightChart from './WeightChart'
 import SessionsList from './SessionsList'
@@ -308,45 +310,47 @@ function PhotosCard({ client, progressPhotos, setProgressPhotos }) {
   )
 }
 
-export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds }) {
+const VIEWS = [{ value: 'body', label: 'Body' }, { value: 'strength', label: 'Strength' }, { value: 'history', label: 'History' }]
+
+export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds, dailyCheckins = [], foodLogs = [] }) {
+  const [view, setView] = useState('body')
   const [showAllLifts, setShowAllLifts] = useState(false)
   const [chartLift, setChartLift] = useState(null)
   const [showAllCheckins, setShowAllCheckins] = useState(false)
   const lifts = liftBests(strength.heavySets, strength.personalBests)
   const shownLifts = showAllLifts ? lifts : lifts.slice(0, 6)
   const shownCheckins = showAllCheckins ? checkins : checkins.slice(0, 4)
-  const best = bestWeekStreak(workoutLogs)
-  const streak = weekStreak(workoutLogs)
-  const total = sessionsTotal(workoutLogs)
-  const train = sessionsThisWeek(scheduledWorkouts, completedIds)
-  // Only what there is to celebrate: no zeros, the streak only once there is one.
-  const showingUp = [
-    streak > 0 ? `${plural(streak, 'week')} in a row${best > streak ? `, best ${best}` : ''}.` : best > 1 && `Best run: ${best} weeks in a row.`,
-    train.scheduled > 0 && `${train.done} of ${train.scheduled} this week.`,
-  ].filter(Boolean).join(' ')
+  const today = toLocalDateStr()
+  const ms = milestones({ workoutLogs, checkins, today })
+  const newMilestone = recentMilestone(ms, 7, today)
+  const recap = weekRecap({ workoutLogs, personalBests: strength.personalBests, dailyCheckins, foodLogs, today })
+  const next = nextSession(scheduledWorkouts, completedIds, today)
 
   return (
     <div className="px-4 pt-[max(env(safe-area-inset-top),24px)] space-y-5">
       <h1 className="font-display text-[40px] leading-none text-ink px-1">Progress</h1>
 
-      <WeightCard client={client} weightLogs={weightLogs} setWeightLogs={setWeightLogs} />
+      <WeekRecapCard recap={recap} next={next} />
+      {newMilestone && <MilestoneCard ms={ms} recent={newMilestone} />}
 
-      <Measurements clientId={client.id} variant="client" />
+      <Segmented value={view} onChange={setView} options={VIEWS} />
 
-      {total > 0 && (
-        <Card className="flex items-center gap-4">
-          <Ring value={train.scheduled > 0 ? train.done / train.scheduled : 1} size={76} stroke={9} />
-          <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-muted">Showing up</p>
-            <p className="font-display text-[30px] leading-tight text-ink tabular-nums">{plural(total, 'session')}</p>
-            {showingUp && <p className="text-[13px] text-muted mt-0.5">{showingUp}</p>}
-          </div>
-        </Card>
+      {view === 'body' && (
+        <>
+          <WeightCard client={client} weightLogs={weightLogs} setWeightLogs={setWeightLogs} />
+          <Measurements clientId={client.id} variant="client" />
+          <PhotosCard client={client} progressPhotos={progressPhotos} setProgressPhotos={setProgressPhotos} />
+        </>
       )}
 
-      <MilestonesRow ms={milestones({ workoutLogs, checkins })} />
+      {view === 'strength' && <MilestonesRow ms={ms} />}
+      {view === 'strength' && !newMilestone && <MilestoneCard ms={ms} />}
 
-      {lifts.length > 0 && (
+      {view === 'strength' && lifts.length === 0 && (
+        <Card><p className="text-[15px] text-muted">Your best lifts show here after your first logged session with weights.</p></Card>
+      )}
+
+      {view === 'strength' && lifts.length > 0 && (
         <section>
           <Card padded={false} className="px-4 py-1.5">
             <p className="text-[13px] font-semibold text-muted pt-2.5 pb-1">Best lifts</p>
@@ -355,13 +359,15 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
               return (
                 <button key={l.exerciseId} onClick={() => setChartLift(l)} className="w-full text-left flex items-center gap-2.5 py-2.5 border-t border-line">
                   <span className="flex-1 min-w-0 text-[15px] font-semibold text-ink truncate">{l.name}</span>
-                  {l.e1rm > 0 && l.bestKg > 0 && <span className="text-[12px] font-semibold text-muted shrink-0">Heaviest {fmtKg(l.bestKg)} kg</span>}
-                  <span className="font-display text-[22px] leading-none text-ink tabular-nums shrink-0">{top > 0 ? fmtKg(top) : ''}<span className="text-[13px]"> kg</span></span>
+                  <span className="text-right shrink-0">
+                    <span className="block font-display text-[22px] leading-none text-ink tabular-nums">{top > 0 ? fmtKg(top) : ''}<span className="text-[13px]"> kg</span></span>
+                    <span className="block text-[11px] font-semibold text-muted mt-0.5">{l.e1rm > 0 ? 'est. max' : 'heaviest'}</span>
+                  </span>
                   <ChevronRight size={16} className="text-faint shrink-0" />
                 </button>
               )
             })}
-            {lifts.some((l) => l.e1rm > 0) && <p className="text-[12px] text-faint pb-2.5">Big number: estimated one rep max. Tap a lift to see it over time.</p>}
+            {lifts.some((l) => l.e1rm > 0) && <p className="text-[12px] text-faint pb-2.5">Est. max: the most you could lift once, worked out from your sets. Tap a lift to see it over time.</p>}
           </Card>
           {lifts.length > 6 && (
             <button onClick={() => setShowAllLifts((v) => !v)} className="w-full text-center text-[13px] font-semibold text-ink underline underline-offset-2 pt-2.5">
@@ -373,11 +379,9 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
 
       <LiftChartSheet clientId={client.id} lift={chartLift} onClose={() => setChartLift(null)} />
 
-      <SessionsList client={client} />
+      {view === 'history' && <SessionsList client={client} />}
 
-      <PhotosCard client={client} progressPhotos={progressPhotos} setProgressPhotos={setProgressPhotos} />
-
-      {checkins.length > 0 && (
+      {view === 'history' && checkins.length > 0 && (
         <section>
           <SectionLabel>Weekly check-ins</SectionLabel>
           <div className="space-y-3">

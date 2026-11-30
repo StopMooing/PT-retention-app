@@ -467,15 +467,12 @@ export default function ClientApp() {
             assignment={assignment}
             foodLogs={foodLogs}
             nutritionTargets={nutritionTargets}
-            personalBests={strength.personalBests}
             coachName={coachName}
             onOpenWorkout={openWorkout}
             onStartWorkout={beginSession}
             onOpenProfile={() => setProfileOpen(true)}
             onLogFood={() => { setFoodView('log'); setAddFoodOpen(true); goTab('food') }}
             waterLogs={waterByDate[toLocalDateStr()]}
-            resourceCount={resources.length}
-            onOpenResources={() => setResourcesOpen(true)}
             onGoTab={goTab}
           />
         )}
@@ -530,6 +527,8 @@ export default function ClientApp() {
             setProgressPhotos={setProgressPhotos}
             scheduledWorkouts={scheduledWorkouts}
             completedIds={completedIds}
+            dailyCheckins={dailyCheckins}
+            foodLogs={foodLogs}
           />
         )}
         {tab === 'messages' && client.pt_id && (

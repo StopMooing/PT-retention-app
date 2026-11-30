@@ -1,19 +1,18 @@
-// Home: what do I do today. Greeting, the "This week" rings (Train, Fuel, Recover),
-// today's workout, the weekly check-in when it's due, the daily check-in, today's food and
-// a recent personal best. Coach messages and check-in replies live in Messages. Empty
-// sections are hidden. Tapping a day on the week strip opens a summary of that day, with
-// arrows to step through the days.
+// Home: what do I do today, and nothing else. Top to bottom: greeting, "How are you today?"
+// (a slim row, small once done), today's session with this week underneath (one card), a
+// To do card (weekly check-in on its day, check-in tasks, habits; hidden when there is
+// nothing), then food and water. Milestones, personal bests and the week recap live on
+// Progress; the coach's guides are in the profile menu. Tapping a day on the week strip
+// opens a summary of that day, with arrows to step through the days.
 import { useState } from 'react'
-import { Trophy, ChevronRight, ChevronLeft, Check, Pencil, BookOpen } from 'lucide-react'
-import { Card, Button, Chip, Avatar, Sheet, Hero, Ring } from '../ui'
+import { ChevronRight, ChevronLeft, Check, Pencil, ClipboardCheck } from 'lucide-react'
+import { Card, Button, Avatar, Sheet, Hero } from '../ui'
 import NotificationBell from '../lib/Notifications'
 import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatShortDate, formatDateLabel, addDays, daysBetween } from './dates'
 import {
   isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
-  logsForDate, foodTotals, nutritionTargetsFor, latestPB, fmtKg, fmtLitres, weekRings, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
-  milestones, recentMilestone, weekRecap,
+  logsForDate, foodTotals, nutritionTargetsFor, fmtLitres, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
 } from './metrics'
-import { MilestoneCard, WeekRecapCard } from './Milestones'
 import IntakeCard from './IntakeCard'
 import TasksCard from './TasksCard'
 import CheckinSheet from './CheckinSheet'
@@ -29,54 +28,58 @@ const cx = (...c) => c.filter(Boolean).join(' ')
 /* "Thursday 5 November" */
 const longDate = (d) => parseDay(d).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })
 
-/* The emerald block at the top (cream in dark mode): this week's sessions as an open ring,
-   what's next, the streak, and the week day by day. Tapping a day opens it. */
-function WeekHero({ week, train, nextName, streak, today, byDate, completedIds, onPickDay }) {
-  const left = Math.max(0, train.scheduled - train.done)
-  let line
-  if (train.scheduled === 0) line = week.parts[0]?.label || 'No sessions this week.'
-  else if (left === 0) line = 'All done. The ring stays open, there is always next week.'
-  else line = `${left === 1 ? 'One' : left} to go.${nextName ? ` ${nextName} is ready when you are.` : ''}`
+/* The dark card at the top: today's session (or rest day, or done) with Start, and this
+   week underneath: "1 of 3 sessions this week", the streak, and the week day by day
+   (a tick when done, a dot on planned days). Tapping a day opens it. */
+function TodayHero({ today, todo, train, streak, byDate, completedIds, onPickDay }) {
+  const top = (
+    <>
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-semibold text-hero-muted">Today</p>
+        <p className="font-display text-[30px] leading-[1.05] mt-0.5 break-words">{todo.title}</p>
+        {todo.body && <div className="text-[14px] text-hero-muted mt-1">{todo.body}</div>}
+      </div>
+      {todo.start ? (
+        <button onClick={todo.start} className="h-11 px-5 rounded-full bg-on-hero text-hero text-[15px] font-bold shrink-0 hover:opacity-90 active:scale-95 transition-transform">Start</button>
+      ) : todo.onClick ? <ChevronRight size={22} className="text-hero-muted shrink-0" /> : null}
+    </>
+  )
   return (
-    <Hero className="space-y-[18px]">
-      <div className="flex items-center gap-[18px]">
-        <Ring
-          value={train.scheduled ? Math.min(1, train.done / train.scheduled) : 0}
-          size={120} stroke={12} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)"
-        >
-          <span className="font-display text-[40px] leading-[0.9] tabular-nums">{Math.min(train.done, train.scheduled || train.done)}</span>
-          {train.scheduled > 0 && <span className="text-[12px] font-semibold text-hero-muted">of {train.scheduled}</span>}
-        </Ring>
-        <div className="min-w-0">
-          <p className="font-display text-[24px] leading-[1.05]">This week</p>
-          <p className="text-[15px] leading-[1.45] text-hero-muted mt-1.5">{line}</p>
+    <Hero className="space-y-5">
+      {todo.onClick && !todo.start
+        ? <button onClick={todo.onClick} className="w-full flex items-center gap-3 text-left">{top}</button>
+        : <div className="flex items-center gap-3">{top}</div>}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <span className="font-bold tabular-nums">
+            {train.scheduled > 0 ? `${Math.min(train.done, train.scheduled)} of ${train.scheduled} sessions this week` : 'No sessions planned this week'}
+          </span>
           {streak > 0 && (
-            <p className="inline-flex items-center h-7 px-2.5 mt-2.5 rounded-full text-[12px] font-bold" style={{ backgroundColor: 'var(--hero-chip)' }}>
+            <span className="inline-flex items-center h-7 px-2.5 rounded-full font-bold whitespace-nowrap" style={{ backgroundColor: 'var(--hero-chip)' }}>
               {streak} {streak === 1 ? 'week' : 'weeks'} in a row
-            </p>
+            </span>
           )}
         </div>
-      </div>
-      <div className="grid grid-cols-7 gap-1.5">
-        {weekDays(today).map((d, i) => {
-          const sessions = byDate[d] ?? []
-          const anyDone = sessions.some((sw) => isDone(sw, completedIds))
-          const isTodayD = d === today
-          return (
-            <button key={d} onClick={() => onPickDay(d)} className="flex flex-col items-center gap-1.5 rounded-[14px]" aria-label={formatShortDate(d)}>
-              <span className="text-[11px] font-semibold text-hero-muted">{DAY_LETTERS[i]}</span>
-              <span
-                className={cx(
-                  'w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold tabular-nums border-2',
-                  anyDone ? 'bg-on-hero text-hero border-transparent' : isTodayD ? 'border-[var(--on-hero)]' : 'border-[var(--hero-track)] text-hero-muted',
-                )}
-              >
-                {anyDone ? <Check size={15} strokeWidth={3.5} /> : parseDay(d).getDate()}
-              </span>
-              <span className={cx('w-1 h-1 rounded-full', !anyDone && sessions.length > 0 ? 'bg-hero-muted' : 'bg-transparent')} />
-            </button>
-          )
-        })}
+        <div className="grid grid-cols-7 gap-1.5">
+          {weekDays(today).map((d, i) => {
+            const sessions = byDate[d] ?? []
+            const anyDone = sessions.some((sw) => isDone(sw, completedIds))
+            const isTodayD = d === today
+            return (
+              <button key={d} onClick={() => onPickDay(d)} className="flex flex-col items-center gap-1.5 rounded-[14px]" aria-label={formatShortDate(d)}>
+                <span className={cx('text-[11px] font-semibold', isTodayD ? 'text-on-hero' : 'text-hero-muted')}>{DAY_LETTERS[i]}</span>
+                <span
+                  className={cx(
+                    'w-9 h-9 rounded-full flex items-center justify-center border-2',
+                    anyDone ? 'bg-on-hero text-hero border-transparent' : isTodayD ? 'border-[var(--on-hero)]' : 'border-[var(--hero-track)]',
+                  )}
+                >
+                  {anyDone ? <Check size={15} strokeWidth={3.5} /> : sessions.length > 0 ? <span className="w-1.5 h-1.5 rounded-full bg-hero-muted" /> : null}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </Hero>
   )
@@ -168,60 +171,33 @@ function DaySheet({ date, setDate, today, byDate, completedIds, workoutLogs, wor
   )
 }
 
-/* A card with a small label, a big title, a line under it and an action on the right. */
-function NextThing({ todo }) {
-  const inner = (
-    <>
-      {todo.avatar}
-      <div className="flex-1 min-w-0">
-        {todo.eyebrow && <p className="text-[13px] font-semibold text-muted truncate">{todo.eyebrow}</p>}
-        <p className="font-display text-[26px] leading-none text-ink truncate mt-0.5">{todo.title}</p>
-        {todo.body && <div className="text-[14px] text-muted mt-1">{todo.body}</div>}
-      </div>
-      {todo.action}
-    </>
-  )
-  return todo.onClick
-    ? <Card as="button" onClick={todo.onClick} className="flex items-center gap-3.5 !pl-5">{inner}</Card>
-    : <Card className="flex items-center gap-3.5 !pl-5">{inner}</Card>
-}
-
-/* Today's daily check-in: a prompt until it's done, then the three scores as chips.
-   Tap either to fill in or change today's. */
-function DailyCard({ todays, onOpen }) {
+/* How are you today: a slim row with Check in until it's done, then one quiet line with
+   the three scores. Tap either to fill in or change today's. */
+function DailyRow({ todays, onOpen }) {
   if (!todays) {
     return (
-      <Card className="flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="text-[17px] font-bold text-ink leading-snug">How are you today?</p>
-          <p className="text-[13px] text-muted mt-0.5">Energy, sleep, soreness. Three taps.</p>
-        </div>
-        <Button variant="soft" onClick={onOpen}>Check in</Button>
+      <Card className="flex items-center gap-3 !py-3">
+        <p className="flex-1 min-w-0 text-[16px] font-bold text-ink leading-snug">How are you today?</p>
+        <Button variant="soft" size="sm" onClick={onOpen}>Check in</Button>
       </Card>
     )
   }
   return (
-    <Card as="button" onClick={onOpen} aria-label="Change today's check-in" className="flex items-center gap-3">
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-bold text-muted inline-flex items-center gap-1">
-          <Check size={14} strokeWidth={3} className="text-accent" /> Checked in today
-        </p>
-        <div className="flex flex-wrap gap-1.5 mt-1.5">
-          {DAILY_SCALES.map((s) => (
-            <Chip key={s.key} tone="accent">{s.label} {todays[s.key]}</Chip>
-          ))}
-        </div>
-      </div>
-      <Pencil size={17} className="text-faint shrink-0" />
-    </Card>
+    <button onClick={onOpen} aria-label="Change today's check-in" className="w-full flex items-center gap-2 px-1 text-left">
+      <Check size={15} strokeWidth={3} className="text-accent shrink-0" />
+      <span className="flex-1 min-w-0 text-[13px] font-semibold text-muted truncate">
+        Checked in today: {DAILY_SCALES.map((s) => `${s.label} ${todays[s.key]}`).join(', ')}
+      </span>
+      <Pencil size={14} className="text-faint shrink-0" />
+    </button>
   )
 }
 
 export default function HomeTab({
   client, checkins, setCheckins, dailyCheckins, setDailyCheckins, scheduledWorkouts, completedIds, workoutLogs, workoutExercises,
-  foodLogs, nutritionTargets, personalBests, coachName,
+  foodLogs, nutritionTargets, coachName,
   onOpenWorkout, onStartWorkout, onOpenProfile, onLogFood, onOpenWater, showToast, waterLogs,
-  resourceCount = 0, onOpenResources, onGoTab,
+  onGoTab,
 }) {
   const [checkinOpen, setCheckinOpen] = useState(false)
   const [dailyOpen, setDailyOpen] = useState(false)
@@ -236,15 +212,10 @@ export default function HomeTab({
   const todays = byDate[today] ?? []
   const todayLeft = todays.filter((sw) => !isDone(sw, completedIds))
   const next = nextSession(scheduledWorkouts, completedIds, today)
-  const week = weekRings({ scheduledWorkouts, completedIds, foodLogs, dailyCheckins, today })
   const todaysDaily = dailyCheckinFor(dailyCheckins, today)
   const totals = foodTotals(logsForDate(foodLogs, today))
   const targets = nutritionTargetsFor(client, nutritionTargets)
-  const pb = latestPB(personalBests, 14, today)
   const train = sessionsThisWeek(scheduledWorkouts, completedIds, today)
-  const ms = milestones({ workoutLogs, checkins, today })
-  const newMilestone = recentMilestone(ms, 7, today)
-  const recap = weekRecap({ workoutLogs, personalBests, dailyCheckins, foodLogs, today })
   // Loaded with everything else when the app opens, so the tile is there straight away.
   const waterMl = waterLogs ? waterLogs.reduce((t, w) => t + (w.amount_ml || 0), 0) : null
   const waterTarget = client.water_target_ml || 2000
@@ -254,27 +225,22 @@ export default function HomeTab({
   if (todayLeft.length > 0) {
     const sw = todayLeft[0]
     todayCard = {
-      eyebrow: 'Today',
       title: workoutName(sw),
-      body: plannedLine(sessionExercises(sw, workoutExercises)) || 'Ready when you are',
-      action: <Button onClick={() => onStartWorkout(sw)}>Start</Button>,
+      body: plannedLine(sessionExercises(sw, workoutExercises)) || null,
+      start: () => onStartWorkout(sw),
     }
   } else if (todays.length > 0) {
     const sw = todays[0]
     todayCard = {
-      eyebrow: 'Today',
       title: workoutName(sw),
-      body: <span className="inline-flex items-center gap-1 font-bold text-accent"><Check size={15} strokeWidth={3} /> Completed</span>,
-      action: <ChevronRight size={20} className="text-faint shrink-0" />,
+      body: <span className="inline-flex items-center gap-1 font-bold text-on-hero"><Check size={15} strokeWidth={3} /> Done. Nice work.</span>,
       onClick: () => onOpenWorkout(sw),
     }
   } else {
     const when = next && (daysBetween(today, next.scheduled_date) < 7 ? weekdayName(next.scheduled_date) : formatShortDate(next.scheduled_date))
     todayCard = {
-      eyebrow: 'Today',
       title: 'Rest day',
       body: next ? `Next up: ${workoutName(next)}, ${when}` : 'Rest and recover',
-      action: next ? <ChevronRight size={20} className="text-faint shrink-0" /> : null,
       onClick: next ? () => onOpenWorkout(next) : undefined,
     }
   }
@@ -282,13 +248,8 @@ export default function HomeTab({
   // On a break (the coach paused coaching): no check-in nudges, just a calm note.
   const onBreak = hasCoach && isPaused(client, today)
 
-  // The weekly check-in, once it's due (7 calendar days after the last one).
-  const checkinCard = status.due && !onBreak ? {
-    eyebrow: 'Weekly check-in',
-    title: 'Your week in review',
-    body: <span><span className="font-bold text-ink">Due today.</span> {hasCoach ? `Tell ${coachName || 'your coach'} how it went.` : 'A quick look back.'}</span>,
-    action: <Button onClick={() => setCheckinOpen(true)}>Check in</Button>,
-  } : null
+  // The weekly check-in, on the day it's due (7 calendar days after the last one) and after.
+  const checkinDue = status.due && !onBreak
 
   return (
     <div className="px-4 pt-[max(env(safe-area-inset-top),24px)] space-y-3.5">
@@ -319,15 +280,31 @@ export default function HomeTab({
 
       {hasCoach && !onBreak && <IntakeCard client={client} coachName={coachName} showToast={showToast} />}
 
-      <WeekHero
-        week={week} train={train} streak={streak} today={today} byDate={byDate} completedIds={completedIds} onPickDay={setDayOpen}
-        nextName={todayLeft[0] ? workoutName(todayLeft[0]) : next ? workoutName(next) : null}
+      <DailyRow todays={todaysDaily} onOpen={() => setDailyOpen(true)} />
+
+      <TodayHero
+        today={today} todo={todayCard} train={train} streak={streak} byDate={byDate} completedIds={completedIds} onPickDay={setDayOpen}
       />
 
-      <NextThing todo={todayCard} />
-
-      {newMilestone && <MilestoneCard ms={ms} recent={newMilestone} />}
-      <WeekRecapCard recap={recap} next={next} />
+      {/* To do: anything due today in one card. Hidden while it has no rows (the tasks and
+          habits load on their own and add rows when there is something). */}
+      <Card padded={false} className="overflow-hidden [&:not(:has(.todo-row))]:hidden">
+        <p className="px-4 pt-3 text-[13px] font-semibold text-muted">To do</p>
+        <div className="divide-y divide-line">
+          {checkinDue && (
+            <div className="todo-row flex items-center gap-3 px-4 py-3 min-h-[60px]">
+              <span className="w-10 h-10 rounded-full bg-surface-2 text-ink flex items-center justify-center shrink-0"><ClipboardCheck size={18} /></span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-bold text-ink">Weekly check-in</span>
+                <span className="block text-[13px] text-muted">{hasCoach ? `Tell ${coachName || 'your coach'} how your week went` : 'A quick look back at your week'}</span>
+              </span>
+              <Button size="sm" onClick={() => setCheckinOpen(true)}>Check in</Button>
+            </div>
+          )}
+          {hasCoach && !onBreak && <TasksCard client={client} onGoTab={onGoTab} />}
+          <HabitsCard client={client} showToast={showToast} />
+        </div>
+      </Card>
 
       <div className="grid grid-cols-2 gap-3">
         <Tile
@@ -347,46 +324,6 @@ export default function HomeTab({
           />
         )}
       </div>
-
-      {checkinCard ? <NextThing todo={checkinCard} /> : hasCoach && !onBreak && status.nextDate && (
-        <div className="rounded-[24px] bg-surface-2 px-5 py-3.5">
-          <p className="text-[15px] font-bold text-ink">Weekly check-in with {coachName || 'your coach'}</p>
-          <p className="text-[13px] text-muted mt-0.5">Due {status.daysToNext === 1 ? 'tomorrow' : weekdayName(status.nextDate)}, takes about two minutes</p>
-        </div>
-      )}
-
-      {hasCoach && !onBreak && <TasksCard client={client} onGoTab={onGoTab} />}
-      <DailyCard todays={todaysDaily} onOpen={() => setDailyOpen(true)} />
-      <HabitsCard client={client} showToast={showToast} />
-
-      {/* What the coach has shared (guides, videos, PDFs): only once there is something. */}
-      {resourceCount > 0 && onOpenResources && (
-        <Card as="button" onClick={onOpenResources} className="w-full flex items-center gap-3.5 text-left">
-          <BookOpen size={24} className="text-ink shrink-0" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-[15px] font-bold text-ink">From {coachName || 'your coach'}</span>
-            <span className="block text-[13px] text-muted">{resourceCount} {resourceCount === 1 ? 'guide or resource' : 'guides and resources'}</span>
-          </span>
-          <ChevronRight size={18} className="text-faint shrink-0" />
-        </Card>
-      )}
-
-      {/* Recent personal best: tan, the colour for wins */}
-      {pb && (
-        <div className="rounded-[24px] bg-tan text-on-tan px-[18px] py-4 flex items-center gap-3.5">
-          <Trophy size={28} className="shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-bold">New personal best, {formatShortDate(toLocalDateStr(new Date(pb.achieved_at)))}</p>
-            <p className="text-[16px] font-bold truncate">{pb.exercises?.name || 'Exercise'}</p>
-          </div>
-          <div className="text-right shrink-0">
-            <p className="font-display text-[30px] leading-none tabular-nums">{fmtKg(pb.value)}<span className="font-sans text-xs font-bold ml-0.5">kg</span></p>
-            <p className="text-[11px] font-semibold mt-1">est. 1RM</p>
-          </div>
-        </div>
-      )}
-
-      {!newMilestone && <MilestoneCard ms={ms} />}
 
       <DaySheet
         date={dayOpen}
