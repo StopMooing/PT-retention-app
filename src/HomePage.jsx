@@ -21,7 +21,123 @@ const rise = (i) => ({
   transition: { ...SPRING, delay: 0.08 * i },
 })
 const loadMotion = () => import('./site/motionFeatures').then((r) => r.default)
-const HEADLINE = ['Keep', 'every', 'client', 'you', 'coach.']
+
+// Words that rise into place one after another, each from behind its own line.
+// Used for the three big lines: the hero, the week and the close. `show` waits for a cue.
+function Words({ text, show = true, delay = 0 }) {
+  const words = text.split(' ')
+  return words.map((w, i) => (
+    <Fragment key={i}>
+      <span className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
+        <m.span
+          className="inline-block"
+          initial={{ y: '125%' }}
+          animate={show ? { y: 0 } : undefined}
+          transition={{ type: 'spring', stiffness: 200, damping: 26, delay: delay + 0.07 * i }}
+        >
+          {w}
+        </m.span>
+      </span>
+      {i < words.length - 1 && ' '}
+    </Fragment>
+  ))
+}
+
+// The logo drawing itself: the open ring sweeps round, then the champagne dot drops into the gap.
+const ARC = 400 / 502.65 // the logo's ring is 400 of a 502.65 circumference, leaving the gap
+function DrawMark({ size, show }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 240 240" aria-hidden="true">
+      <g transform="rotate(-30 120 120)">
+        <m.circle
+          cx="120" cy="120" r="80" fill="none" stroke="currentColor" strokeWidth="26" strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={show ? { pathLength: ARC, opacity: 1 } : undefined}
+          transition={{ pathLength: { duration: 1.1, ease: [0.65, 0, 0.35, 1] }, opacity: { duration: 0.1 } }}
+        />
+      </g>
+      <m.circle
+        cx="160" cy="50.7" r="15" fill="var(--dot)"
+        style={{ transformOrigin: '160px 50.7px' }}
+        initial={{ scale: 0 }}
+        animate={show ? { scale: 1 } : undefined}
+        transition={{ type: 'spring', stiffness: 420, damping: 13, delay: 1.0 }}
+      />
+    </svg>
+  )
+}
+
+// Questions open and close smoothly, one at a time.
+function Faq() {
+  const [open, setOpen] = useState(0)
+  return (
+    <div className="border-t border-line">
+      {FAQ.map((f, i) => {
+        const on = open === i
+        return (
+          <div key={f.q} className="border-b border-line">
+            <h3>
+              <button
+                type="button"
+                aria-expanded={on}
+                aria-controls={`faq-${i}`}
+                onClick={() => setOpen(on ? -1 : i)}
+                className="w-full text-left flex items-center justify-between gap-4 py-5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <span className="text-[18px] font-bold leading-snug">{f.q}</span>
+                <m.span className="shrink-0 text-muted" animate={{ rotate: on ? 45 : 0 }} transition={SPRING}><Plus size={22} /></m.span>
+              </button>
+            </h3>
+            <AnimatePresence initial={false}>
+              {on && (
+                <m.div
+                  id={`faq-${i}`}
+                  className="overflow-hidden"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={SPRING}
+                >
+                  <p className="pb-6 -mt-1 text-[16px] leading-relaxed text-muted max-w-[40em]">{f.a}</p>
+                </m.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// The closing call: the logo draws itself and the line rises in when it comes into view.
+function Close({ join, demo, primary, secondary }) {
+  const box = useRef(null)
+  const seen = useInView(box, { once: true, amount: 0.5 })
+  return (
+    <section ref={box} className={cx(WRAP, 'py-20 sm:py-32')}>
+      <DrawMark size={72} show={seen} />
+      <h2 className="mt-6 font-display text-[clamp(44px,9vw,96px)] leading-[0.92] max-w-[11em]">
+        <Words text="Your clients are worth keeping." show={seen} delay={0.5} />
+      </h2>
+      <div className="mt-9 flex flex-col sm:flex-row gap-3">
+        <button onClick={join} className={primary}>Join as a founding coach</button>
+        <button onClick={demo} className={secondary}>Try the demo</button>
+      </div>
+      <p className="mt-4 text-[14px] text-muted">Free for the first {FOUNDING.places} coaches while we're in beta. No card needed.</p>
+    </section>
+  )
+}
+
+// "A week with UNFNSHD." rises in as the dark section arrives.
+function WeekTitle() {
+  const box = useRef(null)
+  const seen = useInView(box, { once: true, amount: 0.8 })
+  return (
+    <h2 ref={box} className="font-display text-[clamp(40px,7vw,76px)] leading-[0.95]">
+      <Words text="A week with UNFNSHD." show={seen} />
+    </h2>
+  )
+}
 
 // Engaged / Drifting / At risk: the rings fill one after another as the list comes into view.
 function States() {
@@ -159,27 +275,58 @@ const INCLUDED = [
 // What's included, a group at a time.
 function Included() {
   const [at, setAt] = useState(0)
+  // The dark pill slides from the old tab to the new one. Until the first tap (and after a
+  // resize) the chosen tab simply has the pill as its own background.
+  const tabs = useRef([])
+  const [slide, setSlide] = useState(null)
+  useEffect(() => {
+    const reset = () => setSlide(null)
+    window.addEventListener('resize', reset)
+    return () => window.removeEventListener('resize', reset)
+  }, [])
+  const pick = (i, el) => {
+    const from = tabs.current[at]
+    if (from && el) setSlide({ from: { x: from.offsetLeft, width: from.offsetWidth }, to: { x: el.offsetLeft, width: el.offsetWidth } })
+    setAt(i)
+  }
   return (
     <div className="min-w-0">
-      <div role="tablist" aria-label="What's included" className="-mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="What's included" className="relative -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto pb-1">
+        {slide && (
+          <m.span
+            key={at}
+            aria-hidden="true"
+            className="absolute left-0 top-0 z-[1] h-11 rounded-full bg-accent"
+            initial={slide.from}
+            animate={slide.to}
+            transition={SPRING}
+          />
+        )}
         {INCLUDED.map((g, i) => (
           <button
             key={g.tab}
+            ref={(el) => { tabs.current[i] = el }}
             role="tab"
             aria-selected={i === at}
-            onClick={() => setAt(i)}
-            className={cx('shrink-0 h-11 px-5 rounded-full text-[15px] font-bold transition-colors', i === at ? 'bg-accent text-on-accent' : 'bg-bg text-ink hover:bg-surface-2')}
+            onClick={(e) => pick(i, e.currentTarget)}
+            className={cx('relative shrink-0 h-11 px-5 rounded-full text-[15px] font-bold transition-colors', i === at ? cx('z-[2] text-on-accent', !slide && 'bg-accent') : 'bg-bg text-ink hover:bg-surface-2')}
           >
             {g.tab}
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={INCLUDED[at].tab}><dl className="mt-6 border-t border-line">
-        {INCLUDED[at].items.map(([name, body]) => (
-          <div key={name} className="border-b border-line py-4 sm:grid sm:grid-cols-[220px_1fr] sm:gap-6">
+      <div role="tabpanel" aria-label={INCLUDED[at].tab}><dl key={at} className="mt-6 border-t border-line">
+        {INCLUDED[at].items.map(([name, body], i) => (
+          <m.div
+            key={name}
+            className="border-b border-line py-4 sm:grid sm:grid-cols-[220px_1fr] sm:gap-6"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...SPRING, delay: 0.04 * i }}
+          >
             <dt className="text-[17px] font-bold">{name}</dt>
             <dd className="mt-0.5 sm:mt-0 text-[16px] leading-relaxed text-muted">{body}</dd>
-          </div>
+          </m.div>
         ))}
       </dl></div>
     </div>
@@ -428,11 +575,13 @@ export default function HomePage() {
   const demo = () => navigate('/demo')
   const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: calmNow() ? 'auto' : 'smooth', block: 'start' })
 
-  const primary = 'h-[52px] px-6 rounded-full bg-accent text-on-accent font-bold text-[16px] inline-flex items-center justify-center hover:bg-accent-strong transition-colors'
-  const secondary = 'h-[52px] px-6 rounded-full border border-line-strong text-ink font-bold text-[16px] inline-flex items-center justify-center hover:bg-surface transition-colors'
+  const primary = 'h-[52px] px-6 rounded-full bg-accent text-on-accent font-bold text-[16px] inline-flex items-center justify-center hover:bg-accent-strong hover:-translate-y-0.5 active:translate-y-0 transition'
+  const secondary = 'h-[52px] px-6 rounded-full border border-line-strong text-ink font-bold text-[16px] inline-flex items-center justify-center hover:bg-surface hover:-translate-y-0.5 active:translate-y-0 transition'
   const link = 'px-3 py-2 rounded-full hover:text-ink transition-colors'
   const { scrollY } = useScroll()
   const heroDrift = useTransform(scrollY, [0, 800], [0, calmNow() ? 0 : 60])
+  // The open ring in the header turns as you move down the page: we aren't done, keep moving.
+  const logoTurn = useTransform(scrollY, (y) => (calmNow() ? 0 : y * 0.12))
 
   return (
     <LazyMotion features={loadMotion} strict>
@@ -441,7 +590,7 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 bg-bg/90 backdrop-blur pt-[env(safe-area-inset-top)]">
         <div className={cx(WRAP, 'h-16 flex items-center gap-4')}>
           <a href="/" className="flex items-center gap-2 shrink-0" aria-label="UNFNSHD home">
-            <Mark size={26} />
+            <m.span className="inline-flex" style={{ rotate: logoTurn }}><Mark size={26} /></m.span>
             <span className="font-display text-[22px] leading-none tracking-[0.5px] pt-0.5">UNFNSHD</span>
           </a>
           <nav className="hidden md:flex items-center ml-6 text-[15px] font-semibold text-muted">
@@ -463,21 +612,7 @@ export default function HomePage() {
           <div>
             <m.p {...rise(0)} className="text-[16px] font-semibold text-muted">For personal trainers and online coaches</m.p>
             <h1 className="mt-4 font-display text-[clamp(52px,10.5vw,104px)] leading-[0.9] tracking-[-0.01em]">
-              {HEADLINE.map((w, i) => (
-                <Fragment key={w}>
-                <span className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
-                  <m.span
-                    className="inline-block"
-                    initial={{ y: '105%' }}
-                    animate={{ y: 0 }}
-                    transition={{ type: 'spring', stiffness: 200, damping: 26, delay: 0.1 + 0.07 * i }}
-                  >
-                    {w}
-                  </m.span>
-                </span>
-                {i < HEADLINE.length - 1 && ' '}
-                </Fragment>
-              ))}
+              <Words text="Keep every client you coach." delay={0.1} />
             </h1>
             <m.p {...rise(5)} className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-muted max-w-[34em]">
               UNFNSHD tells you which clients are slipping and why, and hands you the message to send. Programs, weekly check-ins, food and the app your clients train from all come with it.
@@ -521,7 +656,7 @@ export default function HomePage() {
         {/* A week with UNFNSHD: the one big moment on the page */}
         <section id="week" className="bg-hero text-on-hero scroll-mt-16">
           <div className={cx(WRAP, 'py-20 sm:py-28')}>
-            <h2 className="font-display text-[clamp(40px,7vw,76px)] leading-[0.95]">A week with UNFNSHD.</h2>
+            <WeekTitle />
             <Week />
             <div className="mt-14 flex flex-col sm:flex-row sm:items-center gap-4">
               <button onClick={demo} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 transition">Try it yourself in the demo</button>
@@ -611,30 +746,12 @@ export default function HomePage() {
         <section id="questions" className="bg-surface scroll-mt-16">
           <div className={cx(WRAP, 'py-20 sm:py-28 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]')}>
             <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Questions.</h2>
-            <div className="border-t border-line">
-              {FAQ.map((f, i) => (
-                <details key={f.q} open={i === 0} className="group border-b border-line">
-                  <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-4 py-5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                    <span className="text-[18px] font-bold leading-snug">{f.q}</span>
-                    <Plus size={22} className="shrink-0 text-muted transition-transform group-open:rotate-45" />
-                  </summary>
-                  <p className="pb-6 -mt-1 text-[16px] leading-relaxed text-muted max-w-[40em]">{f.a}</p>
-                </details>
-              ))}
-            </div>
+            <Faq />
           </div>
         </section>
 
         {/* Close */}
-        <section className={cx(WRAP, 'py-20 sm:py-32')}>
-          <Mark size={72} />
-          <h2 className="mt-6 font-display text-[clamp(44px,9vw,96px)] leading-[0.92] max-w-[11em]">Your clients are worth keeping.</h2>
-          <div className="mt-9 flex flex-col sm:flex-row gap-3">
-            <button onClick={join} className={primary}>Join as a founding coach</button>
-            <button onClick={demo} className={secondary}>Try the demo</button>
-          </div>
-          <p className="mt-4 text-[14px] text-muted">Free for the first {FOUNDING.places} coaches while we're in beta. No card needed.</p>
-        </section>
+        <Close join={join} demo={demo} primary={primary} secondary={secondary} />
       </main>
 
       <footer className="border-t border-line">
