@@ -6,6 +6,7 @@ import { Panel, CheckinCard, LineChart, UnitInput, Bar } from './parts'
 import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
 import { weightSeries, weekStreak } from '../../client/metrics'
 import Measurements from '../../lib/Measurements'
+import StartingAnswers from './StartingAnswers'
 
 const PERIODS = [
   { value: '14', label: '2 wks' },
@@ -324,6 +325,7 @@ export default function OverviewTab(props) {
             </div>
           </div>
         )}
+        <StartingAnswers clientId={props.client.id} />
         <Feeling {...props} />
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />

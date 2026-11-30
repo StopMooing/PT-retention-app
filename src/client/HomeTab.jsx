@@ -11,7 +11,10 @@ import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatSho
 import {
   isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
   logsForDate, foodTotals, nutritionTargetsFor, latestPB, fmtKg, fmtLitres, weekRings, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
+  milestones, recentMilestone, weekRecap,
 } from './metrics'
+import { MilestoneCard, WeekRecapCard } from './Milestones'
+import IntakeCard from './IntakeCard'
 import CheckinSheet from './CheckinSheet'
 import DailyCheckinSheet from './DailyCheckinSheet'
 import HabitsCard from './HabitsCard'
@@ -238,6 +241,9 @@ export default function HomeTab({
   const targets = nutritionTargetsFor(client, nutritionTargets)
   const pb = latestPB(personalBests, 14, today)
   const train = sessionsThisWeek(scheduledWorkouts, completedIds, today)
+  const ms = milestones({ workoutLogs, checkins, today })
+  const newMilestone = recentMilestone(ms, 7, today)
+  const recap = weekRecap({ workoutLogs, personalBests, dailyCheckins, foodLogs, today })
   // Loaded with everything else when the app opens, so the tile is there straight away.
   const waterMl = waterLogs ? waterLogs.reduce((t, w) => t + (w.amount_ml || 0), 0) : null
   const waterTarget = client.water_target_ml || 2000
@@ -310,12 +316,17 @@ export default function HomeTab({
         </div>
       )}
 
+      {hasCoach && !onBreak && <IntakeCard client={client} coachName={coachName} showToast={showToast} />}
+
       <WeekHero
         week={week} train={train} streak={streak} today={today} byDate={byDate} completedIds={completedIds} onPickDay={setDayOpen}
         nextName={todayLeft[0] ? workoutName(todayLeft[0]) : next ? workoutName(next) : null}
       />
 
       <NextThing todo={todayCard} />
+
+      {newMilestone && <MilestoneCard ms={ms} recent={newMilestone} />}
+      <WeekRecapCard recap={recap} next={next} />
 
       <div className="grid grid-cols-2 gap-3">
         <Tile
@@ -372,6 +383,8 @@ export default function HomeTab({
           </div>
         </div>
       )}
+
+      {!newMilestone && <MilestoneCard ms={ms} />}
 
       <DaySheet
         date={dayOpen}

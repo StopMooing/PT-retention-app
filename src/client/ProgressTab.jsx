@@ -1,15 +1,17 @@
 // Progress: body weight trend, measurements, consistency, past sessions, strength, photos and weekly check-ins.
 // Everything comes from data the app already saves. Empty sections are hidden.
 import { useState, useRef } from 'react'
-import { ChevronDown, X, Camera, MessageCircle, Trash2, Columns2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, X, Camera, MessageCircle, Trash2, Columns2 } from 'lucide-react'
 import PhotoCompare from '../lib/PhotoCompare'
 import { supabase } from '../supabase'
 import { Card, Button, SectionLabel, PhotoViewer, Hero, Ring } from '../ui'
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
-  weightSeries, currentWeight, weightAverage7, weightForDay, plural, sessionsTotal, bestWeekStreak, weekStreak, liftBests, fmtKg, sessionsThisWeek,
+  weightSeries, currentWeight, weightAverage7, weightForDay, plural, sessionsTotal, bestWeekStreak, weekStreak, liftBests, fmtKg, sessionsThisWeek, milestones,
 } from './metrics'
+import { MilestonesRow } from './Milestones'
+import LiftChartSheet from './LiftChart'
 import WeightChart from './WeightChart'
 import SessionsList from './SessionsList'
 import Measurements from '../lib/Measurements'
@@ -308,6 +310,7 @@ function PhotosCard({ client, progressPhotos, setProgressPhotos }) {
 
 export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds }) {
   const [showAllLifts, setShowAllLifts] = useState(false)
+  const [chartLift, setChartLift] = useState(null)
   const [showAllCheckins, setShowAllCheckins] = useState(false)
   const lifts = liftBests(strength.heavySets, strength.personalBests)
   const shownLifts = showAllLifts ? lifts : lifts.slice(0, 6)
@@ -341,6 +344,8 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
         </Card>
       )}
 
+      <MilestonesRow ms={milestones({ workoutLogs, checkins })} />
+
       {lifts.length > 0 && (
         <section>
           <Card padded={false} className="px-4 py-1.5">
@@ -348,14 +353,15 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
             {shownLifts.map((l) => {
               const top = l.e1rm > 0 ? l.e1rm : l.bestKg
               return (
-                <div key={l.exerciseId} className="flex items-center gap-2.5 py-2.5 border-t border-line">
+                <button key={l.exerciseId} onClick={() => setChartLift(l)} className="w-full text-left flex items-center gap-2.5 py-2.5 border-t border-line">
                   <span className="flex-1 min-w-0 text-[15px] font-semibold text-ink truncate">{l.name}</span>
                   {l.e1rm > 0 && l.bestKg > 0 && <span className="text-[12px] font-semibold text-muted shrink-0">Heaviest {fmtKg(l.bestKg)} kg</span>}
                   <span className="font-display text-[22px] leading-none text-ink tabular-nums shrink-0">{top > 0 ? fmtKg(top) : ''}<span className="text-[13px]"> kg</span></span>
-                </div>
+                  <ChevronRight size={16} className="text-faint shrink-0" />
+                </button>
               )
             })}
-            {lifts.some((l) => l.e1rm > 0) && <p className="text-[12px] text-faint pb-2.5">Big number: estimated one rep max.</p>}
+            {lifts.some((l) => l.e1rm > 0) && <p className="text-[12px] text-faint pb-2.5">Big number: estimated one rep max. Tap a lift to see it over time.</p>}
           </Card>
           {lifts.length > 6 && (
             <button onClick={() => setShowAllLifts((v) => !v)} className="w-full text-center text-[13px] font-semibold text-ink underline underline-offset-2 pt-2.5">
@@ -364,6 +370,8 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
           )}
         </section>
       )}
+
+      <LiftChartSheet clientId={client.id} lift={chartLift} onClose={() => setChartLift(null)} />
 
       <SessionsList client={client} />
 

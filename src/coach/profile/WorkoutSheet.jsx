@@ -5,6 +5,7 @@ import { Clock, Dumbbell, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Sheet, Button, Chip, SectionLabel, Field } from '../../ui'
 import { sessionFelt } from '../lib'
+import { estimated1RM } from '../../client/metrics'
 import { plannedSets, prescriptionText } from '../../lib/setTargets.js'
 
 const numCls = 'w-20 h-10 px-2 rounded-[12px] border border-line-strong bg-surface text-ink text-center font-semibold tabular-nums outline-none focus:border-accent'
@@ -190,8 +191,8 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
       const weight = parseFloat(row.weight_kg) || 0
       const reps = parseFloat(row.reps_completed) || 0
       if (weight === 0) continue
-      const estimated1RM = reps === 1 ? weight : weight * (1 + reps / 30)
-      if (estimated1RM > best1RM) { best1RM = estimated1RM; best1RMAt = row.logged_at }
+      const e1rm = estimated1RM(weight, reps)
+      if (e1rm > best1RM) { best1RM = e1rm; best1RMAt = row.logged_at }
       const setScore = weight * reps
       if (setScore > bestSetScore) { bestSetScore = setScore; bestSetAt = row.logged_at }
       if (!row.workout_log_id) continue

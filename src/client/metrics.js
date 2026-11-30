@@ -1,6 +1,6 @@
 // One source of truth for every number the client sees. If a number appears on more
 // than one screen, it is worked out here so the screens always agree.
-import { toLocalDateStr, mondayOf, addDays, weekDays, daysBetween, weekdayName } from './dates'
+import { toLocalDateStr, mondayOf, addDays, weekDays, daysBetween, weekdayName, parseDay } from './dates'
 import { parseAiJson } from './foods'
 import { programWeeks, planWeeks, daysPerWeek, planSessionCount, planEndDate } from '../lib/schedule.js'
 import { plannedSets } from '../lib/setTargets.js'
@@ -257,6 +257,29 @@ export function nutritionTargetsFor(client, targets) {
 
 /* ---------- Strength ---------- */
 
+// Estimated one rep max (Epley): the weight itself for a single, else weight x (1 + reps / 30).
+// Personal bests, the strength chart and the coach's view all use this.
+export function estimated1RM(weight, reps) {
+  const w = parseFloat(weight) || 0
+  const r = parseFloat(reps) || 0
+  if (w <= 0) return 0
+  return r === 1 ? w : w * (1 + r / 30)
+}
+
+// Best estimated 1RM per training day for one lift, oldest first: [{ date, e1rm, weight, reps }].
+// sets: workout_set_logs rows with weight_kg, reps_completed and logged_at.
+export function strengthSeries(sets) {
+  const byDay = {}
+  for (const s of sets ?? []) {
+    if (!s.logged_at) continue
+    const e = estimated1RM(s.weight_kg, s.reps_completed)
+    if (e <= 0) continue
+    const d = toLocalDateStr(new Date(s.logged_at))
+    if (!byDay[d] || e > byDay[d].e1rm) byDay[d] = { date: d, e1rm: Math.round(e * 10) / 10, weight: parseFloat(s.weight_kg), reps: parseFloat(s.reps_completed) }
+  }
+  return Object.values(byDay).sort((a, b) => (a.date < b.date ? -1 : 1))
+}
+
 // Per lift: heaviest weight lifted (from set logs) and estimated 1RM (from personal bests).
 export function liftBests(setRows, personalBests) {
   const map = {}
@@ -370,4 +393,96 @@ export function muscleGroups(exercises) {
 // Water in litres, the same on Home and Nutrition: nearest 50 ml, up to two decimals.
 export function fmtLitres(ml) {
   return (Math.round((ml || 0) / 50) * 50 / 1000).toLocaleString('en-AU', { maximumFractionDigits: 2 })
+}
+
+/* ---------- Milestones ---------- */
+
+// Steps on each track. A milestone is earned on the day its number was reached and stays
+// earned (a streak badge is kept even after the streak ends).
+export const MILESTONE_TRACKS = [
+  { key: 'sessions', steps: [1, 5, 10, 25, 50, 75, 100, 150, 200, 300, 500], label: (n) => (n === 1 ? 'First session' : `${n} sessions`), unit: 'session' },
+  { key: 'hours', steps: [5, 10, 25, 50, 100, 200, 300], label: (n) => `${n} hours trained`, unit: 'hour' },
+  { key: 'streak', steps: [2, 4, 8, 12, 26, 52], label: (n) => `${n} weeks in a row`, unit: 'week' },
+  { key: 'checkins', steps: [1, 4, 12, 26, 52], label: (n) => (n === 1 ? 'First weekly check-in' : `${n} weekly check-ins`), unit: 'check-in' },
+]
+
+// The day each step was reached on each track, from finished sessions and weekly check-ins.
+// Returns { earned: [{ key, n, label, date }] newest first, next: { key, n, label, have,
+// need, left, unit } | null, counts }. next is the step closest to done, as a share of it.
+export function milestones({ workoutLogs, checkins, today = toLocalDateStr() }) {
+  const logs = (workoutLogs ?? []).filter((l) => l.completed !== false && l.logged_at)
+    .map((l) => ({ day: toLocalDateStr(new Date(l.logged_at)), mins: sessionMinutes(l) || 0, at: l.logged_at }))
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+  const reached = { sessions: [], hours: [], streak: [], checkins: [] } // reached[key][i] = day step i was hit
+
+  logs.forEach((l, i) => { reached.sessions[i + 1] = l.day })
+  let mins = 0
+  for (const l of logs) {
+    const before = Math.floor(mins / 60)
+    mins += l.mins
+    for (let h = before + 1; h <= Math.floor(mins / 60); h++) reached.hours[h] = l.day
+  }
+  const firstDayOfWeek = {}
+  for (const l of logs) { const w = mondayOf(l.day); if (!firstDayOfWeek[w] || l.day < firstDayOfWeek[w]) firstDayOfWeek[w] = l.day }
+  const weeks = Object.keys(firstDayOfWeek).sort()
+  let run = 0
+  let bestRun = 0
+  weeks.forEach((w, i) => {
+    run = i > 0 && addDays(weeks[i - 1], 7) === w ? run + 1 : 1
+    if (run > bestRun) { bestRun = run; reached.streak[run] = firstDayOfWeek[w] }
+  })
+  const ci = [...(checkins ?? [])].filter((c) => c.submitted_at).sort((a, b) => (a.submitted_at < b.submitted_at ? -1 : 1))
+  ci.forEach((c, i) => { reached.checkins[i + 1] = toLocalDateStr(new Date(c.submitted_at)) })
+
+  const counts = { sessions: logs.length, hours: Math.floor(mins / 60), streak: weekStreak(workoutLogs, today), checkins: ci.length }
+  const earned = []
+  let next = null
+  for (const t of MILESTONE_TRACKS) {
+    for (const n of t.steps) {
+      const date = reached[t.key][n]
+      if (date) earned.push({ key: t.key, n, label: t.label(n), date })
+    }
+    const step = t.steps.find((n) => !reached[t.key][n])
+    if (!step) continue
+    const have = counts[t.key]
+    const share = have / step
+    if (!next || share > next.share) next = { key: t.key, n: step, label: t.label(step), have, need: step, left: step - have, unit: t.unit, share }
+  }
+  earned.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.n - a.n))
+  return { earned, next, counts }
+}
+
+// A milestone reached in the last `days` days (newest first), or null: Home celebrates it.
+export function recentMilestone(ms, days = 7, today = toLocalDateStr()) {
+  const from = addDays(today, -(days - 1))
+  return ms.earned.find((m) => m.date >= from && m.date <= today) ?? null
+}
+
+/* ---------- Weekly recap ---------- */
+
+// A look back at one week (Monday to Sunday). On Sunday it's this week, on Monday the week
+// just gone. Other days: null. Also null when nothing happened, so it never shows zeros.
+// New bests: lifts with a new estimated-1RM best that week. The Sunday push
+// (private.run_reminders) counts the same things.
+export function weekRecap({ workoutLogs, personalBests, dailyCheckins, foodLogs, today = toLocalDateStr() }) {
+  const dow = parseDay(today).getDay() // 0 Sunday, 1 Monday
+  if (dow !== 0 && dow !== 1) return null
+  const monday = dow === 0 ? mondayOf(today) : addDays(mondayOf(today), -7)
+  const sunday = addDays(monday, 6)
+  const inWeek = (d) => d >= monday && d <= sunday
+  const logs = (workoutLogs ?? []).filter((l) => l.completed !== false && l.logged_at && inWeek(toLocalDateStr(new Date(l.logged_at))))
+  const minutes = logs.reduce((s, l) => s + (sessionMinutes(l) || 0), 0)
+  const bests = new Set((personalBests ?? []).filter((pb) => pb.pb_type === '1rm' && pb.achieved_at && inWeek(toLocalDateStr(new Date(pb.achieved_at)))).map((pb) => pb.exercise_id)).size
+  const daily = (dailyCheckins ?? []).filter((d) => inWeek(d.checkin_date)).length
+  const foodDays = weekDays(monday).filter((d) => logsForDate(foodLogs, d).length > 0).length
+  if (logs.length === 0 && daily === 0 && foodDays === 0) return null
+  return { thisWeek: dow === 0, monday, sunday, sessions: logs.length, minutes, bests, daily, foodDays }
+}
+
+// "1 hr 25 min", "45 min".
+export function fmtDuration(mins) {
+  if (!mins) return ''
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return [h ? `${h} hr` : null, m ? `${m} min` : null].filter(Boolean).join(' ')
 }

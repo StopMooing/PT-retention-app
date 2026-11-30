@@ -10,6 +10,8 @@ import { CheckinChatCard, DailyChatCard, ReplyLabel } from '../../lib/CheckinCha
 import { Mark, Button } from '../../ui'
 import { dayOf, messageDayLabel, clockTime, firstName, formatDate } from '../lib'
 import { emit, READ, REPLIED } from './events'
+import { ChatAttachment, AttachButton, PendingAttachment } from '../../lib/ChatAttachments'
+import { uploadErrorText, defaultCaption, useChatAttachment } from '../../lib/chatMedia'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const GROUP_MS = 5 * 60 * 1000
@@ -37,6 +39,7 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState(null)
   const [replyTo, setReplyTo] = useState(replyCheckinId) // check-in id while in reply mode
+  const { att, pick, clear, upload } = useChatAttachment(clientId)
   const scrollRef = useRef(null)
   const inputRef = useRef(null)
   const first = firstName(clientName) || 'your client'
@@ -97,16 +100,24 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
 
   async function submit() {
     const text = draft.trim()
-    if (!text || sending) return
+    const withFile = !replyCi && !!att.file
+    if ((!text && !withFile) || sending) return
     setSending(true)
     setSendError(null)
-    const { ok } = replyCi ? await replyToCheckin(replyCi.id, text) : await send(text)
+    let attachment
+    if (withFile) {
+      const res = await upload()
+      if (res?.error) { setSending(false); setSendError(uploadErrorText(res.error)); return }
+      attachment = res
+    }
+    const { ok } = replyCi ? await replyToCheckin(replyCi.id, text) : await send(text, attachment)
     // The profile and inbox keep their own copy of check-ins: tell them about the reply.
     if (ok && replyCi) emit(REPLIED, { ...replyCi, client_id: clientId, coach_reply: text, replied_at: new Date().toISOString() })
     setSending(false)
     if (ok) {
       setDraft('')
       setReplyTo(null)
+      if (withFile) clear()
     } else {
       setSendError(replyCi ? "Couldn't send your reply. Check your connection and try again." : "Couldn't send. Check your connection and try again.")
     }
@@ -144,18 +155,27 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
     }
     if (it.kind === 'daily') return <DailyChatCard d={it.d} mine={it.mine} />
     const text = it.kind === 'reply' ? it.ci.coach_reply : it.m.body
-    return (
+    const media = it.kind === 'message' && it.m.attachment_path
+    const bubble = !(media && text === defaultCaption(it.m.attachment_kind)) && (
       <p
         className={cx(
           'max-w-[82%] md:max-w-[70%] px-4 py-2.5 text-[15px] leading-[1.45] whitespace-pre-wrap break-words rounded-[20px]',
           it.mine ? 'bg-hero text-on-hero' : 'bg-surface-2 text-ink',
           it.mine && endsRun && 'rounded-br-[6px]',
           !it.mine && endsRun && 'rounded-bl-[6px]',
+          media && 'mt-1',
         )}
       >
         {it.kind === 'reply' && <ReplyLabel />}
         {text}
       </p>
+    )
+    if (!media) return bubble
+    return (
+      <>
+        <ChatAttachment path={it.m.attachment_path} kind={it.m.attachment_kind} />
+        {bubble}
+      </>
     )
   }
 
@@ -222,7 +242,9 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
           </div>
         )}
         {sendError && <p className="text-[13px] text-bad mb-2 px-1">{sendError}</p>}
+        {!replyCi && <PendingAttachment att={att} onRemove={clear} />}
         <div className="flex items-end gap-2">
+          {!replyCi && <AttachButton onPick={pick} disabled={sending || loading} />}
           <label className="flex-1 min-w-0">
             <span className="sr-only">{replyCi ? `Reply to ${first}'s check-in` : `Message ${first}`}</span>
             <textarea
@@ -238,7 +260,7 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
           </label>
           <button
             type="submit"
-            disabled={!draft.trim() || sending || loading}
+            disabled={(!draft.trim() && !(att.file && !replyCi)) || sending || loading}
             aria-label={replyCi ? 'Send reply' : 'Send'}
             className="w-11 h-11 shrink-0 rounded-full bg-accent text-on-accent flex items-center justify-center transition-opacity disabled:opacity-40 hover:bg-accent-strong"
           >

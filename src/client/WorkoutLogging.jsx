@@ -4,17 +4,19 @@
 // session updates it in place. AI workouts have their exercise names matched with
 // resolve_exercise_ids. Ticked sets are kept as a draft on the phone until saved.
 import { useState, useEffect, useMemo } from 'react'
-import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight } from 'lucide-react'
+import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Button, Card, Chip, Sheet, Hero, Ring } from '../ui'
 import { ShareSheet } from './ShareStory'
 import ExerciseInfoSheet from './ExerciseInfoSheet'
 import SwapSheet from './SwapSheet'
+import LoadHelperSheet from './LoadHelperSheet'
 import { Overlay, Loading } from './common'
 import { toLocalDateStr } from './dates'
-import { workoutKey, workoutName as nameOf, plural } from './metrics'
+import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
 import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
+import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
 
 const EMPTY = []
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -283,6 +285,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   // itself never changes.
   const [swaps, setSwaps] = useState(() => (isEditing ? {} : readSwaps(scheduledWorkout.id) || {}))
   const [swapFor, setSwapFor] = useState(null) // the program exercise row being swapped
+  const [helperFor, setHelperFor] = useState(null) // { exercise, kg }: warm-up and plate helper
 
   const planExercises = useMemo(() => (exercises || EMPTY).map((ex) => applySwap(ex, swaps[ex.id])), [exercises, swaps])
   const trackedExercises = isCustom ? (aiExercises || EMPTY) : planExercises
@@ -543,7 +546,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const weight = parseFloat(s.weight_kg) || 0
         const reps = parseFloat(s.reps_completed) || 0
         if (weight <= 0) continue
-        const oneRM = reps === 1 ? weight : weight * (1 + reps / 30)
+        const oneRM = estimated1RM(weight, reps)
         if (oneRM > best1RM) { best1RM = oneRM; best1RMAt = s.logged_at }
         const setScore = weight * reps
         if (setScore > bestSet) { bestSet = setScore; bestSetAt = s.logged_at }
@@ -604,8 +607,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       let best1RM = 0, bestSet = 0, sessionVolume = 0
       for (const r of rows) {
         if (r.weight_kg === 0) continue
-        const estimated1RM = r.reps_completed === 1 ? r.weight_kg : r.weight_kg * (1 + r.reps_completed / 30)
-        if (estimated1RM > best1RM) best1RM = estimated1RM
+        const e1rm = estimated1RM(r.weight_kg, r.reps_completed)
+        if (e1rm > best1RM) best1RM = e1rm
         const setScore = r.weight_kg * r.reps_completed
         if (setScore > bestSet) bestSet = setScore
         sessionVolume += setScore
@@ -923,10 +926,23 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   )
                 })}
                 {loggable(ex) && (
-                  <div className="flex items-center gap-2 px-3 pt-1.5 pb-2">
+                  <div className="flex flex-wrap items-center gap-2 px-3 pt-1.5 pb-2">
                     <button onClick={() => addSet(ex)} className="h-9 px-3.5 rounded-full bg-surface-2 text-ink text-[13px] font-bold inline-flex items-center gap-1.5">
                       <Plus size={15} /> Add set
                     </button>
+                    {hasWarmupHelper(ex.exercises) && (
+                      <button
+                        onClick={() => {
+                          // The first working set's weight: typed, planned, or last time's.
+                          const n = Array.from({ length: setsOf(ex, exSetData) }, (_, i) => i + 1).find((k) => targetFor(ex, k).type !== 'warmup') ?? 1
+                          const kg = weightFor(exSetData[n]) || targetFor(ex, n).weight_kg || prevSets[n - 1]?.weight_kg || 0
+                          setHelperFor({ exercise: ex.exercises, kg: Number(kg) || 0 })
+                        }}
+                        className="h-9 px-3.5 rounded-full bg-surface-2 text-ink text-[13px] font-bold inline-flex items-center gap-1.5"
+                      >
+                        <Calculator size={15} /> {usesPlates(ex.exercises) ? 'Warm-up and plates' : 'Warm-up'}
+                      </button>
+                    )}
                     {setsOf(ex, exSetData) > plannedSets(ex).length && !exSetData[setsOf(ex, exSetData)]?.done && (
                       <button onClick={() => removeSet(ex)} className="h-9 px-3.5 rounded-full text-muted text-[13px] font-bold inline-flex items-center gap-1.5 hover:bg-surface-2">
                         <Minus size={15} /> Remove set
@@ -993,6 +1009,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         onClose={() => setSwapFor(null)}
       />
       {infoFor && <ExerciseInfoSheet exercise={infoFor} onClose={() => setInfoFor(null)} />}
+      <LoadHelperSheet target={helperFor} onClose={() => setHelperFor(null)} />
     </Overlay>
   )
 }

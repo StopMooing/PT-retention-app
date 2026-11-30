@@ -8,8 +8,9 @@
 // timeline (mergeTimeline), so the client and the coach see the same conversation.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../supabase'
+import { defaultCaption } from './chatMedia'
 
-const COLS = 'id, client_id, sender_id, body, created_at, read_at'
+const COLS = 'id, client_id, sender_id, body, created_at, read_at, attachment_path, attachment_kind'
 
 export async function fetchThread(clientId, limit = 200) {
   const { data, error } = await supabase
@@ -22,12 +23,16 @@ export async function fetchThread(clientId, limit = 200) {
   return { data: (data ?? []).reverse(), error }
 }
 
-export async function sendMessage({ clientId, senderId, body }) {
-  const text = (body ?? '').trim()
+// attachment: { path, kind } from uploadChatMedia (chatMedia.js), or nothing. A photo or
+// video with no note gets a short default note, since every message has a body.
+export async function sendMessage({ clientId, senderId, body, attachment }) {
+  const text = (body ?? '').trim() || (attachment ? defaultCaption(attachment.kind) : '')
   if (!text) return { data: null, error: new Error('empty') }
+  const row = { client_id: clientId, sender_id: senderId, body: text.slice(0, 4000) }
+  if (attachment) Object.assign(row, { attachment_path: attachment.path, attachment_kind: attachment.kind })
   const { data, error } = await supabase
     .from('coach_messages')
-    .insert({ client_id: clientId, sender_id: senderId, body: text.slice(0, 4000) })
+    .insert(row)
     .select(COLS)
     .single()
   if (error) console.error('Send message error:', error)
@@ -142,8 +147,8 @@ export function useThread({ clientId, userId, active = true }) {
     }
   }, [clientId, userId, active, add])
 
-  const send = useCallback(async (body) => {
-    const { data, error: e } = await sendMessage({ clientId, senderId: userId, body })
+  const send = useCallback(async (body, attachment) => {
+    const { data, error: e } = await sendMessage({ clientId, senderId: userId, body, attachment })
     if (data) add(data)
     return { ok: !e, error: e }
   }, [clientId, userId, add])

@@ -4,7 +4,7 @@
 // saved to the shared product list for everyone. With the search box empty it offers the
 // day before's meal (one tap copies it, ingredients and all) and recent foods.
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
-import { Search, ScanBarcode, Copy, History } from 'lucide-react'
+import { Search, ScanBarcode, Copy, History, Camera } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Button, Field } from '../ui'
 import { searchFoods, MEAL_ORDER, capitalise } from './foods'
@@ -13,6 +13,7 @@ import { FOOD_LOG_SELECT, mealItems, copyLogs } from '../lib/meals'
 import { addDays, toLocalDateStr } from './dates'
 
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'))
+const FoodPhotoSheet = lazy(() => import('./FoodPhotoSheet'))
 const EMPTY_PRODUCT = { name: '', brand: '', serving: '', calories: '', protein: '', carbs: '', fats: '' }
 
 const EMPTY_INPUT = { name: '', calories: '', protein: '', carbs: '', fats: '', meal_type: 'breakfast' }
@@ -42,6 +43,7 @@ export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdd
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState(null)
   const [scanOpen, setScanOpen] = useState(false)
+  const [photoOpen, setPhotoOpen] = useState(false)
   const [barcode, setBarcode] = useState(null) // the scanned product's barcode, saved with the log
   const [scanNote, setScanNote] = useState(null)
   const [newProduct, setNewProduct] = useState(null) // { barcode, ...EMPTY_PRODUCT } when we don't know it
@@ -249,7 +251,7 @@ export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdd
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
             <input
               type="text"
-              placeholder="Search foods, e.g. oats"
+              placeholder="Search foods"
               value={query}
               onChange={(e) => onQuery(e.target.value)}
               className="w-full h-12 pl-11 pr-10 rounded-[14px] border border-line-strong bg-surface text-ink placeholder:text-faint outline-none focus:border-accent"
@@ -263,7 +265,19 @@ export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdd
           >
             <ScanBarcode size={22} />
           </button>
+          <button
+            onClick={() => { setError(null); setPhotoOpen(true) }}
+            aria-label="Snap a meal"
+            className="w-12 h-12 shrink-0 rounded-[14px] border border-line-strong bg-surface text-accent flex items-center justify-center hover:bg-surface-2"
+          >
+            <Camera size={22} />
+          </button>
         </div>
+        {photoOpen && (
+          <Suspense fallback={null}>
+            <FoodPhotoSheet client={client} date={date} defaultMeal={defaultMeal} onClose={() => setPhotoOpen(false)} onAdded={(row) => { onAdded(row); onClose() }} />
+          </Suspense>
+        )}
         {scanNote && <p className="text-[13px] text-muted -mt-2 px-1">{scanNote}</p>}
 
         {newProduct && (

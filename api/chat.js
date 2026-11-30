@@ -36,6 +36,24 @@ Rules:
 - For a full day plan, the per-meal calories must sum to approximately the requested daily target
 - The JSON must be valid and must be the final thing in your message`
 
+// Food photo: what is on the plate, as one meal in the same JSON shape as above, so the
+// same database check and the same logging code handle it.
+const FOOD_PHOTO_PROMPT = `You estimate what is in a photo of food for a nutrition log used in Australia. Look at the photo and list each food you can see with your best estimate of its weight in grams, judging portion size from the plate, cutlery, hands or packaging.
+
+Respond with ONLY a valid JSON object, no markdown and no other text, in exactly this shape:
+{"title":"Short meal name","meals":[{"name":"Short meal name","meal_type":"lunch","description":"","ingredients":[{"label":"Grilled chicken breast","name":"Chicken, breast, lean flesh, grilled, no added fat","grams":150,"calories":240,"protein_g":45,"carbs_g":0,"fats_g":6}]}],"note":""}
+
+Rules:
+- One meal only. meal_type is one of breakfast, lunch, dinner, snack: your best guess from the food.
+- "label" is the plain name a person would say. "name" is how the Australian Food Composition Database names it: main food first, then type and preparation, separated by commas.
+- Include oils, sauces and dressings you can see, with a sensible amount. Do not invent foods you cannot see.
+- calories, protein_g, carbs_g, fats_g and grams are numbers for that amount, not strings.
+- "note" is one short plain sentence when something is hard to judge (for example, the sauce is hidden), otherwise "". No em dashes.
+- If there is no food in the photo, return {"title":"","meals":[],"note":"I couldn't see any food in that photo."}`
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_CHARS = 1_500_000 // base64, about 1.1 MB of image
+
 // Ingredients the database matched with at least this score use the database's numbers;
 // below it, the AI's own estimate is kept and the ingredient is marked as an estimate.
 const MATCH_MIN_SCORE = 2.2
@@ -166,6 +184,7 @@ export default async function handler(req, res) {
   const { mode, messages } = req.body || {}
 
   // The system prompt is built here, never accepted from the client.
+  if (mode === 'food_photo') return foodPhoto(req, res, auth)
   if (mode !== 'workout' && mode !== 'nutrition') {
     return res.status(400).json({ error: 'Unknown mode' })
   }
@@ -240,6 +259,50 @@ export default async function handler(req, res) {
     return res.status(200).json({ text })
   } catch (err) {
     console.error('Handler error:', err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+// A photo of a meal in, the meal's foods out (checked against the food database).
+async function foodPhoto(req, res, auth) {
+  const { image, note } = req.body || {}
+  if (!image || !IMAGE_TYPES.includes(image.media_type) || typeof image.data !== 'string' || !image.data) {
+    return res.status(400).json({ error: 'Send a JPEG, PNG or WebP photo.' })
+  }
+  if (image.data.length > MAX_IMAGE_CHARS) {
+    return res.status(400).json({ error: 'That photo is too big. Try again.' })
+  }
+  const extra = typeof note === 'string' ? note.trim().slice(0, 300) : ''
+  if (!(await quotaOk(auth.supabase))) {
+    return res.status(429).json({ error: "You've used the AI helper a lot today. Please try again later." })
+  }
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 1500,
+        system: FOOD_PHOTO_PROMPT,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: image.media_type, data: image.data } },
+            { type: 'text', text: extra ? `What's in this meal? The person adds: ${extra}` : "What's in this meal?" },
+          ],
+        }],
+      }),
+    })
+    if (!response.ok) {
+      console.error('Anthropic API error (food photo):', response.status, await response.text())
+      return res.status(502).json({ error: 'AI service error' })
+    }
+    const data = await response.json()
+    let text = data.content?.[0]?.text || ''
+    try { text = await checkMealsAgainstDatabase(text, auth.supabase) } catch (e) { console.error('Meal check error:', e) }
+    return res.status(200).json({ text })
+  } catch (err) {
+    console.error('Food photo error:', err)
     return res.status(500).json({ error: 'Internal server error' })
   }
 }

@@ -3,7 +3,7 @@
 // kept in the list.
 import { supabase } from '../supabase'
 
-const PHONE_ONLY = ['message', 'workout_reminder', 'checkin_reminder', 'daily_summary']
+const PHONE_ONLY = ['message', 'workout_reminder', 'checkin_reminder', 'daily_summary', 'weekly_recap']
 const COLS = 'id, kind, title, body, link, created_at, read_at'
 
 export async function fetchNotifications() {

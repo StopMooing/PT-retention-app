@@ -8,6 +8,8 @@ import { ArrowUp } from 'lucide-react'
 import { useConversation, markConversationOpened } from '../lib/messages'
 import { CheckinChatCard, DailyChatCard, ReplyLabel } from '../lib/CheckinChatCards'
 import { CoachAvatar, Loading } from './common'
+import { ChatAttachment, AttachButton, PendingAttachment } from '../lib/ChatAttachments'
+import { uploadErrorText, defaultCaption, useChatAttachment } from '../lib/chatMedia'
 import { toLocalDateStr, chatDayLabel, clockTime } from './dates'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -31,6 +33,7 @@ export default function MessagesTab({ clientId, userId, coachName }) {
   const [sendError, setSendError] = useState(null)
   const endRef = useRef(null)
   const name = coachName || 'your coach'
+  const { att, pick, clear, upload } = useChatAttachment(clientId)
 
   // Newest at the bottom, in view.
   useEffect(() => {
@@ -44,12 +47,18 @@ export default function MessagesTab({ clientId, userId, coachName }) {
 
   async function submit() {
     const body = draft.trim()
-    if (!body || sending) return
+    if ((!body && !att.file) || sending) return
     setSending(true)
     setSendError(null)
-    const { ok } = await send(body)
+    let attachment
+    if (att.file) {
+      const res = await upload()
+      if (res?.error) { setSending(false); setSendError(uploadErrorText(res.error)); return }
+      attachment = res
+    }
+    const { ok } = await send(body, attachment)
     setSending(false)
-    if (ok) setDraft('')
+    if (ok) { setDraft(''); clear() }
     else setSendError("Couldn't send. Check your signal and try again.")
   }
 
@@ -99,15 +108,21 @@ export default function MessagesTab({ clientId, userId, coachName }) {
                       ) : it.kind === 'daily' ? (
                         <DailyChatCard d={it.d} mine={it.mine} />
                       ) : (
-                        <p
-                          className={cx(
-                            'max-w-[80%] px-4 py-3 text-[15px] leading-[1.45] whitespace-pre-wrap break-words rounded-[22px]',
-                            it.mine ? 'bg-hero text-on-hero rounded-br-[6px]' : 'bg-surface text-ink rounded-bl-[6px]',
+                        <>
+                          {it.m?.attachment_path && <ChatAttachment path={it.m.attachment_path} kind={it.m.attachment_kind} />}
+                          {!(it.m?.attachment_path && it.m.body === defaultCaption(it.m.attachment_kind)) && (
+                            <p
+                              className={cx(
+                                'max-w-[80%] px-4 py-3 text-[15px] leading-[1.45] whitespace-pre-wrap break-words rounded-[22px]',
+                                it.m?.attachment_path && 'mt-1',
+                                it.mine ? 'bg-hero text-on-hero rounded-br-[6px]' : 'bg-surface text-ink rounded-bl-[6px]',
+                              )}
+                            >
+                              {it.kind === 'reply' && <ReplyLabel />}
+                              {it.kind === 'reply' ? it.ci.coach_reply : it.m.body}
+                            </p>
                           )}
-                        >
-                          {it.kind === 'reply' && <ReplyLabel />}
-                          {it.kind === 'reply' ? it.ci.coach_reply : it.m.body}
-                        </p>
+                        </>
                       )}
                       {showTime && <span className="text-[11px] text-faint mt-1 px-1">{clockTime(it.at)}</span>}
                     </div>
@@ -124,12 +139,14 @@ export default function MessagesTab({ clientId, userId, coachName }) {
       <div className="fixed inset-x-0 z-20" style={{ bottom: 'var(--tabbar-space)' }}>
         <div className="max-w-[480px] mx-auto px-4 pb-2">
           {sendError && <p role="alert" className="text-[13px] font-semibold text-bad mb-1.5">{sendError}</p>}
-          <div className="flex items-end gap-2 rounded-[28px] bg-surface border border-line-strong pl-1.5 pr-1.5 py-1.5 shadow-[0_8px_24px_var(--shadow)]">
+          <PendingAttachment att={att} onRemove={clear} />
+          <div className="flex items-end gap-1 rounded-[28px] bg-surface border border-line-strong pl-1 pr-1.5 py-1.5 shadow-[0_8px_24px_var(--shadow)]">
+            <AttachButton onPick={pick} disabled={sending} />
             <textarea
               rows={1}
               maxLength={4000}
               aria-label={`Message ${name}`}
-              placeholder={`Message ${name}`}
+              placeholder={att.file ? 'Add a note (optional)' : `Message ${name}`}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
@@ -137,7 +154,7 @@ export default function MessagesTab({ clientId, userId, coachName }) {
             />
             <button
               onClick={submit}
-              disabled={!draft.trim() || sending}
+              disabled={(!draft.trim() && !att.file) || sending}
               aria-label="Send"
               className="w-11 h-11 rounded-full bg-accent text-on-accent flex items-center justify-center shrink-0 transition-opacity disabled:opacity-40"
             >

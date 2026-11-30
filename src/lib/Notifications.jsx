@@ -8,7 +8,7 @@ import { pushState, enablePush, disablePush, fetchSettings, saveSetting } from '
 
 const KINDS = {
   client: [
-    { key: 'workout_reminders', label: 'Workout reminders', hint: '7 am on days with a session planned' },
+    { key: 'workout_reminders', label: 'Workout reminders', hint: '7 am on days with a session planned, and a recap of your week on Sunday evening' },
     { key: 'checkin_reminders', label: 'Check-in reminders', hint: '6 pm when your weekly check-in is due' },
     { key: 'coach_updates', label: 'From your coach', hint: 'Replies, new programs, meal plans and habits' },
     { key: 'messages', label: 'Messages', hint: 'When your coach messages you' },
