@@ -255,6 +255,9 @@ module.exports = {
   ;[['Barbell Back Squat', 88.5, -3], ['Barbell Bench Press', 63, -8], ['Deadlift', 104, -12], ['Romanian Deadlift', 71, -20]].forEach(([name, value, off]) => {
     t.personal_bests.push({ id: id(), client_id: CLIENT, exercise_id: ex(name).id, pb_type: '1rm', value, reps_completed: null, weight_kg: null, achieved_at: ts(off), scheduled_workout_id: null })
   })
+  // Priya set a new best yesterday: Needs you offers a celebration.
+  const priya = t.clients.find((c) => c.full_name === 'Priya Shah')
+  if (priya) t.personal_bests.push({ id: id(), client_id: priya.id, exercise_id: ex('Barbell Back Squat').id, pb_type: '1rm', value: 74, reps_completed: null, weight_kg: null, achieved_at: ts(-1), scheduled_workout_id: null })
   const svg = (a, b) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="${a}"/><circle cx="150" cy="150" r="60" fill="${b}"/><rect x="90" y="220" width="120" height="160" rx="40" fill="${b}"/></svg>`)
   // Progress photos are in a private bucket: new rows hold the bare storage path, older
   // rows a full public URL. The mock signs both and serves a placeholder picture.

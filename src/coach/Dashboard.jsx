@@ -1,17 +1,27 @@
 // Coach home: who needs me today, then the full client list.
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, ChevronRight, ChevronLeft, Plus, Link2, Check, MessageSquare, MessageCircle, Users, Send, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload } from 'lucide-react'
+import { Search, ChevronRight, ChevronLeft, Plus, Link2, Check, MessageSquare, MessageCircle, Users, Send, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy } from 'lucide-react'
 import { supabase } from '../supabase'
 import { fetchUnreadCounts, fetchLatestPerThread } from '../lib/messages'
 import { SectionLabel, Card, Button, Chip, Segmented, Avatar, Sheet, Field, EmptyState, Mark, Hero } from '../ui'
 import { clientStatus, STATUS, relativeDay, sessionsLast7, checkinsThisWeek, checkinNote, firstName, messageTime, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, nudgeReason, nudgedAt, followUpDue, isPaused, pauseEnded, checkinDaysLate, programEnding, programEndingLine, retention, formatDate, dayOf, breakEnd } from './lib'
 import { fetchReachOuts, latestByClient, closeReachOut } from './reachOuts'
 import ImportClientsSheet from './ImportClientsSheet'
+import RecentActivity from './RecentActivity'
+import { latestPB, fmtKg } from '../client/metrics'
 import { useMessageEvent, READ, INCOMING } from './messages/events'
 import NudgeSheet from './NudgeSheet'
 import NotificationBell from '../lib/Notifications'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
+
+// Personal bests the coach has celebrated or waved off ("Not now"), kept on this device.
+// A best is keyed by its row and time, so the next new best on that lift shows again.
+const PB_SEEN = 'unfnshd-pb-seen'
+const pbKey = (pb) => `${pb.id}:${pb.achieved_at}`
+function readPbSeen() {
+  try { return new Set(JSON.parse(localStorage.getItem(PB_SEEN) || '[]')) } catch { return new Set() }
+}
 
 // A coach with no clients yet (just signed up): three steps to their first client training,
 // instead of an empty dashboard full of zeros.
@@ -266,6 +276,8 @@ export default function Dashboard({ user }) {
   const [latestMsg, setLatestMsg] = useState({})
   const [reachOuts, setReachOuts] = useState([])
   const [assignments, setAssignments] = useState([]) // active programs, with their days
+  const [personalBests, setPersonalBests] = useState([]) // est. 1RM bests from the last 7 days
+  const [pbSeen, setPbSeen] = useState(readPbSeen)
   const [importOpen, setImportOpen] = useState(false)
   const [nudgeKindFor, setNudgeKindFor] = useState(null) // { kind, reason } for a single-client nudge
   const [loading, setLoading] = useState(true)
@@ -321,7 +333,7 @@ export default function Dashboard({ user }) {
         const { data: days } = await supabase.from('program_workouts').select('program_id, week_number').in('program_id', ids)
         return rows.map((a) => ({ ...a, days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
       })
-    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows] = await Promise.all([
+    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }] = await Promise.all([
       supabase
         .from('checkins')
         .select('id, client_id, submitted_at, training_score, energy_score, blocker, notes, coach_reply')
@@ -344,7 +356,14 @@ export default function Dashboard({ user }) {
       lastLogs,
       fetchReachOuts(clientIds),
       programs,
+      supabase
+        .from('personal_bests')
+        .select('id, client_id, exercise_id, pb_type, value, achieved_at, scheduled_workout_id, exercises(name)')
+        .in('client_id', clientIds)
+        .eq('pb_type', '1rm')
+        .gte('achieved_at', addDays(today, -7)),
     ])
+    setPersonalBests(pbRows ?? [])
     setReachOuts(reachRows)
     setAssignments(assignRows)
     const older = lastLog.filter((l) => l && !(logRows ?? []).some((r) => r.client_id === l.client_id))
@@ -390,6 +409,14 @@ export default function Dashboard({ user }) {
     setClients((prev) => prev.map((c) => (c.id === clientId ? data : c)))
   }
 
+  function markPbSeen(pb) {
+    setPbSeen((prev) => {
+      const next = new Set(prev).add(pbKey(pb))
+      try { localStorage.setItem(PB_SEEN, JSON.stringify([...next].slice(-200))) } catch { /* private mode: fine for this visit */ }
+      return next
+    })
+  }
+
   async function dismissFollowUp(r) {
     if (await closeReachOut(r.id)) setReachOuts((prev) => prev.map((x) => (x.id === r.id ? { ...x, closed_at: new Date().toISOString() } : x)))
   }
@@ -431,6 +458,8 @@ export default function Dashboard({ user }) {
       checkinLate: checkinDaysLate(own, undefined, since),
       lastCheckinDay: dayOf(lastCheckIn),
       programEnd: programEnding({ assignment, days: assignment?.days }),
+      // Same rule as the client's Home card (latestPB), over the last 3 days.
+      newPb: latestPB(personalBests.filter((p) => p.client_id === c.id), 3),
     }
   })
   // Archived clients leave every count and list here, and only show under the Archived filter.
@@ -454,7 +483,7 @@ export default function Dashboard({ user }) {
     .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
   const awaitingCount = active.filter((c) => c.awaitingCheckin).length
   // Each client shows once in Needs you, in this order: owed a reply, follow-up due, back
-  // from a break, slipping, check-in late, program finishing, not set up yet.
+  // from a break, slipping, check-in late, program finishing, new personal best, not set up yet.
   const shown = new Set(replyItems.map((i) => i.id))
   const take = (list) => { list.forEach((c) => shown.add(c.id)); return list }
   const followUps = take(active.filter((c) => !shown.has(c.id) && !c.paused && followUpDue(c.reach)))
@@ -466,6 +495,8 @@ export default function Dashboard({ user }) {
   const remindedSince = (c, day) => !!c.reach && !!day && dayOf(c.reach.sent_at) >= day
   const lateCheckins = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.checkinLate && !remindedSince(c, addDays(c.lastCheckinDay, 7))))
   const endingPrograms = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.programEnd && !(c.reach?.kind === 'program' && remindedSince(c, addDays(c.programEnd.end, -7)))))
+  // A new best in the last 3 days, not yet celebrated (a reach-out since counts) or waved off.
+  const celebrate = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.newPb && !pbSeen.has(pbKey(c.newPb)) && !(c.reach && c.reach.sent_at > c.newPb.achieved_at)))
   const notStarted = active.filter((c) => !shown.has(c.id) && c.status === 'New' && !c.user_id)
 
   const q = search.trim().toLowerCase()
@@ -479,7 +510,7 @@ export default function Dashboard({ user }) {
   const pageOfClients = filtered.slice(listPageSafe * LIST_PER_PAGE, listPageSafe * LIST_PER_PAGE + LIST_PER_PAGE)
 
   const coachFirst = firstName(user?.user_metadata?.full_name ?? '')
-  const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + notStarted.length
+  const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + celebrate.length + notStarted.length
   const counted = active.filter((c) => !c.paused)
 
   if (loading) {
@@ -576,6 +607,14 @@ export default function Dashboard({ user }) {
         action={{ label: 'Next block', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
       />
     )),
+    ...celebrate.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={`New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtKg(c.newPb.value)} kg est. 1RM`}
+        extra={<button onClick={() => markPbSeen(c.newPb)} aria-label={`Not now, ${c.full_name}`} title="Not now" className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-hero-muted hover:text-on-hero hover:bg-hero-track shrink-0"><X size={16} /></button>}
+        action={{ label: 'Celebrate', icon: Trophy, onClick: () => openNudge(c, 'pb', `New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtKg(c.newPb.value)} kg est. 1RM.`) }}
+      />
+    )),
     ...notStarted.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                   <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
@@ -617,6 +656,7 @@ export default function Dashboard({ user }) {
         <StartHere onAdd={() => setShowAdd(true)} onPrograms={() => navigate('/program-builder')} onQuestions={() => setQuestionsOpen(true)} />
       ) : (<>
       <div className="grid grid-cols-1 gap-4 mt-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+        <div className="flex flex-col gap-4 min-w-0">
         {/* Needs you */}
         <Hero className="min-w-0 !px-5 md:!px-6 animate-[rise-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
           <div className="flex items-center justify-between gap-3">
@@ -641,6 +681,8 @@ export default function Dashboard({ user }) {
             </div>
           )}
         </Hero>
+        {!showArchived && <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />}
+        </div>
 
         {/* Summary, then client health under it */}
         <div className="flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
@@ -677,6 +719,7 @@ export default function Dashboard({ user }) {
         onSent={(msgs) => {
           setLatestMsg((prev) => ({ ...prev, ...Object.fromEntries(msgs.map((m) => [m.client_id, m])) }))
           if (nudgeKindFor?.kind === 'welcome') msgs.forEach((m) => endPause(m.client_id))
+          if (nudgeKindFor?.kind === 'pb') msgs.forEach((m) => { const c = enriched.find((x) => x.id === m.client_id); if (c?.newPb) markPbSeen(c.newPb) })
         }}
         onLogged={(rows) => {
           if (rows.length) setReachOuts((prev) => [...rows, ...prev.map((r) => (rows.some((n) => n.client_id === r.client_id) && !r.closed_at && !r.came_back_at ? { ...r, closed_at: new Date().toISOString() } : r))])

@@ -169,6 +169,12 @@ export const NUDGES = {
     { label: 'Plan the restart', body: "Hey {first name}, hope the break was good. Let's pick your training days for this week and get you rolling again." },
     { label: 'Check in first', body: "Hey {first name}, good to have you back. How are you feeling? Tell me and I'll set this week up to suit." },
   ],
+  // A new personal best: celebrate it (logged as a general reach-out).
+  pb: [
+    { label: 'Celebrate it', body: "Hey {first name}, just saw your new personal best. Huge! That's what showing up week after week does." },
+    { label: 'Proud coach', body: "Hey {first name}, new PB! Proud of you. How did it feel?" },
+    { label: 'Point to the next one', body: "Hey {first name}, great lift today, that's a new best. Keep showing up and the next one is coming." },
+  ],
   general: [
     { label: 'Check-in reminder', body: 'Hey {first name}, quick reminder to send your weekly check-in. I read every one.' },
     { label: 'Shout-out', body: "Hey {first name}, proud of the work you've been putting in. Keep it rolling this week." },

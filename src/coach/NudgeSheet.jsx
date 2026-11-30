@@ -3,7 +3,7 @@
 // can be texted instead. Clients who have not set up their account can only be texted.
 // Every send is logged (src/coach/reachOuts.js), with an optional "remind me if no reply"
 // day that brings the client back into Needs you if they stay quiet.
-// kind: which messages to offer ('followup', 'checkin', 'program', 'welcome'), else worked
+// kind: which messages to offer ('followup', 'checkin', 'program', 'welcome', 'pb'), else worked
 // out from why they are slipping. reason: the line under the title, else nudgeReason.
 import { useMemo, useState } from 'react'
 import { Send, MessageCircle, Check } from 'lucide-react'
@@ -23,7 +23,10 @@ const TITLES = {
   checkin: (n) => `Check-in reminder for ${n}`,
   program: (n) => `${n}'s next block`,
   welcome: (n) => `Welcome ${n} back`,
+  pb: (n) => `Celebrate ${n}'s new best`,
 }
+// reach_outs.kind has no 'pb': a celebration is logged as a general reach-out.
+const LOG_KIND = { pb: 'general' }
 
 function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKind, reason: forcedReason }) {
   const list = useMemo(() => clients ?? [], [clients])
@@ -36,7 +39,7 @@ function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKi
     return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'general'
   }, [list, forcedKind])
   // A reminder suits a single client; a group message to everyone usually needs none.
-  const [remind, setRemind] = useState(single ? 3 : 0)
+  const [remind, setRemind] = useState(single && forcedKind !== 'pb' ? 3 : 0)
   const templates = NUDGES[kind]
   const [pick, setPick] = useState(0)
   const [text, setText] = useState(() => (single ? personalise(templates[0].body, single.full_name) : templates[0].body))
@@ -65,7 +68,7 @@ function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKi
     setSending(false)
     if (sent.length) {
       onSent?.(sent)
-      const logs = await logReachOuts({ clientIds: sent.map((m) => m.client_id), kind, channel: 'app', bodies: sent.map((m) => m.body), remindDays: remind })
+      const logs = await logReachOuts({ clientIds: sent.map((m) => m.client_id), kind: LOG_KIND[kind] ?? kind, channel: 'app', bodies: sent.map((m) => m.body), remindDays: remind })
       onLogged?.(logs)
     }
     if (sent.length === reachable.length) onClose()
@@ -73,7 +76,7 @@ function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKi
 
   // A text goes from the coach's own phone, so it is logged when they tap Text instead.
   async function textSent() {
-    const logs = await logReachOuts({ clientIds: [single.id], kind, channel: 'text', bodies: [text], remindDays: remind })
+    const logs = await logReachOuts({ clientIds: [single.id], kind: LOG_KIND[kind] ?? kind, channel: 'text', bodies: [text], remindDays: remind })
     onLogged?.(logs)
     onClose()
   }
