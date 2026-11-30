@@ -1,0 +1,899 @@
+## alias Ab Crunch > Crunch
+## alias Bench Crunches > Crunch
+## alias Ab Roller Wheel Abdominal Roll Out > Ab Wheel Rollout
+## alias Body Weight Reverse Lunge > Reverse Lunge
+## alias Deep reverse lunge > Reverse Lunge
+## alias Bodyweight Walking Lunge > Walking Lunge
+## alias Walking lunge with knee drive > Walking Lunge
+## alias Stationary lunge pulse > Stationary Lunge
+## alias Split Squat Pulse > Stationary Lunge
+## alias Bodyweight Split Squat > Stationary Lunge
+## alias Bulgarian Pulses > Bulgarian Split Squat
+## alias Bodyweight Rear Foot Elevated Squat > Bulgarian Split Squat
+## alias Alternating Curtsy Lunge > Curtsy Lunge
+## alias Curtsy Pulse Lunge > Curtsy Lunge
+## alias Side Lunge > Lateral Lunge
+## alias Pulse Lateral Lunge > Lateral Lunge
+## alias Bodyweight Lateral Squat > Lateral Lunge
+## alias Prisoner Squat > Squat (Bodyweight)
+## alias Bodyweight Arms Overhead Squat > Squat (Bodyweight)
+## alias squat pulse > Squat (Bodyweight)
+## alias partial squat pulse > Squat (Bodyweight)
+## alias Sissy squat assisted > Sissy Squat
+## alias Weighted Wall Sit > Wall Sit
+## alias Body Weight Step Up > Step Up
+## alias Bodyweight Alternating Step Up > Step Up
+## alias Bodyweight Single Side Step Up > Step Up
+## alias Bench Jumping Step Ups > Step Up
+## alias Bench Up & Overs > Step Up
+## alias Glute step down > Box Step Down
+## alias B-Stance deadlift > B Stance Romanian Deadlift (Dumbbell)
+## alias Body Weight Calf Raise > Standing Calf Raise
+## alias Standing Calf Raise Pulses > Standing Calf Raise
+## alias Bodyweight Single Leg Calf Raise > Single Leg Calf Raise
+## alias Tibia Raises > Tibialis Raise
+## alias Loaded dorsiflexion on plate > Tibialis Raise
+## alias Body Weight Turkish Get Up > Turkish Get Up (Kettlebell)
+## alias KAS Glute Bridge > Glute Bridge
+## alias Bench Hip Thrust > Glute Bridge
+## alias Single-Leg Glute Bridge Hold with Leg Drop > Single Leg Glute Bridge
+## alias Bench Single Leg Hip Thrust > Single Leg Hip Thrust
+## alias Clamshell with Hip Thrust > Clamshell
+## alias Clamshell with Twist > Clamshell
+## alias Fire Hydrant Standing > Fire Hydrant
+## alias Fire Hydrant Hip Circle > Fire Hydrant
+## alias Single Arm Fire Hydrant > Fire Hydrant
+## alias Dirty Dog > Fire Hydrant
+## alias Glute Side Circle > Fire Hydrant
+## alias Quadruped Hip Abduction Holds > Fire Hydrant
+## alias Quadruped Hip Abduction Hovers > Fire Hydrant
+## alias Quadruped Hip Circles > Fire Hydrant
+## alias Floor Glute Kickback > Donkey Kick
+## alias Glute med kickback > Donkey Kick
+## alias Straight Leg Kickback > Donkey Kick
+## alias Superman Lat Pull > Superman
+## alias Superman Around the World > Superman
+## alias Prone Back Extension T's > Prone Cobra
+## alias Prone Back Extension with Retraction > Prone Cobra
+## alias Twist Back Extension > Back Extension (45 Degree)
+## alias Back extension - Glute focus > Hip Extension (GHD)
+## alias Nordic lowers > Nordic Curl
+## alias Standing Hamstring Curl > Standing Leg Curl (Machine)
+## alias Laying Hamstring Curl > Lying Leg Curl (Machine)
+## alias Full Sit Up > Sit Up
+## alias Weighted Full Sit Up > Sit Up
+## alias Butterfly situps > Sit Up
+## alias Anchored Reverse Crunch > Reverse Crunch
+## alias Bench Reverse Crunch > Reverse Crunch
+## alias Anchored Straight Leg Raises > Lying Leg Raise
+## alias Bench Leg Raise > Lying Leg Raise
+## alias Bench Alternating Leg Raise > Lying Leg Raise
+## alias Lying Straight Leg Raise > Lying Leg Raise
+## alias Lying Single Leg Raise > Lying Leg Raise
+## alias Alternating Leg Drop > Lying Leg Raise
+## alias Active Straight Leg Drop > Lying Leg Raise
+## alias Dead Bug (Iso Hold) > Dead Bug
+## alias Deadbug - Arms Only > Dead Bug
+## alias Deadbug - Legs Only > Dead Bug
+## alias Deadbug - Single Side > Dead Bug
+## alias Bodyweight Deadbug > Dead Bug
+## alias Double Deadbug > Dead Bug
+## alias Deadbug Chest Press > Dead Bug
+## alias Hollow Body Hold Flutter Kicks > Flutter Kick
+## alias V Twist > Russian Twist
+## alias Strict hanging leg raise > Hanging Leg Raise
+## alias Elbow Plank > Plank
+## alias Elbow Plank Knee Drops > Plank
+## alias Elbow Side Plank > Side Plank
+## alias Side Plank Hip Dip > Plank Hip Dip
+## alias Bench Side Plank Hip Dip > Plank Hip Dip
+## alias Plank Hip Twist > Plank Hip Dip
+## alias Copenhagen Side Plank > Copenhagen Plank
+## alias Side Plank with Rear Fly > Side Plank Reverse Fly (Dumbbell)
+## alias Plank Alternating Arm Reach > Plank with Reach
+## alias High Plank Alternating Single Arm Raise > Plank with Reach
+## alias Plank with Alternating Reach Through > Plank with Reach
+## alias Mini Band Plank Arm Abduction > Plank with Reach
+## alias Plank Pull-Through > Plank Pull Through (Kettlebell)
+## alias Decline Mountain Climber > Mountain Climber
+## alias Bear Crawl Bird Dog > Bird Dog
+## alias Quadruped Hold with Alternating Arm Lift > Bird Dog
+## alias Quadruped Hold with Alternating Leg Lift > Bird Dog
+## alias Quadruped Hold with Opposite Arm and Leg Reach > Bird Dog
+## alias Single Side Wide Bird Dog > Bird Dog
+## alias Leopard Crawl > Bear Crawl
+## alias Crouching Tiger > Bear Crawl
+## alias Eccentric Push Up > Push Up
+## alias Elevated Bar Push-up > Incline Push Up
+## alias Piked Push Up > Pike Push Up
+## alias Foot elevated piked push up > Pike Push Up
+## alias Elevated Pike Push-Up > Pike Push Up
+## alias Bench Tricep Dip > Bench Dip
+## alias Bar Assisted Chin Ups > Band Assisted Pull Up
+## alias Bar Assisted Pull-ups > Band Assisted Pull Up
+## alias Bar Assisted Single Leg Support Pull-ups > Band Assisted Pull Up
+## alias Rear Pull Up > Pull Up
+## alias Ring row > Inverted Row
+## alias Bent Knee Inverted Rows > Inverted Row
+## alias Feet Elevated Inverted Rows > Inverted Row
+## alias Ring L-Sit > L-Sit
+## alias Double leg bounds > Broad Jump
+## alias Broad Jump to Backward Shuffle > Broad Jump
+## alias Box Jump to Squat Hold > Box Jump
+## alias Strides > Sprints
+## alias Falling sprints > Sprints
+## alias Running > Treadmill Run
+## alias Rowing > Rowing Machine
+## alias Cycling > Stationary Bike
+## alias Stair climbing > Stair Climber
+## alias Ski Erg Butterfly > Ski Erg
+## alias Jump Rope > Jump Rope (Steady State)
+## alias Jumping Rope > Jump Rope (Steady State)
+## alias Butt Kickers > Butt Kicks
+## alias Burpee Broad Jump > Burpee
+## alias Reverse Burpee > Burpee
+## alias Bench Hopover Burpee > Burpee
+## alias Burpee Pull Ups > Burpee
+## alias Burpee to Target > Burpee
+## alias Burpee to Tuck Jump > Burpee
+## alias Jumping Jack Press > Jumping Jacks
+## alias Hip Thrust to March > Glute Bridge
+## alias Elevated Glute Bridge to Chest Press > Glute Bridge Chest Press (Dumbbell)
+## alias Elevated Plank Row > Renegade Row (Dumbbell)
+## alias Decline Renegade Row > Renegade Row (Dumbbell)
+## alias Renegade Push Up Row > Renegade Row (Dumbbell)
+## alias Bench Plank Single Arm Row > Single Arm Row (Dumbbell)
+## alias Bear Stance Single Arm Row > Single Arm Row (Dumbbell)
+## alias Split Stance Single Arm row > Single Arm Row (Dumbbell)
+## alias Split Stance Reverse Fly > Bent Over Reverse Fly (Dumbbell)
+## alias Flat Bench Back Fly > Chest Supported Reverse Fly (Dumbbell)
+## alias Flat Bench Hex Chest Press > Hex Press (Dumbbell)
+## alias Incline Hex Chest Press > Hex Press (Dumbbell)
+## alias floor press > Floor Press (Barbell)
+## alias Seated Single Arm Chest Press > Chest Press (Machine)
+## alias Half Kneeling Single Arm Shoulder Press > Single Arm Shoulder Press (Dumbbell)
+## alias Kneeling shoulder press > Seated Shoulder Press (Dumbbell)
+## alias Goblet split squat > Split Squat (Dumbbell)
+## alias Calf Raise Farmer Walk > Farmers Walk on Toes
+## alias Seated good morning > Good Morning (Barbell)
+## alias Lateral Step-Up to High Knee > Step Up with Knee Drive
+## alias Dowel Around the World > Shoulder Pass Through (Band)
+## alias Dowel Behind the Head Slides > Shoulder Pass Through (Band)
+## alias Dowel Overhead Squat > Overhead Squat (Barbell)
+## alias Single Leg Balance > Single Leg Balance (Balance Board)
+## alias Medicine Ball Windshield Wiper Bent Legs > Lying Leg Raise
+
+## Forward Lunge (Bodyweight) | Legs | bodyweight | bodyweight | aka Body Weight Forward Lunge, Body Weight Alternating Forward Lunge, Alternating Deficit Forward Lunge
+how: Stand tall and take a big step forward.
+how: Lower until both knees are bent to about 90 degrees, then push back to the start.
+cue: Front heel stays down.
+cue: Torso upright.
+cue: Push off the front foot.
+
+## Deficit Reverse Lunge | Legs | bodyweight | bodyweight | aka Deficit Reverse Lunge, Alternating Deficit Reverse Lunge, Alternating Deficit Reverse Lunges
+how: Stand on a low step or plate and step one foot back off it.
+how: Lower your back knee towards the floor, then drive back up onto the step.
+cue: The step lets you go deeper.
+cue: Front heel stays down.
+cue: Torso tall.
+
+## Around the World Lunge | Legs | bodyweight | bodyweight | aka 3D Lunge, Around The World Lunges
+how: Lunge forward, then to the side, then back, returning to the middle each time.
+how: Repeat on the other leg; that is one round.
+cue: Return to standing between each lunge.
+cue: Toes and knees point the same way.
+cue: Control each step.
+
+## Front Foot Elevated Split Squat | Legs | bodyweight | bodyweight | aka Front foot elevated split squat
+how: Put your front foot on a low step in a split stance.
+how: Lower your back knee towards the floor, then drive up through the front foot.
+cue: Gets you deeper into the front leg.
+cue: Torso tall.
+cue: Front heel stays down.
+
+## Cossack Squat (Bodyweight) | Legs | bodyweight | bodyweight | aka Alternating Cossack Squat, Bodyweight Cossack Squat, Bodyweight Alternating Cossack Squat
+how: Stand very wide with your toes slightly out.
+how: Sit down into one leg while the other stays straight with toes up, then shift across.
+cue: Heel of the bent leg stays down.
+cue: Chest up.
+cue: Depth you control.
+
+## Spiderman Lunge | Legs | bodyweight | warmup | aka Spiderman Alternating Lunge, Bodyweight Spiderman Lunge To Rotation, Groiner, worlds greatest stretch
+how: From a push up position, step one foot outside the same hand.
+how: Sink your hips and hold for a breath, then step back and switch.
+cue: Back leg straight.
+cue: Hips sink low.
+cue: Slow and controlled.
+
+## Pop Squat | Legs | bodyweight | cardio | aka Pop Squats, Mini Band Pop Squat, Mini Band Wide to Narrow Jump Squat
+how: Stand with your feet together, then jump them wide and land in a squat.
+how: Jump your feet back together as you stand, and repeat.
+cue: Land soft.
+cue: Touch the floor in the squat if you can.
+cue: Quick rhythm.
+
+## Sumo Squat (Bodyweight) | Glutes | bodyweight | bodyweight | aka Bodyweight Sumo Squat, Pulse Sumo Squats, Sumo Heels Elevated Pulses
+how: Stand wide with your toes turned out.
+how: Squat straight down, then stand and squeeze your glutes.
+cue: Knees push out over the toes.
+cue: Chest up.
+cue: Straight down, straight up.
+
+## Deep Squat Hold | Legs | bodyweight | mobility | aka Prayer Squat, Deep squat with overhead reach, goblet squat hold
+how: Squat as low as you comfortably can with your heels down.
+how: Press your elbows against your knees and hold, reaching one arm up at a time if you like.
+cue: Heels stay down.
+cue: Chest tall.
+cue: Breathe slowly.
+
+## Kang Squat | Legs | bodyweight | bodyweight | aka Bodyweight Kang Squat, Squat to Hinge, Bodyweight Squat To Hinge
+how: Hinge forward as in a good morning, then sit down into a squat.
+how: Lift your hips back to the hinge, then stand tall.
+cue: Back flat throughout.
+cue: Smooth from hinge to squat.
+cue: Light or no weight.
+
+## Pistol Squat | Legs | bodyweight | bodyweight | aka Pistol Squat, Box Pistol Squat, Mini Band Pistol Squat, Medicine Ball Pistol Squat, Landmine Pistol Squat, Kettlebell Single Leg Squat, Dumbbell Single Leg Squat, Supported Single Leg Squat
+how: Stand on one leg with the other straight out in front.
+how: Squat down on one leg as low as you control, then stand back up.
+cue: Sit to a box to make it easier.
+cue: Knee follows your toes.
+cue: Arms forward for balance.
+
+## Skater Squat | Legs | bodyweight | bodyweight | aka Single Leg Skater squat, Alternating Single Leg Skater Squat, Dumbbell Skater Squat, Kettlebell Skater Squat, Kettlebell Goblet Skater Squat, Kettlebell Single Leg Ipsilateral Skater Squat, Landmine Skater Squat
+how: Stand on one leg with the other knee bent behind you.
+how: Lower until the back knee touches a pad on the floor, then stand up.
+cue: Lean forward slightly.
+cue: Front heel stays down.
+cue: Slow on the way down.
+
+## Wall Slide | Shoulders | bodyweight | mobility | aka Wall slides, Mini Band Wall Slides, Standing Shoulder Flexion
+how: Stand with your back and forearms against a wall, elbows bent at shoulder height.
+how: Slide your arms up the wall as far as you can keep contact, then slide down.
+cue: Lower back stays against the wall.
+cue: Forearms stay on the wall.
+cue: Slow and smooth.
+
+## Single Leg Deadlift (Bodyweight) | Glutes | bodyweight | bodyweight | aka Body Weight Single Leg Deadlift, Assisted single leg RDL
+how: Stand on one leg with a soft knee.
+how: Hinge forward as the free leg reaches back, then stand tall.
+cue: Hips square to the floor.
+cue: Back flat.
+cue: Hold something to help balance.
+
+## Hip Hinge Drill | Back | bodyweight | warmup | aka Bodyweight Deadlift, Alternating Lateral Deadlift Hinge, hip hinge
+how: Stand tall with your hands on your hips or a dowel along your back.
+how: Push your hips back with a flat back until you feel your hamstrings, then stand.
+cue: Hips back, not down.
+cue: Back stays flat.
+cue: Knees soft.
+
+## Hip Airplane | Glutes | bodyweight | mobility | aka Hip Airplane
+how: Stand on one leg and hinge forward until your body is near level.
+how: Rotate your hips open to the side and back to level, slowly.
+cue: Hold something for balance if needed.
+cue: Standing knee soft.
+cue: Slow rotations.
+
+## Bent Knee Calf Raise | Legs | bodyweight | accessory | aka Bodyweight Bent Knee Calf Raise, Bodyweight Bent Knee Single Leg Calf Raise
+how: Stand on the edge of a step with your knees slightly bent.
+how: Lower your heels, then rise up as high as you can, keeping the knee bend.
+cue: Knee bend stays the same.
+cue: Pause at the top.
+cue: Full stretch at the bottom.
+
+## Marching Glute Bridge | Glutes | bodyweight | bodyweight | aka Marching Glute Bridge, Bench Bridge March
+how: Lift into a glute bridge.
+how: Lift one foot a few inches off the floor, put it down, then the other, keeping hips level.
+cue: Hips stay level.
+cue: Squeeze your glutes.
+cue: Slow marches.
+
+## Hamstring Bridge | Legs | bodyweight | bodyweight | aka Hamstring Bridge Iso Hold, Glute Bridge Walkout
+how: Lie on your back with your heels on the floor, knees only slightly bent.
+how: Lift your hips and hold, or walk your heels out and back in.
+cue: Drive through your heels.
+cue: Hips stay high.
+cue: Feel it in your hamstrings.
+
+## Side Lying Hip Abduction | Glutes | bodyweight | bodyweight | aka Lying Hip Abductions, side leg raise
+how: Lie on your side with your legs straight.
+how: Lift the top leg up, then lower slowly.
+cue: Toes point forward.
+cue: Leg slightly behind your body.
+cue: Slow on the way down.
+
+## Swimmers | Back | bodyweight | bodyweight | aka Swimmers, Prone Arm Swimmers
+how: Lie face down with your arms overhead, lifted off the floor.
+how: Sweep your arms around to your lower back and back overhead.
+cue: Arms stay off the floor.
+cue: Chin tucked.
+cue: Slow and smooth.
+
+## Sorensen Hold | Back | bodyweight | bodyweight | aka Sorenson Hold
+how: Lie face down on a bench with your hips at the edge and feet held.
+how: Hold your body straight out from the bench for the set time.
+cue: Body in a straight line.
+cue: Squeeze your glutes.
+cue: Breathe steadily.
+
+## Prone Scorpion | Back | bodyweight | mobility | aka Prone Scorpion, Prone Scorpion Alternating, Prone Scorpion Variation Alternating
+how: Lie face down with your arms out wide.
+how: Bend one knee and reach that foot towards the opposite hand, then return.
+cue: Chest stays on the floor.
+cue: Slow and gentle.
+cue: Alternate sides.
+
+## Cross Body Crunch | Core | bodyweight | bodyweight | aka Cross Crunch, Knee to Elbow Crunch, Bench Twist Crunches
+how: Lie on your back with your hands by your head and knees bent.
+how: Crunch up and bring one elbow towards the opposite knee, then lower and switch.
+cue: Turn from your middle.
+cue: Hands don't pull your head.
+cue: Breathe out as you crunch.
+
+## Heel Tap | Core | bodyweight | bodyweight | aka Crunch Heel Tap, Curl Up Crunch, toe tap crunch
+how: Lie on your back with knees bent and lift your shoulders slightly.
+how: Reach side to side to tap each heel.
+cue: Shoulders stay lifted.
+cue: Small side bends.
+cue: Steady breathing.
+
+## Feet Up Crunch | Core | bodyweight | bodyweight | aka Knee Up Crunch, Toe Crunch, Bench Toe Crunches, Weighted Feet Up Crunch, Toe Touch Progression Heels Up, Toe Touch Progression Toes Up
+how: Lie on your back with your legs up, knees bent or straight.
+how: Crunch up reaching towards your toes, then lower slowly.
+cue: Lower back stays down.
+cue: Reach, don't pull.
+cue: Breathe out as you crunch.
+
+## Oblique Crunch | Core | bodyweight | bodyweight | aka Oblique Crunch, Side Crunch, Side Lying Bench Oblique Crunch, Decline Bench Oblique Crunch, Bench Side Plank Oblique Crunch, Oblique Crunch Leg Raise
+how: Lie on your side with your knees bent and your top hand by your head.
+how: Crunch your top ribs towards your hip, then lower.
+cue: Small range.
+cue: Squeeze at the top.
+cue: Swap sides.
+
+## Standing Oblique Crunch | Core | bodyweight | bodyweight | aka Standing Oblique Crunch
+how: Stand tall with your hands by your head.
+how: Lift one knee to the side as you crunch your elbow down to meet it, then switch.
+cue: Stand tall between reps.
+cue: Squeeze your side.
+cue: Steady pace.
+
+## Leg Lowering | Core | bodyweight | mobility | aka Active Leg Lowering to Bolster, Assisted Leg Lowering to Bolster, Supine Active Straight Leg Raise, Supine Hip Flexion Hold, Supine Hip Flexion Hold (Active)
+how: Lie on your back with both legs straight up.
+how: Lower one leg slowly towards the floor while the other stays up, then switch.
+cue: Lower back stays flat.
+cue: Legs stay straight.
+cue: Slow and controlled.
+
+## V Sit Tuck | Core | bodyweight | bodyweight | aka V Tuck, Modified V-Up, Bench V-sits, Bench V Sit Leg Raise
+how: Sit balanced on your bum with your feet off the floor.
+how: Lean back as you straighten your legs, then tuck your knees and chest together.
+cue: Stay balanced.
+cue: Chest stays tall.
+cue: Breathe out as you tuck.
+
+## Standing Trunk Rotation | Core | bodyweight | warmup | aka Trunk Rotation, Upper Body Twist, Seated Hip Twist
+how: Stand with your feet hip width and arms folded or out in front.
+how: Turn your upper body side to side in a controlled way.
+cue: Hips face forward.
+cue: Smooth turns.
+cue: Breathe.
+
+## Windshield Wiper | Core | bodyweight | bodyweight | aka Floor Windshield Wiper, Bent Knee Windshield Wiper, Straight Leg Windshield Wiper, Straight Leg Crossover
+how: Lie on your back with your legs up and arms out wide.
+how: Lower your legs to one side, bring them back up, then the other side.
+cue: Shoulders stay on the floor.
+cue: Bend your knees to make it easier.
+cue: Slow and controlled.
+
+## Hanging Windshield Wiper | Core | bodyweight | bodyweight | aka Hanging Windshield Wiper
+how: Hang from a bar and lift your legs up towards the bar.
+how: Rotate your legs side to side like a windscreen wiper.
+cue: Shoulders active.
+cue: Legs together.
+cue: Control the swing.
+
+## Toes to Bar | Core | bodyweight | bodyweight | aka Strict Toes to Bar, Kipping Toes to Bar, Toes to Rings, Bent Knee Toes to Bar
+how: Hang from a bar with straight arms.
+how: Lift your feet all the way up to touch the bar, then lower with control.
+cue: Pull the bar down as you lift.
+cue: Bend your knees to make it easier.
+cue: No wild swinging.
+
+## Knees to Elbows | Core | bodyweight | bodyweight | aka Strict Knees To Elbows, Kipping Knees to Elbows, Rope Hanging Knees to Elbows
+how: Hang from a bar with straight arms.
+how: Lift your knees up to touch your elbows, then lower with control.
+cue: Round your lower back at the top.
+cue: Control the way down.
+cue: No swinging.
+
+## High Plank | Core | bodyweight | bodyweight | aka High Plank, straight arm plank
+how: Hold the top of a push up with your hands under your shoulders.
+how: Keep your body in a straight line for the set time.
+cue: Squeeze your glutes.
+cue: Push the floor away.
+cue: Breathe steadily.
+
+## Kneeling Side Plank | Core | bodyweight | bodyweight | aka Kneeling Side Plank, Side Plank on Knee (Forearm), High Side Plank from Knees, High Side Plank from Knees With Leg Lift
+how: Lie on your side with your knees bent and elbow under your shoulder.
+how: Lift your hips off the floor and hold.
+cue: Hips forward, not back.
+cue: Body in a line from knees to head.
+cue: Breathe steadily.
+
+## Side Plank with Leg Lift | Core | bodyweight | bodyweight | aka High Side Plank with Abduction, Side Plank with Abduction, Star Side Full Plank
+how: Hold a side plank on your elbow or hand.
+how: Lift the top leg up and lower it, keeping your hips high.
+cue: Hips stay high.
+cue: Top leg straight.
+cue: Swap sides.
+
+## Side Plank Rotation | Core | bodyweight | bodyweight | aka Rotating Side Plank, High Plank T Rotation, thread the needle plank
+how: Start in a high plank.
+how: Rotate into a side plank, reaching your top arm to the ceiling, then return and switch.
+cue: Hips stay high as you turn.
+cue: Stack your shoulders.
+cue: Slow rotations.
+
+## Plank Shoulder Tap | Core | bodyweight | bodyweight | aka High Plank Shoulder Taps, Shoulder Tap, Kneeling Shoulder Taps, Quadruped Hold With Shoulder Taps, Bear Plank with Shoulder Tap
+how: Hold a high plank with your feet a little wider than hips.
+how: Lift one hand to tap the opposite shoulder, then switch.
+cue: Hips stay still.
+cue: Wider feet make it easier.
+cue: Slow taps.
+
+## Plank Jack | Cardio | bodyweight | cardio | aka High Plank Jacks, Low plank Jacks
+how: Hold a plank.
+how: Jump your feet out wide and back together.
+cue: Hips stay level.
+cue: Land soft.
+cue: Steady pace.
+
+## Plank Arm and Leg Lift | Core | bodyweight | bodyweight | aka Plank Alternating Arm & Leg Lift, High Plank Alternating Arm & Leg Lift
+how: Hold a high plank.
+how: Lift one arm and the opposite leg, hold, then switch.
+cue: Hips stay level.
+cue: Slow lifts.
+cue: Wider feet for balance.
+
+## Plank Leg Lift | Glutes | bodyweight | bodyweight | aka Plank Alternating Leg Lift, High Plank Alternating Single Leg Lift, High Plank Single Leg Lift Hold, Low Plank Single Leg Lift Hold, Mini Band Plank Alternating Leg Lift, Mini Band Resisted Plank Hip Abduction
+how: Hold a plank on your elbows or hands.
+how: Lift one leg a few inches, hold, then switch.
+cue: Hips stay level.
+cue: Squeeze your glute.
+cue: Don't arch your back.
+
+## Cross Body Mountain Climber | Core | bodyweight | cardio | aka Cross Body Mountain Climber, Oblique Mountain Climbers, Spiderman Plank
+how: Hold a high plank.
+how: Drive one knee towards the opposite elbow, then switch.
+cue: Hips stay low.
+cue: Shoulders over hands.
+cue: Steady pace.
+
+## Plank to Pike | Core | bodyweight | bodyweight | aka Decline Plank to Pike, Decline Plank up to Pike
+how: Hold a high plank.
+how: Walk or lift your hips up into a pike, then lower back to the plank.
+cue: Legs straight.
+cue: Shoulders over hands.
+cue: Slow and controlled.
+
+## Plank Up Down | Core | bodyweight | bodyweight | aka Plank To Push Up, Incline Low to High Plank, up downs
+how: Start in a plank on your elbows.
+how: Push up onto one hand then the other, then lower back down one arm at a time.
+cue: Hips stay still.
+cue: Swap the leading arm.
+cue: Steady pace.
+
+## Bear Plank | Core | bodyweight | bodyweight | aka Bear Plank, bear hold
+how: Kneel on all fours, then lift your knees an inch off the floor.
+how: Hold with a flat back for the set time.
+cue: Knees just off the floor.
+cue: Back flat.
+cue: Breathe steadily.
+
+## Reverse Plank | Core | bodyweight | bodyweight | aka Bodyweight Reverse Plank
+how: Sit with your legs straight and hands behind your hips.
+how: Lift your hips until your body is straight and hold.
+cue: Squeeze your glutes.
+cue: Chest open.
+cue: Breathe steadily.
+
+## Crab Reach | Glutes | bodyweight | warmup | aka Crab Reach, Bodyweight Crab Reach
+how: Sit with your hands behind you and knees bent.
+how: Lift your hips and reach one arm over your body, then lower and switch.
+cue: Drive your hips high.
+cue: Follow your hand with your eyes.
+cue: Slow and smooth.
+
+## Crab Walk | Full Body | bodyweight | cardio | aka Crab Walk
+how: Sit with your hands behind you and lift your hips.
+how: Walk on your hands and feet forwards or backwards.
+cue: Hips up.
+cue: Small steps.
+cue: Keep moving.
+
+## Lateral Bear Crawl | Full Body | bodyweight | bodyweight | aka Lateral Bear Crawl, Banded Lateral Bear Crawl, Mini Band Side Bear Crawl (Around Arms), Mini Band Side Bear Crawl (Around Legs)
+how: Get into a bear plank with your knees just off the floor.
+how: Crawl sideways moving opposite hand and foot together.
+cue: Knees low.
+cue: Back flat.
+cue: Small steps.
+
+## Ape Walk | Legs | bodyweight | cardio | aka Ape Walk, Lateral Gorilla Hops, Monkey Crawl
+how: Squat low with your hands on the floor in front of you.
+how: Shift your weight onto your hands and hop your feet to the side, then repeat.
+cue: Stay low.
+cue: Land soft.
+cue: Keep moving.
+
+## Duck Walk | Legs | bodyweight | bodyweight | aka Duck Walk, Overhead duck walk
+how: Squat down low.
+how: Walk forward staying in the squat.
+cue: Chest up.
+cue: Small steps.
+cue: Stay low.
+
+## Inchworm | Full Body | bodyweight | warmup | aka Inchworm Walk, Walkouts, Walk out to Push Up, Walkout to Shoulder Tap, Walkout to Shoulder Taps, Bear Walk Out to Push-Up
+how: Stand tall, then fold forward and put your hands on the floor.
+how: Walk your hands out to a plank, then walk them back and stand.
+cue: Legs as straight as is comfortable.
+cue: Hips level in the plank.
+cue: Slow and smooth.
+
+## Kick Through | Full Body | bodyweight | bodyweight | aka Kick Throughs
+how: Start in a bear plank.
+how: Lift one hand and kick the opposite leg through under your body, then return and switch.
+cue: Rotate on the standing foot.
+cue: Keep it smooth.
+cue: Hips low.
+
+## Kneeling Push Up | Chest | bodyweight | bodyweight | aka Kneeling Push Up, knee push up
+how: Set up in a push up with your knees on the floor.
+how: Lower your chest to the floor, then press back up.
+cue: Line from knees to head.
+cue: Elbows at 45 degrees.
+cue: Full range.
+
+## Plyo Push Up | Chest | bodyweight | power | aka Clapping Push Up, Plyometric Push Up, Bench Plyo Push Ups
+how: Lower into a push up.
+how: Press up fast so your hands leave the floor, then land softly.
+cue: Land with soft elbows.
+cue: Body stays straight.
+cue: Quality over quantity.
+
+## Deficit Push Up | Chest | bodyweight | bodyweight | aka Deficit Pushup
+how: Place your hands on two plates or handles.
+how: Lower your chest below your hands, then press back up.
+cue: Deeper stretch.
+cue: Body straight.
+cue: Control the bottom.
+
+## Spiderman Push Up | Chest | bodyweight | bodyweight | aka Spiderman Push Up
+how: Lower into a push up while bringing one knee to the same elbow.
+how: Press up as the leg goes back, then switch.
+cue: Hips level.
+cue: Knee towards elbow.
+cue: Slow and controlled.
+
+## T Push Up | Chest | bodyweight | bodyweight | aka T Push Up, Push Up to T-rotation
+how: Do a push up.
+how: At the top, rotate into a side plank with your arm up, then return and switch.
+cue: Body straight in the push up.
+cue: Stack your shoulders.
+cue: Smooth turns.
+
+## Scapular Push Up | Back | bodyweight | warmup | aka Quadruped Scapular Push Up, Scapular Pushups, Scapular Pushups from Elbows
+how: Hold a high plank with straight arms.
+how: Let your chest sink between your shoulder blades, then push the floor away.
+cue: Arms stay straight.
+cue: Small movement.
+cue: Slow and controlled.
+
+## Wall Walk | Shoulders | bodyweight | bodyweight | aka Wall walk
+how: Start in a push up with your feet against a wall.
+how: Walk your feet up the wall and your hands in, then walk back down.
+cue: Only go as high as you control.
+cue: Brace your middle.
+cue: Slow steps.
+
+## Ring Dip | Triceps | bodyweight | strength | aka Ring Dips
+how: Support yourself on gymnastic rings with straight arms.
+how: Lower until your elbows are bent to about 90 degrees, then press back up.
+cue: Turn the rings out at the top.
+cue: Chest slightly forward.
+cue: Control the wobble.
+
+## Dead Hang | Back | bodyweight | bodyweight | aka Bar Hang, dead hang
+how: Hang from a pull up bar with straight arms.
+how: Hold for the set time.
+cue: Relax your shoulders, then engage slightly.
+cue: Grip hard.
+cue: Breathe.
+
+## Scapular Pull Up | Back | bodyweight | warmup | aka Scapular Pull Up, scap pull up
+how: Hang from a pull up bar with straight arms.
+how: Pull your shoulder blades down to lift your body slightly, then relax.
+cue: Arms stay straight.
+cue: Small movement.
+cue: Feel it under your armpits.
+
+## Negative Pull Up | Back | bodyweight | strength | aka Eccentric Pull Up, negative chin up
+how: Start with your chin over the bar, jumping or stepping up to get there.
+how: Lower yourself slowly until your arms are straight.
+cue: Take 3 to 5 seconds down.
+cue: Control the whole way.
+cue: Step up for each rep.
+
+## Jumping Pull Up | Back | bodyweight | bodyweight | aka Jumping Pull Up
+how: Stand under a bar you can reach with bent knees.
+how: Jump and pull your chin over the bar, then lower slowly.
+cue: Use the jump only as much as you need.
+cue: Lower slowly.
+cue: Land soft.
+
+## Kipping Pull Up | Back | bodyweight | power | aka Kipping Pull Up, Butterfly Pull Up, Weight Vest Butterfly Pull Up, Beat Swings
+how: Hang from the bar and swing between an arch and a hollow position.
+how: Use the swing to drive your chin over the bar, then push away into the next swing.
+cue: Master strict pull ups first.
+cue: Swing from your hips, not your knees.
+cue: Push away at the top.
+
+## Weighted Pull Up | Back | bodyweight | strength | aka Weighted Chin Up, Weighted Parallel Grip Pull Up, Close Grip Weighted Pull Up, Weight Vest Pull Up
+how: Add weight with a belt, vest or a dumbbell between your feet.
+how: Pull your chin over the bar, then lower until your arms are straight.
+cue: Full hang at the bottom.
+cue: No kicking.
+cue: Add weight slowly.
+
+## Muscle Up | Full Body | bodyweight | power | aka Ring Muscle Ups, Strict Ring Muscle Ups, Kipping Muscle Up, Band Bar Muscle Up, Box Assisted Muscle ups, Low bar muscle up transition
+how: Pull explosively from a hang to bring your chest above the bar or rings.
+how: Turn your wrists over and press up to straight arms, then lower.
+cue: Pull to your lower chest, not your chin.
+cue: Fast turnover.
+cue: Use a band or box to learn it.
+
+## Rope Climb | Full Body | functional | strength | aka Rope Climb
+how: Grab the rope high and lock it between your feet.
+how: Stand up on your feet, reach higher, and repeat to the top, then climb down hand over hand.
+cue: Legs do the work.
+cue: Climb down under control.
+cue: Mats underneath.
+
+## Depth Jump | Legs | bodyweight | power | aka Depth jump, Death Drop, Death drop jump, Box Step-Off to Broad Jump, Box Step-Off to Lateral Bound, Box Step-Off to Single-Leg Squat, Box Step-Off to Squat, Box Step-Off to Vertical Jump
+how: Step off a low box and land on both feet.
+how: Jump straight up as soon as you land, then land softly.
+cue: Step off, don't jump off.
+cue: Short contact with the floor.
+cue: Low box to start.
+
+## Snap Down | Legs | bodyweight | power | aka Bodyweight Snap Down
+how: Rise onto your toes with your arms up.
+how: Snap your arms down and drop into a quarter squat landing, then hold.
+cue: Land quietly.
+cue: Hips back.
+cue: Stick the landing.
+
+## Jumping Lunge | Legs | bodyweight | power | aka Jumping Split Squat, Alternating Jump Lunge, Alternating Lunge Hops, Medicine Ball Alternating Split Jumps, Rear Foot Elevated Split Jump on Bench
+how: Start in a lunge.
+how: Jump up and switch legs in the air, landing softly in a lunge on the other side.
+cue: Land soft.
+cue: Torso tall.
+cue: Quality over speed.
+
+## Lateral Bound | Legs | bodyweight | power | aka Lateral Bounds, Lateral bound squat jump, 1/2 Kneel to Lateral Bound, Medicine Ball Overhead Lateral Bounds, Diagonal Bounds
+how: Stand on one leg.
+how: Jump sideways as far as you can and land on the other leg, then hold.
+cue: Stick each landing.
+cue: Knee over toes.
+cue: Push off hard.
+
+## Skater Jump | Legs | bodyweight | cardio | aka Skater, Mini Band Skaters, Medicine Ball Skaters, Ski Jumpers, Bench Skater Steps
+how: Jump sideways from one leg to the other.
+how: Land softly and swing the back leg behind you, then jump back.
+cue: Land soft.
+cue: Stay low.
+cue: Arms swing across.
+
+## Pogo Hop | Legs | bodyweight | power | aka Pogo Hops, Pogo jumpers, Banded pogo jumps
+how: Stand tall with your legs almost straight.
+how: Hop quickly on the balls of your feet, bouncing off the floor.
+cue: Stiff ankles.
+cue: Quick contacts.
+cue: Stay tall.
+
+## Frog Jump | Legs | bodyweight | power | aka Frog Jump
+how: Squat low with your hands near the floor.
+how: Jump forward as far as you can and land back in the squat.
+cue: Land soft.
+cue: Swing your arms.
+cue: Reset each jump.
+
+## 180 Jump | Legs | bodyweight | power | aka Rotational Jump, 180 degree jump
+how: Squat down, then jump and turn halfway around in the air.
+how: Land softly facing the other way, then jump back.
+cue: Land soft.
+cue: Turn with your whole body.
+cue: Stick the landing.
+
+## Lateral Hop | Legs | bodyweight | cardio | aka Mini Band Lateral Hops, Agility: Side to Side Hops, Agility: In/Out Hops, Agility: 90-Degree Hops, side to side hops
+how: Stand with your feet together beside a line.
+how: Hop side to side over the line, landing softly each time.
+cue: Light, quick feet.
+cue: Small hops.
+cue: Stay on the balls of your feet.
+
+## Single Leg Hop | Legs | bodyweight | power | aka Agility: Single-Leg Forward Hops, Alternating Single-Leg Forward Hop, 1/2 Kneel to High Knee Hop
+how: Stand on one leg.
+how: Hop forward and land softly on the same leg, then repeat.
+cue: Stick each landing.
+cue: Knee over toes.
+cue: Small hops to start.
+
+## Agility Ladder Steps | Cardio | bodyweight | cardio | aka Agility: Crossover Steps, Agility: Dissociation Steps, Agility: In/Out Steps, Agility: Side to Side Steps
+how: Stand at the start of a ladder or line on the floor.
+how: Step quickly in and out of the boxes in the pattern your coach sets.
+cue: Light, quick feet.
+cue: Arms pump.
+cue: Accuracy first, then speed.
+
+## Fast Feet | Cardio | bodyweight | cardio | aka Fast Feet
+how: Stand in a half squat on the balls of your feet.
+how: Run on the spot as fast as you can.
+cue: Stay low.
+cue: Tiny, quick steps.
+cue: Arms pump.
+
+## Carioca | Cardio | bodyweight | warmup | aka Carioca (Karaoke) Crossover Shuffle
+how: Move sideways crossing one foot in front, then behind, the other.
+how: Turn your hips with each step and keep going for the distance.
+cue: Hips turn, shoulders stay square.
+cue: Light feet.
+cue: Do both directions.
+
+## Shuttle Run | Cardio | bodyweight | cardio | aka Shuttle Run, Lateral Shuttle Run
+how: Run to a line, touch it, then run back to the start.
+how: Repeat for the set number of lengths.
+cue: Stay low on the turns.
+cue: Touch the line.
+cue: Sprint between lines.
+
+## Jog on the Spot | Cardio | bodyweight | cardio | aka Jog On The Spot, Running in Place, Marching On The Spot, wall drill march
+how: Jog or march on the spot.
+how: Keep a steady rhythm for the set time.
+cue: Land softly.
+cue: Arms swing.
+cue: Steady breathing.
+
+## Walking | Cardio | bodyweight | cardio | aka Walking, walk
+how: Walk at a brisk pace.
+how: Keep going for the set time or distance.
+cue: Arms swing.
+cue: Tall posture.
+cue: Pace you could just hold a chat at.
+
+## Double Under | Cardio | functional | cardio | aka Double Under
+how: Jump rope with a slightly higher jump.
+how: Spin the rope twice under your feet on each jump.
+cue: Wrists spin the rope.
+cue: Jump straight up.
+cue: Elbows close to your sides.
+
+## A Skip | Cardio | bodyweight | warmup | aka A skips, Bodyweight A-skip, Heel Lift Skips, High Knee Skipping
+how: Skip forward, driving one knee up to hip height with each skip.
+how: Push the foot down under your hips as you land.
+cue: Tall posture.
+cue: Opposite arm drives.
+cue: Quick contacts.
+
+## B Skip | Cardio | bodyweight | warmup | aka Bodyweight B-skip
+how: Skip forward, lift the knee, then kick the lower leg out straight.
+how: Paw the foot back down under your hips.
+cue: Tall posture.
+cue: Pull the foot back down.
+cue: Rhythm over speed.
+
+## Arm Circles | Shoulders | bodyweight | warmup | aka Arm Circle, Alternating Arm Hug
+how: Stand with your arms out to the sides.
+how: Make circles, small to big, forwards then backwards.
+cue: Relaxed shoulders.
+cue: Grow the circles.
+cue: Both directions.
+
+## Leg Swings | Legs | bodyweight | warmup | aka Forward Leg Swing, Lateral Leg Swing
+how: Hold a wall for balance and stand on one leg.
+how: Swing the other leg forwards and back, or side to side.
+cue: Stay tall.
+cue: Grow the swing.
+cue: Both legs.
+
+## Walking High Kick | Legs | bodyweight | warmup | aka Alternating High Kick, toy soldier
+how: Walk forward, kicking one straight leg up towards your opposite hand.
+how: Step down and repeat with the other leg.
+cue: Leg as straight as is comfortable.
+cue: Tall posture.
+cue: Controlled kicks.
+
+## Walking Knee Hug | Legs | bodyweight | warmup | aka Alternating Knee Hug
+how: Walk forward and hug one knee to your chest, rising onto your toes.
+how: Step down and repeat with the other knee.
+cue: Stand tall.
+cue: Pull the knee in.
+cue: Rise onto the toes.
+
+## Floor Sweep | Legs | bodyweight | warmup | aka Alternating Floor Sweep, hamstring sweep
+how: Step one heel forward with the toes up.
+how: Hinge and sweep your hands along the floor past the foot, then switch.
+cue: Front leg straight.
+cue: Back flat.
+cue: Smooth sweeps.
+
+## 90 90 Hip Switch | Glutes | bodyweight | mobility | aka 90-90 Hip Rotations, 90-90 Hip Switch, 90-90 Hip Windshield Wipers
+how: Sit with both knees bent to 90 degrees, one in front and one to the side.
+how: Rotate both knees to the other side without using your hands if you can.
+cue: Sit tall.
+cue: Slow switches.
+cue: Use your hands for help at first.
+
+## Ankle Mobility | Legs | bodyweight | mobility | aka Ankle Alphabets, Ankle Dorsiflexion, Ankle Inversion and Eversion, Ankle Plantar and Dorsiflexion, Ankle Plantarflexion, Supine Ankle Circles
+how: Sit or lie with one foot free to move.
+how: Move the ankle through its full range: up, down, in, out and in circles.
+cue: Slow, full movements.
+cue: Only the ankle moves.
+cue: Both feet.
+
+## Frog Rock Back | Glutes | bodyweight | mobility | aka Frog Rockbacks, Frog + Hip Internal Rotation Lift-Offs, Frog T-Spine Rotations
+how: Kneel on all fours with your knees wide and feet in line with your knees.
+how: Rock your hips back towards your heels, then forward again.
+cue: Back flat.
+cue: Go only as far as is comfortable.
+cue: Breathe slowly.
+
+## Jefferson Curl | Back | bodyweight | mobility | aka Jefferson Curl
+how: Stand on a box holding a very light weight.
+how: Roll down one vertebra at a time towards your toes, then roll back up.
+cue: Very light or no weight.
+cue: Slow, one segment at a time.
+cue: Stop before any pain.
+
+## Pretzel Stretch | Glutes | bodyweight | mobility | aka Modified Pretzel, Modified Pretzel Full Progression, Modified Pretzel on Elbows, Modified Pretzel with Side Bend, Sprawling Pretzel
+how: Lie on your side, bend the top knee forward and the bottom heel back.
+how: Rotate your chest open and hold, breathing slowly.
+cue: Keep the top knee down.
+cue: Let your chest open.
+cue: Hold 30 seconds each side.
+
+## Thoracic Rotation | Back | bodyweight | mobility | aka Side Lying Thoracic Rotation, Table Top Full Arm Thoracic Rotation, Table Top Half Arm Thoracic Rotation, T-Spine Rotation with Reach, T-Spine Rotations with Rib Grab, open book
+how: Kneel on all fours or lie on your side with knees bent.
+how: Rotate your upper back to open your chest, then return.
+cue: Hips stay still.
+cue: Follow your hand with your eyes.
+cue: Slow and smooth.
+
+## Hip Rotation Drill | Glutes | bodyweight | mobility | aka Side-Lying Hip Axial Rotations, Supine Hip Axial Rotations, Side-Lying Hip Circles, Squatting Internal Alternating Rotation, Squatting Internal and External Rotation
+how: Lie or squat with your hips relaxed.
+how: Rotate one thigh in and out slowly through a comfortable range.
+cue: Slow and controlled.
+cue: Pain free range only.
+cue: Both sides.
+
+## Chin Tuck | Other | bodyweight | mobility | aka Supine Chin Tucks, Prone Neck Extensions
+how: Lie on your back or stand tall.
+how: Gently draw your chin straight back, hold, then relax.
+cue: Nod, don't lift your head.
+cue: Gentle.
+cue: Hold 3 to 5 seconds.
+
+## Trap 3 Raise | Back | bodyweight | accessory | aka Trap 3 Raise, Single Arm Trap 3 Raise
+how: Lean on a bench with one hand and let the other arm hang.
+how: Raise the arm up and out at an angle with your thumb up, then lower.
+cue: Thumb up.
+cue: Squeeze below your shoulder blade.
+cue: Very light or no weight.
+
+## Prone Y T W | Back | bodyweight | accessory | aka Prone y-t-w, Is Ys and Ts, Y-raise, V Raise
+how: Lie face down on the floor or an incline bench.
+how: Raise your arms into a Y, then a T, then a W shape, lowering between each.
+cue: Thumbs up.
+cue: Squeeze your upper back.
+cue: Small, slow lifts.
