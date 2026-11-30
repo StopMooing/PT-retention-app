@@ -30,6 +30,16 @@ export function defaultTrainingDays(dayCount) {
   return DEFAULT_DAYS[n] ?? ALL_DAYS
 }
 
+// The client's own training days (from their starting questions) when they gave enough for
+// this program: all of them when the count matches, else an even spread across them (Mon to
+// Sat for 3 days gives Mon, Wed, Fri). Too few or none: the usual days.
+export function trainingDaysFor(dayCount, preferred) {
+  const n = requiredDays(dayCount)
+  const days = [...new Set((preferred ?? []).map(Number).filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b)
+  if (n === 0 || days.length < n) return defaultTrainingDays(dayCount)
+  return Array.from({ length: n }, (_, i) => days[Math.floor((i * days.length) / n)])
+}
+
 // Next Monday, or today when today is a Monday.
 export function defaultStartDate(today = toLocalDateStr()) {
   const wd = isoWeekday(today)

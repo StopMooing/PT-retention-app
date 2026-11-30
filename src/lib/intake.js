@@ -14,9 +14,10 @@ export const INTAKE_EQUIPMENT = [
 export const INTAKE_EXPERIENCE = [
   ['new', 'New to training'], ['some', 'Some experience'], ['experienced', 'I train regularly'],
 ]
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const label = (list, v) => list.find(([k]) => k === v)?.[1] ?? null
 
-const COLS = 'client_id, goals, goal_note, injuries, days_per_week, equipment, experience, created_at, updated_at'
+const COLS = 'client_id, goals, goal_note, injuries, days_per_week, training_days, equipment, experience, created_at, updated_at'
 
 export async function fetchIntake(clientId) {
   const { data, error } = await supabase.from('client_intake').select(COLS).eq('client_id', clientId).maybeSingle()
@@ -30,7 +31,9 @@ export async function saveIntake(clientId, answers) {
     goals: answers.goals ?? [],
     goal_note: answers.goal_note?.trim().slice(0, 1000) || null,
     injuries: answers.injuries?.trim().slice(0, 1000) || null,
-    days_per_week: answers.days_per_week || null,
+    // The weekdays they can train (1 Monday .. 7 Sunday); days a week is how many.
+    training_days: answers.training_days?.length ? [...answers.training_days].sort((a, b) => a - b) : null,
+    days_per_week: answers.training_days?.length || answers.days_per_week || null,
     equipment: answers.equipment || null,
     experience: answers.experience || null,
     updated_at: new Date().toISOString(),
@@ -47,7 +50,7 @@ export function intakeLines(row) {
     row.goals?.length && { label: 'Goals', text: row.goals.map((g) => label(INTAKE_GOALS, g)).filter(Boolean).join(', ') },
     row.goal_note && { label: 'In their words', text: row.goal_note },
     row.injuries && { label: 'Injuries or pain', text: row.injuries },
-    row.days_per_week && { label: 'Days a week', text: String(row.days_per_week) },
+    row.training_days?.length ? { label: 'Can train', text: row.training_days.map((d) => WEEKDAYS[d - 1]).join(', ') } : row.days_per_week && { label: 'Days a week', text: String(row.days_per_week) },
     row.equipment && { label: 'Trains with', text: label(INTAKE_EQUIPMENT, row.equipment) },
     row.experience && { label: 'Experience', text: label(INTAKE_EXPERIENCE, row.experience) },
   ].filter(Boolean)

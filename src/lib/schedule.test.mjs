@@ -1,6 +1,6 @@
 // Self-check for the calendar plan. Run: node src/lib/schedule.test.mjs
 import assert from 'node:assert/strict'
-import { programPlan, defaultTrainingDays, defaultStartDate, planSummary, planSessionCount, clientEarliestStart, planReady } from './schedule.js'
+import { programPlan, defaultTrainingDays, trainingDaysFor, defaultStartDate, planSummary, planSessionCount, clientEarliestStart, planReady } from './schedule.js'
 
 const days = [{ id: 'd1' }, { id: 'd2' }, { id: 'd3' }, { id: 'd4' }]
 
@@ -70,3 +70,11 @@ console.log('schedule.test.mjs: all checks passed')
   assert.deepEqual(p.map((r) => r.scheduled_date), ['2026-11-17', '2026-11-19', '2026-11-24', '2026-11-26', '2026-12-01', '2026-12-03'])
 }
 console.log('schedule.test.mjs: week-by-week checks passed')
+
+// The client's own days: exact match, an even spread, or the usual days when too few.
+assert.deepEqual(trainingDaysFor(3, [1, 3, 5]), [1, 3, 5])
+assert.deepEqual(trainingDaysFor(3, [6, 1, 2, 3, 4, 5]), [1, 3, 5])
+assert.deepEqual(trainingDaysFor(2, [2, 4, 6, 7]), [2, 6])
+assert.deepEqual(trainingDaysFor(4, [1, 3]), [1, 2, 4, 5])
+assert.deepEqual(trainingDaysFor(3, null), [1, 3, 5])
+console.log('trainingDaysFor: all good')

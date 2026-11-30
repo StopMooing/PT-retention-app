@@ -21,12 +21,15 @@ export default function NudgeSheet(props) {
 const TITLES = {
   followup: (n) => `Follow up with ${n}`,
   checkin: (n) => `Check-in reminder for ${n}`,
+  task_photos: (n) => `Photos reminder for ${n}`,
+  task_weigh_in: (n) => `Weigh-in reminder for ${n}`,
+  task_measurements: (n) => `Measurements reminder for ${n}`,
   program: (n) => `${n}'s next block`,
   welcome: (n) => `Welcome ${n} back`,
   pb: (n) => `Celebrate ${n}'s new best`,
 }
 // reach_outs.kind has no 'pb': a celebration is logged as a general reach-out.
-const LOG_KIND = { pb: 'general' }
+const LOG_KIND = { pb: 'general', task_photos: 'checkin', task_weigh_in: 'checkin', task_measurements: 'checkin' }
 
 function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKind, reason: forcedReason }) {
   const list = useMemo(() => clients ?? [], [clients])

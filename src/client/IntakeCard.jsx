@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { ClipboardList } from 'lucide-react'
 import { Card, Button, Sheet } from '../ui'
-import { fetchIntake, saveIntake, intakeLater, setIntakeLater, INTAKE_GOALS, INTAKE_EQUIPMENT, INTAKE_EXPERIENCE } from '../lib/intake'
+import { fetchIntake, saveIntake, intakeLater, setIntakeLater, INTAKE_GOALS, INTAKE_EQUIPMENT, INTAKE_EXPERIENCE, WEEKDAYS } from '../lib/intake'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 
@@ -32,12 +32,13 @@ function Question({ title, hint, children }) {
 const area = 'w-full min-h-[84px] px-4 py-3 rounded-[16px] border border-line-strong bg-surface text-ink text-[16px] placeholder:text-faint outline-none focus:border-accent resize-none'
 
 function IntakeSheet({ open, onClose, clientId, coach, onSaved }) {
-  const [a, setA] = useState({ goals: [], goal_note: '', injuries: '', days_per_week: null, equipment: null, experience: null })
+  const [a, setA] = useState({ goals: [], goal_note: '', injuries: '', training_days: [], equipment: null, experience: null })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const set = (k, v) => setA((p) => ({ ...p, [k]: v }))
   const toggleGoal = (g) => set('goals', a.goals.includes(g) ? a.goals.filter((x) => x !== g) : [...a.goals, g])
-  const ready = a.goals.length > 0 && a.days_per_week && a.equipment && a.experience
+  const toggleDay = (d) => set('training_days', a.training_days.includes(d) ? a.training_days.filter((x) => x !== d) : [...a.training_days, d])
+  const ready = a.goals.length > 0 && a.training_days.length > 0 && a.equipment && a.experience
 
   async function save() {
     setSaving(true)
@@ -69,13 +70,13 @@ function IntakeSheet({ open, onClose, clientId, coach, onSaved }) {
         <Question title="Any injuries or pain we should know about?" hint="Leave it blank if there's nothing.">
           <textarea className={area} maxLength={1000} placeholder="For example: sore lower back after long days sitting" value={a.injuries} onChange={(e) => set('injuries', e.target.value)} />
         </Question>
-        <Question title="How many days a week can you train?">
+        <Question title="Which days can you usually train?" hint={a.training_days.length ? `${a.training_days.length} ${a.training_days.length === 1 ? 'day' : 'days'} a week` : 'Tap every day that works.'}>
           <div className="grid grid-cols-7 gap-1.5">
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+            {WEEKDAYS.map((label, i) => (
               <button
-                key={n} type="button" onClick={() => set('days_per_week', n)} aria-pressed={a.days_per_week === n}
-                className={cx('h-11 rounded-[14px] text-[15px] font-bold tabular-nums', a.days_per_week === n ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink')}
-              >{n}</button>
+                key={label} type="button" onClick={() => toggleDay(i + 1)} aria-pressed={a.training_days.includes(i + 1)}
+                className={cx('h-11 rounded-[14px] text-[13px] font-bold', a.training_days.includes(i + 1) ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink')}
+              >{label}</button>
             ))}
           </div>
         </Question>

@@ -83,3 +83,18 @@ export function AddClientSheet({ open, onClose, onSave }) {
     </Sheet>
   )
 }
+
+// Sessions in each of the last 4 weeks as small bars, this week's dark, with its count.
+export function WeekBars({ weeks }) {
+  const max = Math.max(3, ...weeks)
+  return (
+    <span className="inline-flex items-end gap-1 h-7" aria-label={`Sessions in the last 4 weeks: ${weeks.join(', ')}`}>
+      {weeks.map((n, i) => (
+        <span key={i} className="flex flex-col items-center justify-end gap-0.5 w-5 h-full">
+          <span className={`w-full rounded-[3px] ${i === 3 ? 'bg-accent' : 'bg-line-strong'}`} style={{ height: `${Math.max(8, (n / max) * 100)}%` }} />
+        </span>
+      ))}
+      <span className="text-[13px] font-bold text-ink tabular-nums ml-1">{weeks[3]}</span>
+    </span>
+  )
+}

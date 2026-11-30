@@ -9,7 +9,9 @@ import { Panel } from './parts'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt } from '../lib'
 import StartPlanFields from '../../lib/StartPlanFields'
 import { prescriptionText } from '../../lib/setTargets.js'
-import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, planSessionCount, daysPerWeek, PAST_START_NOTE } from '../../lib/schedule.js'
+import { defaultStartDate, defaultTrainingDays, trainingDaysFor, planReady, planWeeks, planSessionCount, daysPerWeek, PAST_START_NOTE } from '../../lib/schedule.js'
+import { fetchIntake } from '../../lib/intake'
+import ProgramBlocks from './ProgramBlocks'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -213,15 +215,26 @@ function FindWorkoutSheet({ open, date, onClose, allPrograms, allProgramWorkouts
   )
 }
 
-function AssignProgramSheet({ open, onClose, clientName, allPrograms, allProgramWorkouts, programAssignment, onAssign }) {
+// Assign or change the client's program, or (queue) line up the next block to start after
+// the current one. Training days start from the days the client said they can train.
+const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, allProgramWorkouts, programAssignment, onAssign, queue = false, queueStart = null }) {
   const today = toLocalDateStr()
+  const firstStart = () => (queue && queueStart ? queueStart : defaultStartDate(today))
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
-  const [startDate, setStartDate] = useState(() => defaultStartDate(today))
+  const [startDate, setStartDate] = useState(firstStart)
   const [trainingDays, setTrainingDays] = useState([])
-  function close() { setSearch(''); setSelected(null); setError(null); setStartDate(defaultStartDate(today)); onClose() }
+  const [preferred, setPreferred] = useState(null) // the client's own training days, if they said
+  useEffect(() => {
+    if (!open || !clientId) return
+    let live = true
+    fetchIntake(clientId).then(({ data }) => { if (live) setPreferred(data?.training_days?.length ? data.training_days : null) })
+    return () => { live = false }
+  }, [open, clientId])
+  function close() { setSearch(''); setSelected(null); setError(null); setStartDate(firstStart()); onClose() }
   // Single ready-made workouts are for one-off sessions, not a whole program.
   const list = allPrograms.filter((p) => !(p.readyMade && p.kind === 'workout') && p.name?.toLowerCase().includes(search.toLowerCase()))
   const dayCount = (p) => daysPerWeek(allProgramWorkouts.filter((pw) => pw.program_id === p.id))
@@ -230,7 +243,8 @@ function AssignProgramSheet({ open, onClose, clientName, allPrograms, allProgram
   function pick(p) {
     if (selected?.id === p.id) { setSelected(null); return }
     setSelected(p)
-    setTrainingDays(defaultTrainingDays(dayCount(p)))
+    setTrainingDays(preferred ? trainingDaysFor(dayCount(p), preferred) : defaultTrainingDays(dayCount(p)))
+    if (queue && queueStart) setStartDate(queueStart)
   }
   async function assign() {
     setSaving(true)
@@ -238,20 +252,25 @@ function AssignProgramSheet({ open, onClose, clientName, allPrograms, allProgram
     const res = await onAssign(selected, { startDate, trainingDays })
     setSaving(false)
     if (res?.ok) close()
-    else setError("Couldn't assign that program. Try again.")
+    else setError(queue ? "Couldn't line that up. Try again." : "Couldn't assign that program. Try again.")
   }
   return (
     <Sheet
       open={open}
       onClose={close}
-      title={programAssignment ? 'Change program' : 'Assign a program'}
+      title={queue ? 'Line up the next block' : programAssignment ? 'Change program' : 'Assign a program'}
       footer={
         <Button block size="lg" disabled={!ready || saving} onClick={assign}>
-          {saving ? 'Assigning' : selected ? `Assign ${selected.name}` : 'Choose a program'}
+          {saving ? (queue ? 'Lining up' : 'Assigning') : selected ? `${queue ? 'Line up' : 'Assign'} ${selected.name}` : 'Choose a program'}
         </Button>
       }
     >
-      <p className="text-[13px] text-muted -mt-1 mb-3">Pick a program, when {clientName} starts and the days they train. Every week goes on the schedule.</p>
+      <p className="text-[13px] text-muted -mt-1 mb-3">
+        {queue
+          ? `Pick what ${clientName} does after ${programAssignment?.programs?.name || 'this program'}. Its sessions go on the calendar now, and it becomes their program on the start day.`
+          : `Pick a program, when ${clientName} starts and the days they train. Every week goes on the schedule.`}
+      </p>
+      {preferred && <p className="text-[13px] text-ink bg-surface-2 rounded-[14px] px-4 py-2.5 mb-3">{clientName} can usually train {preferred.map((d) => WEEKDAY_NAMES[d - 1]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Their days are picked from these.</p>}
       <label className="relative block mb-2">
         <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" />
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search programs" className="w-full h-11 pl-11 pr-4 rounded-full border border-line-strong bg-surface text-ink placeholder:text-faint outline-none focus:border-accent" />
@@ -295,7 +314,7 @@ function AssignProgramSheet({ open, onClose, clientName, allPrograms, allProgram
               <Field label="Start date" type="date" value={startDate} onChange={(e) => e.target.value && setStartDate(e.target.value)} />
             </>
           )}
-          {programAssignment && (
+          {programAssignment && !queue && (
             <p className="text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3 mt-4">
               This replaces <span className="font-bold text-ink">{programAssignment.programs?.name}</span>. Its upcoming sessions come off {clientName}'s calendar. Completed ones stay.
             </p>
@@ -485,6 +504,7 @@ export default function TrainingTab(props) {
   const [start, setStart] = useState(() => mondayOf(new Date()))
   const [addDate, setAddDate] = useState(null)
   const [autoOpen, setAutoOpen] = useState(false)
+  const [queueOpen, setQueueOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [dragging, setDragging] = useState(null)
@@ -550,6 +570,11 @@ export default function TrainingTab(props) {
         </div>
       </Card>
       {notice && <p role="status" className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">{notice}</p>}
+      <ProgramBlocks
+        client={client} programAssignment={programAssignment} programWorkouts={programWorkouts}
+        allPrograms={allPrograms} allProgramWorkouts={allProgramWorkouts}
+        refreshKey={props.blocksKey} onLineUp={() => setQueueOpen(true)} onUnqueue={props.onUnqueueProgram}
+      />
       <ClientMadePrograms client={client} />
 
       <Segmented
@@ -660,6 +685,7 @@ export default function TrainingTab(props) {
       <AssignProgramSheet
         open={assignOpen}
         onClose={() => setAssignOpen(false)}
+        clientId={client.id}
         clientName={firstName(client.full_name)}
         allPrograms={allPrograms}
         allProgramWorkouts={allProgramWorkouts}
@@ -674,6 +700,19 @@ export default function TrainingTab(props) {
           return res
         }}
       />
+      {queueOpen && (
+        <AssignProgramSheet
+          open queue
+          queueStart={props.nextBlockStart}
+          onClose={() => setQueueOpen(false)}
+          clientId={client.id}
+          clientName={firstName(client.full_name)}
+          allPrograms={allPrograms}
+          allProgramWorkouts={allProgramWorkouts}
+          programAssignment={programAssignment}
+          onAssign={props.onQueueProgram}
+        />
+      )}
       {autoOpen && (
         <AutoScheduleSheet
           open

@@ -7,6 +7,7 @@ import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, form
 import { weightSeries, weekStreak } from '../../client/metrics'
 import Measurements from '../../lib/Measurements'
 import StartingAnswers from './StartingAnswers'
+import CheckinTasks from './CheckinTasks'
 
 const PERIODS = [
   { value: '14', label: '2 wks' },
@@ -326,6 +327,7 @@ export default function OverviewTab(props) {
           </div>
         )}
         <StartingAnswers clientId={props.client.id} />
+        <CheckinTasks client={props.client} coachId={props.client.pt_id} />
         <Feeling {...props} />
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />

@@ -8,6 +8,7 @@ import { clientStatus, sessionsLast7, toLocalDateStr, addDays, awaitingReply, la
 import { fetchReachOuts, latestByClient } from './reachOuts'
 import { latestPB } from '../client/metrics'
 import { useMessageEvent, READ, INCOMING } from './messages/events'
+import { fetchTasks, fetchTaskEntries, withStatus } from '../lib/clientTasksData'
 
 export function useCoachClients(user) {
   const [clients, setClients] = useState([])
@@ -19,6 +20,8 @@ export function useCoachClients(user) {
   const [reachOuts, setReachOuts] = useState([])
   const [assignments, setAssignments] = useState([]) // active programs, with their days
   const [personalBests, setPersonalBests] = useState([]) // est. 1RM bests from the last 7 days
+  const [queued, setQueued] = useState([]) // programs lined up to start next
+  const [tasks, setTasks] = useState([]) // check-in tasks with their status
   const [loading, setLoading] = useState(true)
 
   async function fetchData() {
@@ -50,12 +53,13 @@ export function useCoachClients(user) {
       .order('logged_at', { ascending: false })
       .limit(1)
       .then(({ data }) => data?.[0] ?? null)))
-    // Active programs and their days, for "finishes this week" (weeks come from the days).
+    // Active and queued programs and their days, for "finishes this week" (weeks come from
+    // the days) and what's lined up next.
     const programs = supabase
       .from('program_assignments')
-      .select('id, client_id, start_date, programs(id, name, description)')
+      .select('id, client_id, start_date, is_active, queued, programs(id, name, description)')
       .in('client_id', clientIds)
-      .eq('is_active', true)
+      .or('is_active.eq.true,queued.eq.true')
       .then(async ({ data }) => {
         const rows = data ?? []
         const ids = [...new Set(rows.map((a) => a.programs?.id).filter(Boolean))]
@@ -63,7 +67,8 @@ export function useCoachClients(user) {
         const { data: days } = await supabase.from('program_workouts').select('program_id, week_number').in('program_id', ids)
         return rows.map((a) => ({ ...a, days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
       })
-    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }] = await Promise.all([
+    const taskLoad = fetchTasks(clientIds).then(async (rows) => withStatus(rows, await fetchTaskEntries(rows)))
+    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }, taskRows] = await Promise.all([
       supabase
         .from('checkins')
         .select('id, client_id, submitted_at, training_score, energy_score, blocker, notes, coach_reply')
@@ -92,10 +97,13 @@ export function useCoachClients(user) {
         .in('client_id', clientIds)
         .eq('pb_type', '1rm')
         .gte('achieved_at', addDays(today, -7)),
+      taskLoad,
     ])
+    setTasks(taskRows)
     setPersonalBests(pbRows ?? [])
     setReachOuts(reachRows)
-    setAssignments(assignRows)
+    setAssignments(assignRows.filter((a) => a.is_active))
+    setQueued(assignRows.filter((a) => a.queued))
     const older = lastLog.filter((l) => l && !(logRows ?? []).some((r) => r.client_id === l.client_id))
     setCheckins(checkinRows ?? [])
     setWorkoutLogs([...(logRows ?? []), ...older])
@@ -157,6 +165,7 @@ export function useCoachClients(user) {
     const paused = isPaused(c)
     const since = breakEnd(c)
     const assignment = assignments.find((a) => a.client_id === c.id) ?? null
+    const ownTasks = tasks.filter((t) => t.client_id === c.id)
     return {
       ...c,
       lastCheckIn,
@@ -176,6 +185,10 @@ export function useCoachClients(user) {
       checkinLate: checkinDaysLate(own, undefined, since),
       lastCheckinDay: dayOf(lastCheckIn),
       programEnd: programEnding({ assignment, days: assignment?.days }),
+      queued: queued.find((a) => a.client_id === c.id) ?? null,
+      tasks: ownTasks,
+      // The check-in task most overdue, for Needs you.
+      lateTask: ownTasks.filter((t) => t.st.state === 'late').sort((a, b) => b.st.late - a.st.late)[0] ?? null,
       // Same rule as the client's Home card (latestPB), over the last 3 days.
       newPb: latestPB(personalBests.filter((p) => p.client_id === c.id), 3),
     }

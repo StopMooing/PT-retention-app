@@ -9,9 +9,10 @@ import { supabase } from '../supabase'
 import { Card, Button, Chip, Segmented, Avatar, EmptyState, Mark } from '../ui'
 import { STATUS, relativeDay, formatDate, toLocalDateStr, addDays, programWeekLine } from './lib'
 import { useCoachClients } from './useCoachClients'
-import { Pager, InviteButton, AddClientSheet } from './clientParts'
+import { Pager, InviteButton, AddClientSheet, WeekBars } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import NudgeSheet from './NudgeSheet'
+import QuickLook from './QuickLook'
 import { fetchAllPages } from '../lib/exerciseLibrary'
 import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
 
@@ -54,20 +55,6 @@ function sessionsByWeek(logs, today = toLocalDateStr()) {
   })
 }
 
-function WeekBars({ weeks }) {
-  const max = Math.max(3, ...weeks)
-  return (
-    <span className="inline-flex items-end gap-1 h-7" aria-label={`Sessions in the last 4 weeks: ${weeks.join(', ')}`}>
-      {weeks.map((n, i) => (
-        <span key={i} className="flex flex-col items-center justify-end gap-0.5 w-5 h-full">
-          <span className={cx('w-full rounded-[3px]', i === 3 ? 'bg-accent' : 'bg-line-strong')} style={{ height: `${Math.max(8, (n / max) * 100)}%` }} />
-        </span>
-      ))}
-      <span className="text-[13px] font-bold text-ink tabular-nums ml-1">{weeks[3]}</span>
-    </span>
-  )
-}
-
 const muted = (text) => <span className="text-muted">{text}</span>
 
 // Each view: its columns (label, width, cell, sort value) and a one-line version for phones.
@@ -99,6 +86,7 @@ function buildViews({ extras }) {
   const checkinCell = (c) => (c.awaitingCheckin && !c.archived_at ? <span className="font-bold text-warn">To reply</span> : c.lastCheckIn ? relativeDay(c.lastCheckIn) : muted('Never'))
 
   return {
+    helpers: { food, body, scores, best, program },
     summary: {
       label: 'Summary',
       cols: [
@@ -165,8 +153,9 @@ export default function ClientsPage({ user }) {
   const [nudge, setNudge] = useState(null)
 
   const extras = useExtras(useMemo(() => clients.map((c) => c.id), [clients]))
-  const views = buildViews({ extras })
+  const { helpers, ...views } = buildViews({ extras })
   const v = views[view]
+  const [look, setLook] = useState(null) // client shown in the quick look
 
   const q = search.trim().toLowerCase()
   const base = (showArchived ? archived : active)
@@ -211,6 +200,8 @@ export default function ClientsPage({ user }) {
         onSent={(msgs) => setLatestMsg((prev) => ({ ...prev, ...Object.fromEntries(msgs.map((m) => [m.client_id, m])) }))}
         onLogged={(rows) => { if (rows.length) setReachOuts((prev) => [...rows, ...prev]) }}
       />
+
+      {look && <QuickLook client={look} helpers={helpers} weeks={sessionsByWeek(look.logs)} onClose={() => setLook(null)} onOpen={() => navigate(`/clients/${look.id}`)} onMessage={() => navigate(`/messages/${look.id}`)} />}
 
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
@@ -292,8 +283,8 @@ export default function ClientsPage({ user }) {
                 <li key={c.id}>
                   <div
                     role="link" tabIndex={0}
-                    onClick={() => navigate(`/clients/${c.id}`)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/clients/${c.id}`) }}
+                    onClick={() => setLook(c)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') setLook(c) }}
                     className="flex md:grid gap-3 md:gap-4 items-center px-4 py-3 min-h-[64px] cursor-pointer hover:bg-surface-2 transition-colors"
                     style={{ gridTemplateColumns: grid }}
                   >

@@ -15,6 +15,7 @@ import {
 } from './metrics'
 import { MilestoneCard, WeekRecapCard } from './Milestones'
 import IntakeCard from './IntakeCard'
+import TasksCard from './TasksCard'
 import CheckinSheet from './CheckinSheet'
 import DailyCheckinSheet from './DailyCheckinSheet'
 import HabitsCard from './HabitsCard'
@@ -354,6 +355,7 @@ export default function HomeTab({
         </div>
       )}
 
+      {hasCoach && !onBreak && <TasksCard client={client} onGoTab={onGoTab} />}
       <DailyCard todays={todaysDaily} onOpen={() => setDailyOpen(true)} />
       <HabitsCard client={client} showToast={showToast} />
 

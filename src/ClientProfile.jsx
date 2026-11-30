@@ -22,7 +22,8 @@ import { fetchUnreadCounts, saveCheckinReply } from './lib/messages'
 import { useMessageEvent, READ, REPLIED } from './coach/messages/events'
 import WorkoutSheet from './coach/profile/WorkoutSheet'
 import EditDetailsSheet from './coach/profile/EditDetailsSheet'
-import { programPlan, planWeeks } from './lib/schedule.js'
+import { programPlan, planWeeks, planEndDate, defaultStartDate } from './lib/schedule.js'
+import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
 
 const TABS = [
@@ -54,6 +55,7 @@ export default function ClientProfile({ user }) {
   const [dailyCheckins, setDailyCheckins] = useState([])
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [programAssignment, setProgramAssignment] = useState(null)
+  const [blocksKey, setBlocksKey] = useState(0) // bumps to reload Program blocks
   const [habits, setHabits] = useState([])
   const [habitLogs, setHabitLogs] = useState([])
   const [mealPlan, setMealPlan] = useState(null)
@@ -231,6 +233,15 @@ export default function ClientProfile({ user }) {
   useMessageEvent(REPLIED, useCallback((ci) => {
     if (ci.client_id === clientId) setCheckins((prev) => prev.map((c) => (c.id === ci.id ? { ...c, coach_reply: ci.coach_reply, replied_at: ci.replied_at } : c)))
   }, [clientId]))
+
+  // The next block starts the day after the current program's last planned day (or next
+  // Monday when that has passed or there's no program).
+  const nextBlockStart = (() => {
+    const first = defaultStartDate(toLocalDateStr())
+    if (!programAssignment?.start_date) return first
+    const after = addDays(planEndDate(programAssignment.start_date, planWeeks(programAssignment.programs, programWorkouts)), 1)
+    return after > toLocalDateStr() ? after : first
+  })()
 
   if (loading) {
     return (
@@ -508,7 +519,7 @@ export default function ClientProfile({ user }) {
       // One active program per client: switch the old one off first, and back on if the new
       // one fails to save, so the client is never left without a program.
       if (programAssignment) {
-        const { error: offError } = await supabase.from('program_assignments').update({ is_active: false }).eq('id', programAssignment.id)
+        const { error: offError } = await supabase.from('program_assignments').update({ is_active: false, ended_at: new Date().toISOString() }).eq('id', programAssignment.id)
         if (offError) throw offError
       }
       const { data: { user } } = await supabase.auth.getUser()
@@ -518,7 +529,7 @@ export default function ClientProfile({ user }) {
         .select('id, start_date, assigned_by, programs(id, name, description)')
         .single()
       if (error) {
-        if (programAssignment) await supabase.from('program_assignments').update({ is_active: true }).eq('id', programAssignment.id)
+        if (programAssignment) await supabase.from('program_assignments').update({ is_active: true, ended_at: null }).eq('id', programAssignment.id)
         throw error
       }
       setProgramAssignment(newAssignment)
@@ -545,12 +556,43 @@ export default function ClientProfile({ user }) {
     }
   }
 
+  // Lines up the next block: saved as queued (inactive until its start day, when the database
+  // makes it the active program) and its sessions go on the calendar now.
+  async function handleQueueProgram(program, { startDate, trainingDays }) {
+    if (!program || !startDate) return { ok: false }
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error } = await supabase.from('program_assignments')
+        .insert({ client_id: clientId, program_id: program.id, assigned_by: user.id, start_date: startDate, is_active: false, queued: true })
+      if (error) throw error
+      const { data: pwData } = await supabase.from('program_workouts').select('id, name, day_number, week_number, program_id').eq('program_id', program.id)
+      const plan = programPlan({ days: pwData ?? [], weeks: planWeeks(program, pwData ?? []), startDate, trainingDays })
+      const { error: planError } = await schedulePlan(plan, user.id)
+      setBlocksKey((k) => k + 1)
+      return { ok: true, scheduleFailed: !!planError }
+    } catch (e) {
+      console.error('Line up block error:', e)
+      return { ok: false }
+    }
+  }
+
+  // Takes the lined-up block off, with its sessions from its start day on.
+  async function handleUnqueueProgram(row) {
+    const { error } = await supabase.from('program_assignments').update({ queued: false }).eq('id', row.id)
+    if (error) { console.error('Remove next block error:', error); return false }
+    const { ids } = await clearUpcoming({ clientId, programId: row.program_id, fromDate: row.start_date })
+    if (ids.length > 0) setScheduledWorkouts((prev) => prev.filter((sw) => !ids.includes(sw.id)))
+    setBlocksKey((k) => k + 1)
+    return true
+  }
+
   async function handleRemoveProgram() {
     if (!programAssignment) return false
     try {
-      const { error } = await supabase.from('program_assignments').update({ is_active: false }).eq('id', programAssignment.id)
+      const { error } = await supabase.from('program_assignments').update({ is_active: false, ended_at: new Date().toISOString() }).eq('id', programAssignment.id)
       if (error) throw error
       await clearOldSessions(programAssignment.programs?.id ?? programAssignment.program_id)
+      setBlocksKey((k) => k + 1)
       setProgramAssignment(null)
       setProgramWorkouts([])
       return true
@@ -821,6 +863,10 @@ export default function ClientProfile({ user }) {
             onMoveWorkout={handleMoveWorkout}
             assignOpen={assignOpen}
             setAssignOpen={setAssignOpen}
+            blocksKey={blocksKey}
+            onQueueProgram={handleQueueProgram}
+            onUnqueueProgram={handleUnqueueProgram}
+            nextBlockStart={nextBlockStart}
           />
         )}
         {activeTab === 'nutrition' && (

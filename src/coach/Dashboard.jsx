@@ -6,6 +6,7 @@ import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, Clipb
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
 import { STATUS, relativeDay, checkinsThisWeek, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
 import { closeReachOut } from './reachOuts'
+import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
 import { Pager, InviteButton, AddClientSheet } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
@@ -245,13 +246,16 @@ export default function Dashboard({ user }) {
   // Reached out about it since it fell due: the follow-up reminder takes it from there.
   const remindedSince = (c, day) => !!c.reach && !!day && dayOf(c.reach.sent_at) >= day
   const lateCheckins = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.checkinLate && !remindedSince(c, addDays(c.lastCheckinDay, 7))))
-  const endingPrograms = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.programEnd && !(c.reach?.kind === 'program' && remindedSince(c, addDays(c.programEnd.end, -7)))))
+  // A program finishing with the next block already lined up needs nothing from the coach.
+  const endingPrograms = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.programEnd && !c.queued && !(c.reach?.kind === 'program' && remindedSince(c, addDays(c.programEnd.end, -7)))))
+  // A check-in task (photos, weigh-in, measurements) more than 2 days late, not reminded since.
+  const lateTasks = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.lateTask && !remindedSince(c, c.lateTask.st.due)))
   // A new best in the last 3 days, not yet celebrated (a reach-out since counts) or waved off.
   const celebrate = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.newPb && !pbSeen.has(pbKey(c.newPb)) && !(c.reach && c.reach.sent_at > c.newPb.achieved_at)))
   const notStarted = active.filter((c) => !shown.has(c.id) && c.status === 'New' && !c.user_id)
 
   const coachFirst = firstName(user?.user_metadata?.full_name ?? '')
-  const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + celebrate.length + notStarted.length
+  const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + lateTasks.length + celebrate.length + notStarted.length
   const counted = active.filter((c) => !c.paused)
 
   if (loading) {
@@ -293,7 +297,7 @@ export default function Dashboard({ user }) {
                         </span>
                       )}
                       {(item.preview || note) && <p className="text-[14px] text-hero-muted truncate mt-0.5">"{item.preview || note}"</p>}
-                      {c.programEnd && !c.paused && <p className="text-[13px] text-hero-muted mt-0.5">{programEndingLine(c.programEnd)}</p>}
+                      {c.programEnd && !c.paused && !c.queued && <p className="text-[13px] text-hero-muted mt-0.5">{programEndingLine(c.programEnd)}</p>}
                     </button>
                     <button
                       onClick={() => navigate(`/messages/${c.id}`, ci ? { state: { replyCheckin: ci.id } } : undefined)}
@@ -348,6 +352,17 @@ export default function Dashboard({ user }) {
         action={{ label: 'Next block', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
       />
     )),
+    ...lateTasks.map((c) => {
+      const k = TASK_KINDS[c.lateTask.kind]
+      const line = `${k.label} ${c.lateTask.st.late} days late`
+      return (
+        <NeedRow
+          key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+          line={line}
+          action={{ label: 'Remind', icon: MessageCircleHeart, onClick: () => openNudge(c, `task_${c.lateTask.kind}`, `${line}.`) }}
+        />
+      )
+    }),
     ...celebrate.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}

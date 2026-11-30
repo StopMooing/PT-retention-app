@@ -448,3 +448,24 @@ if (process.env.NEW_COACH) {
   t.programs = t.programs.filter((p) => p.created_by !== COACH || p.is_on_demand)
   for (const k of ['checkins', 'coach_messages', 'daily_checkins', 'scheduled_workouts', 'workout_logs', 'program_assignments', 'habits', 'notifications']) if (t[k]) t[k] = []
 }
+
+// Program blocks and check-in tasks (30 Nov): Jane finished an earlier block, Marcus has his
+// next block lined up, Jane's measurements are due today and Priya's measurements are 5
+// days late (she shows in Needs you).
+{
+  const t = module.exports.tables
+  const jane = t.clients.find((c) => c.full_name === 'Jane Carter')
+  const marcusRow = t.clients.find((c) => c.full_name === 'Marcus Lee')
+  const priyaRow = t.clients.find((c) => c.full_name === 'Priya Shah')
+  const current = t.program_assignments.find((a) => a.client_id === jane?.id && a.is_active)
+  if (jane && current) t.program_assignments.push({ id: id(), program_id: shortProgram.id, client_id: jane.id, assigned_by: COACH, start_date: day(-60), is_active: false, queued: false, ended_at: ts(-29), created_at: ts(-60) })
+  const onDemand = t.programs.find((p) => p.is_on_demand) || t.programs.find((p) => p.id !== shortProgram.id)
+  if (marcusRow && onDemand) t.program_assignments.push({ id: id(), program_id: onDemand.id, client_id: marcusRow.id, assigned_by: COACH, start_date: day(4), is_active: false, queued: true, ended_at: null, created_at: ts(0) })
+  t.client_tasks = [
+    ...(jane ? [{ id: id(), client_id: jane.id, kind: 'measurements', every_days: 28, start_date: day(0), active: true, created_by: COACH, created_at: ts(-3) }] : []),
+    ...(jane ? [{ id: id(), client_id: jane.id, kind: 'weigh_in', every_days: 7, start_date: day(-2), active: true, created_by: COACH, created_at: ts(-3) }] : []),
+    ...(priyaRow ? [{ id: id(), client_id: priyaRow.id, kind: 'measurements', every_days: 28, start_date: day(-5), active: true, created_by: COACH, created_at: ts(-10) }] : []),
+  ]
+  t.client_intake = process.env.NO_INTAKE ? [] : jane ? [{ client_id: jane.id, goals: ['strength', 'fat_loss'], goal_note: 'Feel strong for summer.', injuries: 'Tight lower back after long days at the desk.', days_per_week: 4, training_days: [1, 2, 4, 6], equipment: 'full_gym', experience: 'some', created_at: ts(-20), updated_at: ts(-20) }] : []
+  t.pt_notes = jane ? [{ id: id(), client_id: jane.id, pt_id: COACH, text: 'Loves squats, hates lunges. Going away 18 to 25 Dec.', created_at: ts(-6) }] : (t.pt_notes ?? [])
+}

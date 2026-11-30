@@ -170,6 +170,22 @@ export const NUDGES = {
     { label: 'Check in first', body: "Hey {first name}, good to have you back. How are you feeling? Tell me and I'll set this week up to suit." },
   ],
   // A new personal best: celebrate it (logged as a general reach-out).
+  // Check-in tasks running late (client_tasks).
+  task_photos: [
+    { label: 'Gentle nudge', body: "Hey {first name}, your progress photos are due. Front, side and back whenever you get a minute, same spot as last time." },
+    { label: 'Why they matter', body: "Hey {first name}, can you grab your progress photos this week? The scale doesn't show everything, and the photos are where the changes show up." },
+    { label: 'Keep it easy', body: "Hey {first name}, no pressure, but if you can take your photos tomorrow morning that'd be perfect." },
+  ],
+  task_weigh_in: [
+    { label: 'Quick reminder', body: "Hey {first name}, can you jump on the scales tomorrow morning? First thing, before breakfast." },
+    { label: 'Just a number', body: "Hey {first name}, quick weigh-in when you can. It's just one number to track the trend, nothing more." },
+    { label: 'Keep it easy', body: "Hey {first name}, your weigh-in is due. Pop it in the app whenever you get a sec." },
+  ],
+  task_measurements: [
+    { label: 'Quick reminder', body: "Hey {first name}, your measurements are due. Two minutes with a tape: waist, hips, chest, arm and thigh." },
+    { label: 'Why they matter', body: "Hey {first name}, can you do your measurements this week? They often move when the scale doesn't." },
+    { label: 'Keep it easy', body: "Hey {first name}, whenever you get a minute, pop your measurements in the app." },
+  ],
   pb: [
     { label: 'Celebrate it', body: "Hey {first name}, just saw your new personal best. Huge! That's what showing up week after week does." },
     { label: 'Proud coach', body: "Hey {first name}, new PB! Proud of you. How did it feel?" },
