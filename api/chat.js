@@ -6,24 +6,18 @@ const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
 
 const MAX_MESSAGES = 30
 const MAX_TOTAL_CHARS = 20000
-const RATE_LIMIT_MAX = 20
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000
+const MAX_MESSAGE_CHARS = 4000
 
-// Best effort only. Each serverless instance has its own memory, so this blunts a
-// rapid burst against one warm instance rather than limiting the whole deployment.
-// A durable per-user limit belongs in the database and is a separate piece of work.
-const recentCalls = new Map()
-
-function rateLimited(userId) {
-  const now = Date.now()
-  const calls = (recentCalls.get(userId) || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS)
-  if (calls.length >= RATE_LIMIT_MAX) {
-    recentCalls.set(userId, calls)
-    return true
+// The per-person limit lives in the database (ai_take_quota, migration ai_usage_limit):
+// 20 requests in any 10 minutes, 60 a day, the same however many servers are running.
+// If the check itself fails the request is refused, so a fault never means unlimited.
+async function quotaOk(supabase) {
+  const { data, error } = await supabase.rpc('ai_take_quota')
+  if (error) {
+    console.error('ai_take_quota error:', error.message)
+    return false
   }
-  calls.push(now)
-  recentCalls.set(userId, calls)
-  return false
+  return data === true
 }
 
 const NUTRITION_PROMPT = `You are an expert nutritionist and chef. Help the user with meal ideas, recipes, and nutrition advice. Give practical, delicious suggestions using foods easy to buy in Australian supermarkets. Keep advice evidence-based and actionable. Use Australian spelling (yoghurt, flavour).
@@ -169,10 +163,6 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Not signed in' })
   }
 
-  if (rateLimited(auth.user.id)) {
-    return res.status(429).json({ error: 'Too many requests. Please wait a few minutes.' })
-  }
-
   const { mode, messages } = req.body || {}
 
   // The system prompt is built here, never accepted from the client.
@@ -191,10 +181,18 @@ export default async function handler(req, res) {
     if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') {
       return res.status(400).json({ error: 'Malformed message' })
     }
+    if (m.content.length > MAX_MESSAGE_CHARS) {
+      return res.status(400).json({ error: 'That message is too long. Please shorten it.' })
+    }
     totalChars += m.content.length
   }
   if (totalChars > MAX_TOTAL_CHARS) {
     return res.status(400).json({ error: 'Conversation is too long. Please start a new chat.' })
+  }
+
+  // Counted only once the request is known to be well formed.
+  if (!(await quotaOk(auth.supabase))) {
+    return res.status(429).json({ error: "You've used the AI helper a lot today. Please try again later." })
   }
 
   let system

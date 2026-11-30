@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 import { Mark, Field, Button } from './ui'
+import Turnstile from './lib/Turnstile'
+import { TURNSTILE_SITE_KEY } from './lib/turnstileKey'
 
 export default function AuthPage({ defaultMode = 'login' }) {
   const [mode, setMode] = useState(defaultMode)
@@ -10,15 +12,22 @@ export default function AuthPage({ defaultMode = 'login' }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
+  // Bot check token (only when Turnstile is switched on). Each token works once.
+  const [captcha, setCaptcha] = useState(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
+  const captchaReady = !TURNSTILE_SITE_KEY || !!captcha
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
     setMessage(null)
     setLoading(true)
+    const captchaToken = captcha || undefined
+    setCaptcha(null)
+    setCaptchaRound((r) => r + 1)
 
     if (mode === 'forgot') {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset` })
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset`, captchaToken })
       setLoading(false)
       if (resetError) { setError(resetError.message); return }
       setMessage("If that email has an account, a reset link is on its way. Check your inbox (and junk folder).")
@@ -32,7 +41,7 @@ export default function AuthPage({ defaultMode = 'login' }) {
         password,
         // role is read by the handle_new_user trigger, which refuses a signup without
         // one. This form is coach signup; clients are created via a claim link instead.
-        options: { data: { full_name: fullName, role: 'pt' } },
+        options: { data: { full_name: fullName, role: 'pt' }, captchaToken },
       })
       if (signUpError) {
         setError(signUpError.message)
@@ -43,7 +52,7 @@ export default function AuthPage({ defaultMode = 'login' }) {
       setMessage('Account created! Check your email to confirm, then log in.')
       setMode('login')
     } else {
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
       if (signInError) {
         setError(signInError.message)
       }
@@ -83,7 +92,9 @@ export default function AuthPage({ defaultMode = 'login' }) {
           {error && <p className="m-0 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
           {message && <p className="m-0 text-sm text-ink bg-accent-soft rounded-[14px] px-4 py-3">{message}</p>}
 
-          <Button type="submit" size="lg" block disabled={loading} className="mt-2">
+          <Turnstile key={captchaRound} onToken={setCaptcha} />
+
+          <Button type="submit" size="lg" block disabled={loading || !captchaReady} className="mt-2">
             {loading
               ? mode === 'login' ? 'Signing in...' : mode === 'forgot' ? 'Sending...' : 'Creating account...'
               : mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Send reset link' : 'Create account'}

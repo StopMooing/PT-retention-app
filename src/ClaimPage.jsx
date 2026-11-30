@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { supabase, supabasePublic } from './supabase'
 import { Mark, Field, Button } from './ui'
+import Turnstile from './lib/Turnstile'
+import { TURNSTILE_SITE_KEY } from './lib/turnstileKey'
 
 // The client's first screen, opened from their coach's invite link. Styled to match the
 // sign-in screen so the first and second visits feel like the same app.
@@ -41,6 +43,8 @@ export default function ClaimPage() {
   const [done, setDone] = useState(false)
   // This email already has an account: sign in with it and link it to the invite.
   const [existing, setExisting] = useState(false)
+  const [captcha, setCaptcha] = useState(null)
+  const [captchaRound, setCaptchaRound] = useState(0)
 
   useEffect(() => {
     async function fetchClient() {
@@ -61,9 +65,12 @@ export default function ClaimPage() {
     }
     setError(null)
     setLoading(true)
+    const captchaToken = captcha || undefined
+    setCaptcha(null)
+    setCaptchaRound((r) => r + 1)
 
     if (existing) {
-      await linkExistingAccount()
+      await linkExistingAccount(captchaToken)
       return
     }
 
@@ -79,6 +86,7 @@ export default function ClaimPage() {
           role: 'client',
           claim_token: token,
         },
+        captchaToken,
       },
     })
 
@@ -107,8 +115,8 @@ export default function ClaimPage() {
 
   // Signs in with the existing account (this browser now uses it), then links it to the
   // invite. The database only links when the account's email is the invite's email.
-  async function linkExistingAccount() {
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email: client.email, password })
+  async function linkExistingAccount(captchaToken) {
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: client.email, password, options: { captchaToken } })
     if (signInError) {
       setLoading(false)
       setError("That password didn't work. Use Forgot password on the sign-in page if you need a new one.")
@@ -227,7 +235,8 @@ export default function ClaimPage() {
 
         {error && <p className="m-0 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
 
-        <Button type="submit" size="lg" block disabled={loading} className="mt-2">
+        <Turnstile key={captchaRound} onToken={setCaptcha} />
+        <Button type="submit" size="lg" block disabled={loading || (!!TURNSTILE_SITE_KEY && !captcha)} className="mt-2">
           {loading ? (existing ? 'Linking...' : 'Setting up...') : existing ? 'Link my account' : 'Create my account'}
         </Button>
       </form>

@@ -92,11 +92,16 @@ export default function AIChat({ context, placeholder, mode, onClose, onSave, sa
         body: JSON.stringify({ mode, messages: [...messages.filter((m) => !m.failed), userMsg].map((m) => ({ role: m.role, content: m.content })) }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Request failed')
+      if (!response.ok) {
+        const err = new Error(data.error || 'Request failed')
+        // Too long or over the daily limit: the server's own words say what to do.
+        if (response.status === 400 || response.status === 429) err.shown = data.error
+        throw err
+      }
       setMessages((prev) => [...prev, { role: 'assistant', content: data.text }])
     } catch (e) {
       console.error(e)
-      setMessages((prev) => [...prev, { role: 'assistant', content: "Sorry, that didn't come through. Try sending it again.", failed: true }])
+      setMessages((prev) => [...prev, { role: 'assistant', content: e.shown || "Sorry, that didn't come through. Try sending it again.", failed: true }])
     }
     setLoading(false)
   }
