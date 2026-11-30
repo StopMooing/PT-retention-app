@@ -4,7 +4,7 @@
 // with close-ups on small screens. No invented customers, numbers or quotes.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight, Check, Flame, Trophy, Dumbbell, Utensils, Users, MessageCircleHeart, Send, Activity } from 'lucide-react'
 import { Mark, Ring, Avatar } from './ui'
 import { NUDGES } from './coach/lib'
 import LiveNeeds from './site/LiveNeeds'
@@ -143,6 +143,67 @@ function HeroShapes({ mx, my }) {
   )
 }
 
+// Two rows of the app's own words drifting past in opposite directions: what clients see on
+// top, what the coach sees underneath. Real wording from the screens above, not reviews.
+const BAND = [
+  [
+    [Check, 'Done. Not finished.'],
+    [Flame, '5 weeks in a row'],
+    [Trophy, 'New best: Barbell Back Squat, 108 kg'],
+    [Activity, '1 of 3 this week'],
+    [Dumbbell, 'Lower A is ready when you are'],
+    [Utensils, '440 kcal to go'],
+  ],
+  [
+    [Users, '4 clients need you'],
+    [MessageCircleHeart, 'Last 2 planned sessions not logged'],
+    [Send, 'Sent to Sophie'],
+    [Check, 'Engaged 67%'],
+    [MessageCircleHeart, 'You reached out just now, waiting to hear back'],
+    [Users, 'Awaiting reply 4'],
+  ],
+]
+function Band() {
+  return (
+    <section aria-label="Things the app says" className="bg-hero text-on-hero py-10 sm:py-14 overflow-hidden group">
+      {BAND.map((row, r) => (
+        <div key={r} className={cx('flex w-max gap-3 pr-3 animate-[site-marquee_70s_linear_infinite] group-hover:[animation-play-state:paused]', r === 1 && 'mt-3 [animation-direction:reverse]')} aria-hidden={r === 1 || undefined}>
+          {[...row, ...row].map(([Icon, text], i) => (
+            <span
+              key={i}
+              aria-hidden={i >= row.length || undefined}
+              className={cx('shrink-0 h-12 sm:h-14 px-5 rounded-full inline-flex items-center gap-2.5 text-[15px] sm:text-[17px] font-bold whitespace-nowrap', r === 0 ? 'bg-tan text-on-tan' : 'border border-hero-track text-on-hero')}
+            >
+              <Icon size={18} />
+              {text}
+            </span>
+          ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+// The main button leans a little towards the mouse, and springs back when it leaves.
+function Magnetic({ className, onClick, children }) {
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const sx = useSpring(x, { stiffness: 250, damping: 18 })
+  const sy = useSpring(y, { stiffness: 250, damping: 18 })
+  const move = (e) => {
+    if (e.pointerType !== 'mouse' || calmNow()) return
+    const r = e.currentTarget.getBoundingClientRect()
+    x.set((e.clientX - (r.left + r.width / 2)) * 0.22)
+    y.set((e.clientY - (r.top + r.height / 2)) * 0.3)
+  }
+  const leave = () => { x.set(0); y.set(0) }
+  return (
+    <m.button type="button" onClick={onClick} onPointerMove={move} onPointerLeave={leave} whileTap={{ scale: 0.97 }} style={{ x: sx, y: sy }} className={className}>
+      {children}
+    </m.button>
+  )
+}
+
 // Words that rise into place one after another, each from behind its own line.
 // Used for the three big lines: the hero, the week and the close. `show` waits for a cue.
 function Words({ text, show = true, delay = 0 }) {
@@ -241,7 +302,7 @@ function Close({ join, demo, primary, secondary }) {
         <Words text="Your clients are worth keeping." show={seen} delay={0.5} />
       </h2>
       <div className="mt-9 flex flex-col sm:flex-row gap-3">
-        <button onClick={join} className={primary}>Join as a founding coach</button>
+        <Magnetic onClick={join} className={primary}>Join as a founding coach</Magnetic>
         <button onClick={demo} className={secondary}>Try the demo</button>
       </div>
       <p className="mt-4 text-[14px] text-muted">Free for the first {FOUNDING.places} coaches while we're in beta. No card needed.</p>
@@ -859,7 +920,7 @@ export default function HomePage() {
               UNFNSHD tells you which clients are slipping and why, and hands you the message to send. Programs, weekly check-ins, food and the app your clients train from all come with it.
             </m.p>
             <m.div {...rise(6)} className="mt-8 flex flex-col sm:flex-row gap-3">
-              <m.button whileTap={{ scale: 0.97 }} onClick={join} className={primary}>Join as a founding coach</m.button>
+              <Magnetic onClick={join} className={primary}>Join as a founding coach</Magnetic>
               <m.button whileTap={{ scale: 0.97 }} onClick={demo} className={secondary}>Try the demo</m.button>
             </m.div>
             <m.div {...rise(7)}>
@@ -920,6 +981,8 @@ export default function HomePage() {
           </Reveal>
           <Reveal from="right" delay={0.1}><ClientScreens /></Reveal>
         </section>
+
+        <Band />
 
         {/* Everything included */}
         <section className="bg-surface">

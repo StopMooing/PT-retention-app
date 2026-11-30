@@ -286,3 +286,6 @@ html[data-demo] body {
 @media (prefers-reduced-motion: reduce) {
   .site *, .site *::before, .site *::after { transition: none !important; animation: none !important; }
 }
+
+/* Home page band of the app's own words (Band in src/HomePage.jsx). */
+@keyframes site-marquee { to { transform: translateX(-50%); } }
