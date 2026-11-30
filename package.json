@@ -20,6 +20,7 @@
     "@vercel/analytics": "^1.5.0",
     "barcode-detector": "3.2.2",
     "lucide-react": "^1.14.0",
+    "motion": "14.14.0",
     "node-fetch": "^3.3.2",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

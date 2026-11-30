@@ -2,13 +2,51 @@
 // real app, so a trainer gets it without reading feature lists. Screens are the app running
 // on made-up sample data (tools/screenshots), in light and dark to match the visitor's phone,
 // with close-ups on small screens. No invented customers, numbers or quotes.
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Mark, Ring } from './ui'
 import LiveNeeds from './site/LiveNeeds'
+import { m, LazyMotion, AnimatePresence, MotionConfig, useInView, useScroll, useTransform } from 'motion/react'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
+
+// Motion (motion.dev). One spring feel for the whole page: quick, settled, no wobble.
+// MotionConfig reducedMotion="user" turns movement into plain fades for people who ask for less.
+const SPRING = { type: 'spring', stiffness: 260, damping: 32 }
+// Page load: the hero arrives in order, top to bottom.
+const rise = (i) => ({
+  initial: { opacity: 0, y: 18 },
+  animate: { opacity: 1, y: 0 },
+  transition: { ...SPRING, delay: 0.08 * i },
+})
+const loadMotion = () => import('./site/motionFeatures').then((r) => r.default)
+const HEADLINE = ['Keep', 'every', 'client', 'you', 'coach.']
+
+// Engaged / Drifting / At risk: the rings fill one after another as the list comes into view.
+function States() {
+  const list = useRef(null)
+  const seen = useInView(list, { once: true, amount: 0.6 })
+  return (
+    <ul ref={list} className="mt-8 space-y-6">
+      {STATES.map((s, i) => (
+        <m.li
+          key={s.name}
+          className="flex items-start gap-4"
+          initial={{ opacity: 0, x: -14 }}
+          animate={seen ? { opacity: 1, x: 0 } : undefined}
+          transition={{ ...SPRING, delay: 0.15 * i }}
+        >
+          <Ring value={seen ? s.value : 0.001} size={44} stroke={5} />
+          <div className="pt-1">
+            <h3 className="text-[18px] font-bold">{s.name}</h3>
+            <p className="mt-0.5 text-[16px] leading-relaxed text-muted">{s.body}</p>
+          </div>
+        </m.li>
+      ))}
+    </ul>
+  )
+}
 const WRAP = 'w-full max-w-[1200px] mx-auto px-4 sm:px-6'
 
 // Founding coaches: the full top plan, free for the beta, for the first few coaches.
@@ -228,10 +266,10 @@ function ClientScreens() {
         className="focus-visible:outline-2 focus-visible:outline-ink mt-12 sm:mt-0 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-5 sm:gap-8 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {CLIENT.map(([name, label, alt]) => (
-          <li key={name} className="snap-start shrink-0 w-[68%] sm:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]">
+          <m.li key={name} whileHover={{ y: -8 }} transition={SPRING} className="snap-start shrink-0 w-[68%] sm:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]">
             <Screen name={name} alt={alt} className="w-full h-auto aspect-[780/1688] rounded-[32px] border border-line shadow-[0_24px_60px_-30px_var(--shadow)]" />
             <p className="mt-4 text-[16px] font-bold">{label}</p>
-          </li>
+          </m.li>
         ))}
       </ol>
     </div>
@@ -248,7 +286,7 @@ function Week() {
   const desk = useRef(null)
   const [swiped, setSwiped] = useState(0)
   const track = useRef(null)
-  const m = WEEK[at]
+  const cur = WEEK[at]
   const step = () => {
     const el = track.current
     const card = el?.firstElementChild
@@ -282,13 +320,19 @@ function Week() {
         <div>
           <div className="flex items-center gap-4">
             {ring(at, 76, 8)}
-            <p className="font-display text-[34px] leading-none">{m.day} <span className="text-hero-muted">{m.time}</span></p>
+            <p className="font-display text-[34px] leading-none inline-grid overflow-hidden">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <m.span key={cur.time} className="block" initial={{ y: '80%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '-80%', opacity: 0 }} transition={SPRING}>
+                  {cur.day} <span className="text-hero-muted">{cur.time}</span>
+                </m.span>
+              </AnimatePresence>
+            </p>
           </div>
           <ol className="mt-8 border-t border-hero-track">
             {WEEK.map((w, i) => {
               const on = i === at
               return (
-                <li key={w.time} className="border-b border-hero-track">
+                <li key={w.time} className="relative border-b border-hero-track">
                   <button
                     onClick={() => { setAt(i); setChosen(true) }}
                     aria-pressed={on}
@@ -296,8 +340,31 @@ function Week() {
                   >
                     <span className="block text-[14px] font-semibold tabular-nums">{w.day} {w.time}</span>
                     <span className="block mt-0.5 text-[19px] font-bold leading-snug">{w.title}</span>
-                    {on && <span className="block mt-2 text-[16px] leading-relaxed text-hero-muted font-normal">{w.body}</span>}
+                    <AnimatePresence initial={false}>
+                      {on && (
+                        <m.span
+                          className="block overflow-hidden"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={SPRING}
+                        >
+                          <span className="block pt-2 text-[16px] leading-relaxed text-hero-muted font-normal">{w.body}</span>
+                        </m.span>
+                      )}
+                    </AnimatePresence>
                   </button>
+                  {/* While the week plays by itself, a line under the moment fills until the next one */}
+                  {on && playing && (
+                    <m.span
+                      key={at}
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-px h-[2px] bg-tan origin-left"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 5.5, ease: 'linear' }}
+                    />
+                  )}
                 </li>
               )
             })}
@@ -305,13 +372,22 @@ function Week() {
         </div>
         <div className="sticky top-24">
           <div className="relative aspect-[1600/1025]">
-            <div key={m.shot} className="absolute inset-0 flex items-center justify-center animate-[site-fade_450ms_ease-out]">
-              <Screen
-                name={m.shot}
-                alt={m.alt}
-                className={cx('max-h-full max-w-full w-auto h-auto shadow-[0_30px_70px_-30px_rgba(0,0,0,0.6)]', m.phone ? 'rounded-[28px]' : 'rounded-[14px]')}
-              />
-            </div>
+            <AnimatePresence initial={false}>
+              <m.div
+                key={cur.shot}
+                className="absolute inset-0 flex items-center justify-center"
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -16, scale: 0.98 }}
+                transition={SPRING}
+              >
+                <Screen
+                  name={cur.shot}
+                  alt={cur.alt}
+                  className={cx('max-h-full max-w-full w-auto h-auto shadow-[0_30px_70px_-30px_rgba(0,0,0,0.6)]', cur.phone ? 'rounded-[28px]' : 'rounded-[14px]')}
+                />
+              </m.div>
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -355,8 +431,12 @@ export default function HomePage() {
   const primary = 'h-[52px] px-6 rounded-full bg-accent text-on-accent font-bold text-[16px] inline-flex items-center justify-center hover:bg-accent-strong transition-colors'
   const secondary = 'h-[52px] px-6 rounded-full border border-line-strong text-ink font-bold text-[16px] inline-flex items-center justify-center hover:bg-surface transition-colors'
   const link = 'px-3 py-2 rounded-full hover:text-ink transition-colors'
+  const { scrollY } = useScroll()
+  const heroDrift = useTransform(scrollY, [0, 800], [0, calmNow() ? 0 : 60])
 
   return (
+    <LazyMotion features={loadMotion} strict>
+    <MotionConfig reducedMotion="user">
     <div className="site min-h-screen bg-bg text-ink">
       <header className="sticky top-0 z-30 bg-bg/90 backdrop-blur pt-[env(safe-area-inset-top)]">
         <div className={cx(WRAP, 'h-16 flex items-center gap-4')}>
@@ -381,24 +461,50 @@ export default function HomePage() {
         {/* Hero: the promise on the left, the screen that keeps it on the right */}
         <section className={cx(WRAP, 'pt-8 sm:pt-14 pb-20 sm:pb-28 grid gap-10 lg:gap-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] items-center')}>
           <div>
-            <p className="text-[16px] font-semibold text-muted">For personal trainers and online coaches</p>
-            <h1 className="mt-4 font-display text-[clamp(52px,10.5vw,104px)] leading-[0.9] tracking-[-0.01em]">Keep every client you coach.</h1>
-            <p className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-muted max-w-[34em]">
+            <m.p {...rise(0)} className="text-[16px] font-semibold text-muted">For personal trainers and online coaches</m.p>
+            <h1 className="mt-4 font-display text-[clamp(52px,10.5vw,104px)] leading-[0.9] tracking-[-0.01em]">
+              {HEADLINE.map((w, i) => (
+                <Fragment key={w}>
+                <span className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
+                  <m.span
+                    className="inline-block"
+                    initial={{ y: '105%' }}
+                    animate={{ y: 0 }}
+                    transition={{ type: 'spring', stiffness: 200, damping: 26, delay: 0.1 + 0.07 * i }}
+                  >
+                    {w}
+                  </m.span>
+                </span>
+                {i < HEADLINE.length - 1 && ' '}
+                </Fragment>
+              ))}
+            </h1>
+            <m.p {...rise(5)} className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-muted max-w-[34em]">
               UNFNSHD tells you which clients are slipping and why, and hands you the message to send. Programs, weekly check-ins, food and the app your clients train from all come with it.
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <button onClick={join} className={primary}>Join as a founding coach</button>
-              <button onClick={demo} className={secondary}>Try the demo</button>
-            </div>
+            </m.p>
+            <m.div {...rise(6)} className="mt-8 flex flex-col sm:flex-row gap-3">
+              <m.button whileTap={{ scale: 0.97 }} onClick={join} className={primary}>Join as a founding coach</m.button>
+              <m.button whileTap={{ scale: 0.97 }} onClick={demo} className={secondary}>Try the demo</m.button>
+            </m.div>
+            <m.div {...rise(7)}>
             <p className="mt-4 text-[14px] text-muted">Free for the first {FOUNDING.places} coaches while we're in beta. No card needed.</p>
             <p className="mt-1 text-[14px] text-muted">
               Coming to train with your coach? <button onClick={signIn} className="font-semibold text-ink underline underline-offset-2">Sign in to your app</button>
             </p>
+            </m.div>
           </div>
 
-          <figure className="rounded-[32px] bg-tan text-on-tan p-5 sm:p-9">
-            <LiveNeeds />
-          </figure>
+          {/* The live list drifts up a little slower than the page as you scroll past */}
+          <m.div style={{ y: heroDrift }}>
+            <m.figure
+              className="rounded-[32px] bg-tan text-on-tan p-5 sm:p-9"
+              initial={{ opacity: 0, y: 40, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 140, damping: 22, delay: 0.35 }}
+            >
+              <LiveNeeds />
+            </m.figure>
+          </m.div>
         </section>
 
         {/* The problem, in the app's own words */}
@@ -408,17 +514,7 @@ export default function HomePage() {
             <p className="text-[18px] leading-relaxed text-muted max-w-[36em]">
               A missed session, a skipped check-in, a few days without a word. UNFNSHD watches every client for those signs, every day, and sorts them for you, so you can step in while it's still an easy conversation.
             </p>
-            <ul className="mt-8 space-y-6">
-              {STATES.map((s) => (
-                <li key={s.name} className="flex items-start gap-4">
-                  <Ring value={s.value} size={44} stroke={5} />
-                  <div className="pt-1">
-                    <h3 className="text-[18px] font-bold">{s.name}</h3>
-                    <p className="mt-0.5 text-[16px] leading-relaxed text-muted">{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <States />
           </div>
         </section>
 
@@ -558,5 +654,7 @@ export default function HomePage() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
+    </LazyMotion>
   )
 }
