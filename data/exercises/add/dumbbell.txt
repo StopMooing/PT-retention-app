@@ -1,0 +1,406 @@
+## alias Alternating seated bicep curl > Seated Bicep Curl (Dumbbell)
+## alias Dumbbell 1.5 Rep Goblet Squat > Goblet Squat (Dumbbell)
+## alias Dumbbell Goblet Squat Pulses > Goblet Squat (Dumbbell)
+## alias 1 1/4 Goblet squat > Goblet Squat (Dumbbell)
+## alias Dumbbell Alternating Floor Press > Floor Press (Dumbbell)
+## alias Dumbbell Single Arm Floor Press > Floor Press (Dumbbell)
+## alias Dumbbell Alternating Preacher Bicep Curl > Preacher Curl (Dumbbell)
+## alias Dumbbell Single Arm Preacher Curl > Preacher Curl (Dumbbell)
+## alias Dumbbell Single Preacher Curl > Preacher Curl (Dumbbell)
+## alias Dumbbell Tricep Press > Skull Crusher (Dumbbell)
+## alias Dumbbell Alternating Tricep Press > Skull Crusher (Dumbbell)
+## alias Dumbbell Lying Tricep Extension > Skull Crusher (Dumbbell)
+## alias Dumbbell Seated Tricep Press > Seated Overhead Tricep Extension (Dumbbell)
+## alias Dumbbell Bulgarian Split Squat > Bulgarian Split Squat
+## alias Dumbbell Single Leg Calf Raise > Single Leg Calf Raise
+## alias Dumbbell Heel Elevated Goblet Squat > Cyclist Squat (Dumbbell)
+## alias Dumbbell Incline Alternating Chest Press > Incline Bench Press (Dumbbell)
+## alias Dumbbell Incline Alternating Curl > Incline Curl (Dumbbell)
+## alias Dumbbell Incline Bicep Curl > Incline Curl (Dumbbell)
+## alias Dumbbell Incline Bench Alternating Row > Chest Supported Row (Dumbbell)
+## alias Dumbbell Incline Bench Row > Chest Supported Row (Dumbbell)
+## alias Dumbbell Lying Down Row > Chest Supported Row (Dumbbell)
+## alias Dumbbell Incline Bench High Row > Chest Supported Row (Dumbbell)
+## alias Dumbbell Isometric Bicep Curl > Bicep Curl (Dumbbell)
+## alias Dumbbell Single Arm Bicep Curl > Bicep Curl (Dumbbell)
+## alias Externally rotated bicep curl > Bicep Curl (Dumbbell)
+## alias Dumbbell Lying Down Tricep Kickback > Tricep Kickback (Dumbbell)
+## alias Dumbbell Seated Tricep Kickbacks > Tricep Kickback (Dumbbell)
+## alias Dumbbell Single Arm Tricep Kickback > Tricep Kickback (Dumbbell)
+## alias Dumbbell Seated Back Fly > Bent Over Reverse Fly (Dumbbell)
+## alias Dumbbell Standing Back Fly > Bent Over Reverse Fly (Dumbbell)
+## alias Rear delt db fly > Bent Over Reverse Fly (Dumbbell)
+## alias Seated Reverse Fly > Bent Over Reverse Fly (Dumbbell)
+## alias Dumbbell Seated Front Raise > Front Raise (Dumbbell)
+## alias Side Plank with Dumbbell Hold > Side Plank
+## alias Dumbbell Single Arm Lateral Raise > Lateral Raise (Dumbbell)
+## alias Dumbbell Single Arm Overhead Tricep Extension > Overhead Tricep Extension (Dumbbell)
+## alias Dumbbell Single Leg Deadlift > Single Leg Romanian Deadlift
+## alias Dumbbell Squat to Press > Thruster (Dumbbell)
+## alias Hips Elevated Dumbbell Pullover > Pullover (Dumbbell)
+## alias Split Stance Dumbbell Wide Row > Single Arm Row (Dumbbell)
+## alias Dumbbell Turkish Get-Up > Turkish Get Up (Kettlebell)
+
+## Alternating Chest Press (Dumbbell) | Chest | dumbbell | strength | aka Alternating Dumbbell Chest Press, Dumbbell Alternating Chest Press
+how: Lie on a bench with a dumbbell in each hand above your chest.
+how: Lower one dumbbell to your chest and press it back up, then do the other side.
+cue: The resting arm stays locked out.
+cue: Hips stay still on the bench.
+cue: Control each side down.
+
+## Step Up (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Step Up, Alternating Dumbbell Step Up, Dumbbell Eccentric Step Up
+how: Hold a dumbbell in each hand and place one foot on a box.
+how: Drive up through that foot to stand tall, then step down slowly.
+cue: Push through the heel on the box.
+cue: No push off the bottom foot.
+cue: Slow on the way down.
+
+## B Stance Romanian Deadlift (Dumbbell) | Glutes | dumbbell | strength | aka B-Stance RDL Single Dumbbell, Dumbbell Kickstand Deadlift, Dumbbell Single Arm Kickstand Deadlift, kickstand RDL
+how: Stand with one foot slightly behind you on its toes and most of your weight on the front leg.
+how: Push your hips back to lower the dumbbells along the front leg, then stand tall.
+cue: Back foot is only for balance.
+cue: Hips back, back flat.
+cue: Feel it in the front hamstring and glute.
+
+## Stationary Lunge (Dumbbell) | Legs | dumbbell | strength | aka DB static lunge, Dumbbell Stationary Lunge, Single arm DB static lunge
+how: Hold a dumbbell in each hand and set your feet in a long split stance.
+how: Lower your back knee towards the floor, then drive back up without moving your feet.
+cue: Straight down, straight up.
+cue: Front heel stays planted.
+cue: Torso tall.
+
+## Stiff Leg Deadlift (Dumbbell) | Back | dumbbell | strength | aka Db stiff leg deadlift, Dumbbell stiff leg deadlift, Dumbbell Straight Leg Deadlift
+how: Stand with the dumbbells in front of your thighs and your knees almost straight.
+how: Hinge forward to lower the dumbbells as far as your hamstrings allow, then stand up.
+cue: Knees soft but fixed.
+cue: Back flat the whole way.
+cue: Big stretch in the hamstrings.
+
+## 21s (Dumbbell) | Biceps | dumbbell | accessory | aka Dumbbell 21
+how: Do 7 curls from the bottom to halfway, then 7 from halfway to the top.
+how: Finish with 7 full curls, all without resting.
+cue: Elbows pinned to your sides.
+cue: Go lighter than your normal curl.
+cue: Smooth reps, no swinging.
+
+## 6 Way Shoulder Raise (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell 6-Way Shoulder Raise, six way raise
+how: Raise light dumbbells to the front, bring them out to the sides, then up overhead.
+how: Reverse the path back down to your sides; that is one rep.
+cue: Very light weight.
+cue: Arms nearly straight.
+cue: Smooth and controlled.
+
+## Bent Arm Lateral Raise (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell 90 Degree Lateral Raise
+how: Hold the dumbbells with your elbows bent to 90 degrees.
+how: Raise your elbows out to the sides to shoulder height, then lower slowly.
+cue: Lead with your elbows.
+cue: No shrugging.
+cue: Lets you use a little more weight.
+
+## Curtsy Lunge (Dumbbell) | Glutes | dumbbell | strength | aka Dumbbell Alternating Curtsy Lunge
+how: Hold a dumbbell in each hand and step one foot behind and across the other.
+how: Lower until your front thigh is near parallel, then return and switch sides.
+cue: Front knee over the toes.
+cue: Hips square to the front.
+cue: Stay tall.
+
+## Hammer Preacher Curl (Dumbbell) | Biceps | dumbbell | accessory | aka Dumbbell Alternating Hammer Preacher Curl, Dumbbell Hammer Preacher Curl, Dumbbell Single Arm Hammer Preacher Curl
+how: Rest your upper arm on a preacher pad with a dumbbell in a thumbs-up grip.
+how: Curl the dumbbell up, then lower until your arm is almost straight.
+cue: Thumb stays up.
+cue: Upper arm stays on the pad.
+cue: Slow on the way down.
+
+## Reverse Lunge (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Reverse Lunge, Dumbbell Alternating Reverse Lunge
+how: Hold a dumbbell in each hand and step one foot back.
+how: Lower your back knee towards the floor, then drive through the front foot to stand.
+cue: Front heel stays down.
+cue: Torso tall.
+cue: Step back far enough.
+
+## Alternating Shoulder Press (Dumbbell) | Shoulders | dumbbell | strength | aka Dumbbell Alternating Shoulder Press, Dumbbell Standing Alternating Press
+how: Hold the dumbbells at shoulder height.
+how: Press one overhead and lower it, then press the other.
+cue: Ribs down, no leaning.
+cue: The other dumbbell stays at the shoulder.
+cue: Full lockout overhead.
+
+## Incline Skull Crusher (Dumbbell) | Triceps | dumbbell | accessory | aka Dumbbell Incline Tricep Press, Dumbbell Incline Alternating Tricep Press
+how: Lie on an incline bench holding the dumbbells above you with palms facing in.
+how: Bend your elbows to lower the dumbbells beside your head, then straighten your arms.
+cue: Upper arms stay still.
+cue: Big stretch at the bottom.
+cue: Control the weight past your head.
+
+## Dead Bug Pullover (Dumbbell) | Core | dumbbell | accessory | aka Dumbbell Bench Deadbug Pullover
+how: Lie on your back holding one dumbbell above your chest, knees bent at 90 degrees.
+how: Lower the dumbbell behind your head while one leg straightens, then return and switch legs.
+cue: Lower back pressed down.
+cue: Breathe out as you reach.
+cue: Only go as far as you stay flat.
+
+## B Stance Glute Bridge (Dumbbell) | Glutes | dumbbell | strength | aka Dumbbell B-Stance Floor Glute Bridge
+how: Lie on your back with a dumbbell on your hips, one foot flat and the other heel forward.
+how: Drive through the flat foot to lift your hips, then lower.
+cue: The flat foot does the work.
+cue: Squeeze at the top.
+cue: Swap sides and match reps.
+
+## B Stance Squat (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell B-Stance Front Squat (Double Rack), Dumbbell B-Stance Goblet Squat, kickstand squat
+how: Hold dumbbells at your shoulders or one at your chest, with one foot slightly back on its toes.
+how: Squat down mostly through the front leg, then stand.
+cue: Back foot is for balance only.
+cue: Chest up.
+cue: Swap sides and match reps.
+
+## Standing Calf Raise (Dumbbell) | Legs | dumbbell | accessory | aka Dumbbell Calf Raise
+how: Stand on the edge of a step holding dumbbells at your sides.
+how: Lower your heels for a stretch, then rise up as high as you can.
+cue: Pause at the top.
+cue: Full stretch at the bottom.
+cue: No bouncing.
+
+## Clean and Jerk (Dumbbell) | Full Body | dumbbell | power | aka Dumbbell Clean and Jerk, Dumbbell Squat Clean and Jerk, Dumbbell Single Arm Clean and Jerk, Dumbbell Single Arm Squat Clean and Jerk
+how: Clean the dumbbells from the floor to your shoulders.
+how: Dip and drive them overhead, pushing your feet under them, then stand tall.
+cue: Hips drive the dumbbells up.
+cue: Dip straight down before the jerk.
+cue: Lock out overhead.
+
+## Clean and Press (Dumbbell) | Full Body | dumbbell | power | aka Dumbbell Clean and Press, Dumbbell Clean to Press, Dumbbell Squat Clean and Press, Dumbbell Single Arm Clean and Press, Dumbbell Single Arm Squat Clean and Press
+how: Clean the dumbbells from the floor to your shoulders.
+how: Stand tall and press them overhead, then lower back down.
+cue: The clean comes from the hips.
+cue: Stand still before you press.
+cue: Ribs down as you press.
+
+## Curl to Press (Dumbbell) | Shoulders | dumbbell | strength | aka Dumbbell Curl to Shoulder Press, Seated Dumbbell Curl to Press, curl and press
+how: Curl the dumbbells up to your shoulders.
+how: Press them overhead, then lower back to your shoulders and down to your sides.
+cue: Smooth from curl to press.
+cue: Ribs down overhead.
+cue: Control it all the way down.
+
+## Deadlift (Dumbbell) | Back | dumbbell | strength | aka Dumbbell Deadlift
+how: Stand with a dumbbell in each hand at your sides or in front of your shins.
+how: Push your hips back and bend your knees to lower them, then stand tall.
+cue: Back flat.
+cue: Push the floor away.
+cue: Squeeze your glutes at the top.
+
+## Decline Chest Fly (Dumbbell) | Chest | dumbbell | accessory | aka Dumbbell Decline Bench Chest Fly
+how: Lie on a decline bench with dumbbells above your chest, palms facing in.
+how: Open your arms wide with a soft bend in the elbows, then squeeze them back together.
+cue: Soft elbows, fixed angle.
+cue: Stretch, don't strain.
+cue: Squeeze your chest at the top.
+
+## Lateral Lunge (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Elevated Lateral Lunge, side lunge with dumbbells
+how: Hold dumbbells at your chest or sides and take a wide step to the side.
+how: Sit back into that leg with the other straight, then push back to the middle.
+cue: Hips back, chest up.
+cue: Toes point forward.
+cue: Push off the bent leg.
+
+## Side Lying External Rotation (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell External Rotation on Side
+how: Lie on your side with your top elbow bent to 90 degrees and tucked at your waist.
+how: Rotate the dumbbell up towards the ceiling, then lower slowly.
+cue: Elbow stays glued to your side.
+cue: Very light weight.
+cue: Slow both ways.
+
+## Internal Rotation (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Internal Rotation
+how: Lie on your side on your bottom arm, elbow bent to 90 degrees and resting on the floor.
+how: Rotate the dumbbell up towards your stomach, then lower slowly.
+cue: Elbow stays in place.
+cue: Very light weight.
+cue: Small, controlled range.
+
+## Standing External Rotation (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Standing Shoulder External Rotations
+how: Raise your upper arms to shoulder height with elbows bent to 90 degrees, forearms pointing forward.
+how: Rotate your forearms up until they point to the ceiling, then lower slowly.
+cue: Elbows stay at shoulder height.
+cue: Very light weight.
+cue: Slow both ways.
+
+## Forward Lunge (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Forward Lunge
+how: Hold a dumbbell in each hand and take a big step forward.
+how: Lower until both knees are bent to about 90 degrees, then push back to the start.
+cue: Front heel stays down.
+cue: Torso upright.
+cue: Push off the front foot.
+
+## Walking Lunge (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Walking Lunge, Dumbbell Front Rack Walking Lunge
+how: Hold a dumbbell in each hand and step forward into a lunge.
+how: Drive up and bring the back foot through into the next lunge.
+cue: Long steps.
+cue: Back knee nearly touches the floor.
+cue: Stay tall.
+
+## Front Squat (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Front Squat
+how: Hold the dumbbells on the front of your shoulders, elbows forward.
+how: Squat down with an upright torso, then drive back up.
+cue: Elbows stay up.
+cue: Knees follow your toes.
+cue: Full depth you can control.
+
+## Front to Lateral Raise (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Front to Lateral Raise, Dumbbell Alternating Lateral Raise to Front Raise, Seated Dumbbell Front Raise to Lateral Raise
+how: Raise light dumbbells in front of you to shoulder height.
+how: Open them out to the sides, lower them, then reverse the pattern on the next rep.
+cue: Light weight.
+cue: No swinging.
+cue: Shoulder height, no higher.
+
+## Glute Bridge (Dumbbell) | Glutes | dumbbell | strength | aka Dumbbell Glute Bridge
+how: Lie on your back with knees bent and a dumbbell resting on your hips.
+how: Drive through your heels to lift your hips, squeeze, then lower.
+cue: Ribs down.
+cue: Squeeze at the top.
+cue: Hold the dumbbell steady.
+
+## Glute Bridge Chest Press (Dumbbell) | Chest | dumbbell | strength | aka Dumbbell Glute Bridge Chest Press, Dumbbell Glute Bridge Alternating Chest Press, Dumbbell Glute Bridge Single Arm Chest Press
+how: Lie on the floor in a glute bridge with your hips up, dumbbells above your chest.
+how: Lower the dumbbells until your elbows touch the floor, then press up while holding the bridge.
+cue: Hips stay up the whole set.
+cue: Elbows at 45 degrees.
+cue: Press straight up.
+
+## Half Turkish Get Up (Dumbbell) | Core | dumbbell | accessory | aka Dumbbell Half Turkish Get-Up
+how: Lie on your back with one dumbbell pressed up, same side knee bent.
+how: Roll onto your opposite elbow, then your hand, keeping the dumbbell overhead, and reverse.
+cue: Eyes on the dumbbell.
+cue: Arm stays locked.
+cue: Slow and smooth.
+
+## Hang Power Clean (Dumbbell) | Full Body | dumbbell | power | aka Dumbbell Hang Power Clean
+how: Hold the dumbbells at mid thigh.
+how: Jump them up and catch them on your shoulders in a quarter squat, then stand.
+cue: Hips do the work.
+cue: Elbows fast to the front.
+cue: Land soft.
+
+## High Pull (Dumbbell) | Shoulders | dumbbell | power | aka Dumbbell High Pull, Dumbbell Single Arm High Pull
+how: Hold the dumbbells at mid thigh.
+how: Extend your hips and pull the dumbbells up to chest height with your elbows high.
+cue: Hips first, then arms.
+cue: Elbows above the hands.
+cue: Lower under control.
+
+## Chest Supported Reverse Fly (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Incline Bench Back Fly, Dumbbell Lying Down Reverse Fly, Dumbbell Lying Rear Delt Raise, Dumbbell Lying Rear Lateral Raise
+how: Lie face down on an incline bench with light dumbbells hanging below you.
+how: Raise them out to the sides to shoulder height, then lower slowly.
+cue: Soft elbows.
+cue: Squeeze the back of your shoulders.
+cue: Chest stays on the pad.
+
+## Iron Cross Raise (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Iron Cross Raise
+how: Hold light dumbbells in front of your thighs.
+how: Raise them to the front to shoulder height, open them out to the sides, then lower.
+cue: Very light weight.
+cue: Arms nearly straight.
+cue: Slow and controlled.
+
+## Lateral Step Up (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Lateral Step Up
+how: Stand side on to a box with a dumbbell in each hand.
+how: Step the near foot onto the box and drive up to stand, then step down slowly.
+cue: Push through the foot on the box.
+cue: Knee tracks over the toes.
+cue: Control the way down.
+
+## Overhead March (Dumbbell) | Core | dumbbell | accessory | aka Dumbbell Overhead Standing March
+how: Press a light dumbbell or two overhead and hold them there.
+how: March on the spot, lifting each knee to hip height.
+cue: Arms locked overhead.
+cue: Ribs down, no leaning.
+cue: Slow, steady steps.
+
+## Reverse Wrist Curl (Dumbbell) | Biceps | dumbbell | accessory | aka Dumbbell Palm Down Wrist Curl
+how: Rest your forearms on your thighs or a bench, palms down, dumbbells over the edge.
+how: Raise the backs of your hands up, then lower slowly.
+cue: Only the wrists move.
+cue: Light weight.
+cue: Slow on the way down.
+
+## Wrist Curl (Dumbbell) | Biceps | dumbbell | accessory | aka Dumbbell Palm Up Wrist Curl
+how: Rest your forearms on your thighs or a bench, palms up, dumbbells over the edge.
+how: Curl your wrists up, then lower slowly.
+cue: Only the wrists move.
+cue: Full range.
+cue: Light weight, high reps.
+
+## Push Press (Dumbbell) | Shoulders | dumbbell | power | aka Dumbbell Push Press, Dumbbell Standing Overhead Push Press
+how: Hold the dumbbells at your shoulders.
+how: Dip your knees slightly, then drive up and press the dumbbells overhead.
+cue: Dip straight down.
+cue: Legs start it, arms finish it.
+cue: Lock out overhead.
+
+## Scaption (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Shoulder Scaptions, scaption raise
+how: Hold light dumbbells at your sides, thumbs up.
+how: Raise them at an angle between front and side to shoulder height, then lower.
+cue: Thumbs up.
+cue: Make a V shape with your arms.
+cue: No shrugging.
+
+## Side Bend (Dumbbell) | Core | dumbbell | accessory | aka Dumbbell Side Bend
+how: Stand holding one dumbbell at your side.
+how: Bend towards the dumbbell, then come back up past the middle.
+cue: Move side to side only.
+cue: Slow and controlled.
+cue: Swap sides and match reps.
+
+## Side Plank Reverse Fly (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Side Plank Reverse Fly
+how: Hold a side plank on your elbow with a light dumbbell in your top hand, arm hanging down.
+how: Raise the dumbbell to the ceiling, then lower it while holding the plank.
+cue: Hips stay high.
+cue: Soft elbow.
+cue: Light weight.
+
+## Clean (Dumbbell) | Full Body | dumbbell | power | aka Dumbbell Single Arm Clean, Dumbbell Squat Clean, Dumbbell Single Arm Squat Clean, dumbbell clean
+how: Hold the dumbbells in front of your shins.
+how: Drive through your legs and hips to bring them up to your shoulders, then stand.
+cue: Hips do the work, not the arms.
+cue: Dumbbells stay close.
+cue: Land soft.
+
+## Single Arm Shoulder Press (Dumbbell) | Shoulders | dumbbell | strength | aka Dumbbell Single Arm Shoulder Press, Dumbbell Single Arm Standing Shoulder Press
+how: Hold one dumbbell at your shoulder.
+how: Press it overhead, then lower it back to your shoulder.
+cue: Don't lean away from the weight.
+cue: Brace your middle.
+cue: Swap sides and match reps.
+
+## Snatch (Dumbbell) | Full Body | dumbbell | power | aka Dumbbell Snatch, Dumbbell Single Arm Snatch, Dumbbell Squat Snatch, Dumbbell Single Arm Squat Snatch
+how: Hold one dumbbell between your feet in a squat position.
+how: Drive up through your legs and hips and punch the dumbbell overhead in one movement, then stand.
+cue: Dumbbell stays close to your body.
+cue: Punch up to a locked arm.
+cue: Swap hands each rep or set.
+
+## Split Squat (Dumbbell) | Legs | dumbbell | strength | aka Dumbbell Split Squat, Dumbbell Split Squat Isometric Hold, Dumbbell Split Squat Pulses
+how: Hold a dumbbell in each hand and set a split stance.
+how: Lower your back knee towards the floor, then drive back up.
+cue: Most weight on the front foot.
+cue: Straight down, straight up.
+cue: Torso tall.
+
+## Around the World Raise (Dumbbell) | Shoulders | dumbbell | accessory | aka Dumbbell Standing Around the World Lateral Raise
+how: Hold light dumbbells in front of your thighs.
+how: Sweep them out to the sides and up overhead in a big circle, then reverse.
+cue: Very light weight.
+cue: Arms nearly straight.
+cue: Slow and smooth.
+
+## Sumo Deadlift (Dumbbell) | Glutes | dumbbell | strength | aka Dumbbell Sumo Deadlift
+how: Stand wide with toes out, holding one heavy dumbbell between your legs.
+how: Sit your hips back and down to lower it, then stand tall.
+cue: Knees push out.
+cue: Chest up.
+cue: Squeeze your glutes at the top.
+
+## Lying Leg Curl (Dumbbell) | Legs | dumbbell | accessory | aka Laying dumbbell hamstring curl, dumbbell hamstring curl
+how: Lie face down on a bench with a dumbbell held between your feet.
+how: Curl your heels towards your bum, then lower slowly.
+cue: Hips stay on the bench.
+cue: Grip the dumbbell firmly with your feet.
+cue: Slow on the way down.
