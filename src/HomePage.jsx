@@ -2,10 +2,11 @@
 // real app, so a trainer gets it without reading feature lists. Screens are the app running
 // on made-up sample data (tools/screenshots), in light and dark to match the visitor's phone,
 // with close-ups on small screens. No invented customers, numbers or quotes.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Mark, Ring } from './ui'
+import LiveNeeds from './site/LiveNeeds'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const WRAP = 'w-full max-w-[1200px] mx-auto px-4 sm:px-6'
@@ -167,6 +168,10 @@ const FAQ = [
 // week ring in the app. Big screens: pick a moment and the screen changes. Phones: swipe across.
 function Week() {
   const [at, setAt] = useState(0)
+  const [chosen, setChosen] = useState(false) // a visitor picked a moment: stop playing
+  const [hover, setHover] = useState(false)
+  const [inView, setInView] = useState(false)
+  const desk = useRef(null)
   const [swiped, setSwiped] = useState(0)
   const track = useRef(null)
   const m = WEEK[at]
@@ -179,13 +184,27 @@ function Week() {
     const i = Math.round(track.current.scrollLeft / step())
     setSwiped(Math.max(0, Math.min(WEEK.length - 1, i)))
   }
+  // On computers the week plays through by itself while it is on screen, and stops for good
+  // once the visitor picks a moment. Pauses while the mouse is over it; never for reduced motion.
+  useEffect(() => {
+    if (calmNow() || !desk.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.4 })
+    io.observe(desk.current)
+    return () => io.disconnect()
+  }, [])
+  const playing = inView && !hover && !chosen && wideNow() && !calmNow()
+  useEffect(() => {
+    if (!playing) return
+    const t = setTimeout(() => setAt((i) => (i + 1) % WEEK.length), 5500)
+    return () => clearTimeout(t)
+  }, [playing, at])
   const swipeTo = (i) => track.current?.scrollTo({ left: i * step(), behavior: calmNow() ? 'auto' : 'smooth' })
   const ring = (i, size, stroke) => (
     <Ring value={(i + 1) / WEEK.length} size={size} stroke={stroke} color="var(--tan)" track="var(--hero-track)" dot="var(--hero-dot)" />
   )
   return (
     <>
-      <div className="hidden lg:grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12 mt-14 items-start">
+      <div ref={desk} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="hidden lg:grid grid-cols-[minmax(0,4fr)_minmax(0,8fr)] gap-12 mt-14 items-start">
         <div>
           <div className="flex items-center gap-4">
             {ring(at, 76, 8)}
@@ -197,7 +216,7 @@ function Week() {
               return (
                 <li key={w.time} className="border-b border-hero-track">
                   <button
-                    onClick={() => setAt(i)}
+                    onClick={() => { setAt(i); setChosen(true) }}
                     aria-pressed={on}
                     className={cx('w-full text-left py-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tan', on ? 'text-on-hero' : 'text-hero-muted hover:text-on-hero')}
                   >
@@ -304,10 +323,7 @@ export default function HomePage() {
           </div>
 
           <figure className="rounded-[32px] bg-tan text-on-tan p-5 sm:p-9">
-            <div>
-              <Screen name="needs" alt="Five clients need you: check-ins to reply to, one client drifting and one at risk" eager className="w-full h-auto rounded-[18px] shadow-[0_30px_70px_-30px_rgba(0,0,0,0.6)]" />
-              <figcaption className="mt-5 text-[15px] font-semibold leading-snug">The first thing you see each morning: who needs you, and why.</figcaption>
-            </div>
+            <LiveNeeds />
           </figure>
         </section>
 
