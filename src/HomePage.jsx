@@ -4,7 +4,7 @@
 // with close-ups on small screens. No invented customers, numbers or quotes.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Mark, Ring } from './ui'
 import LiveNeeds from './site/LiveNeeds'
 
@@ -50,14 +50,14 @@ function Screen({ name, close, alt, eager, className }) {
 
 const WEEK = [
   {
-    day: 'Mon', time: '6:40am',
+    day: 'Mon', time: '6am',
     title: "See how everyone's going.",
     body: 'Before your first session you can see every client at a glance: engaged, drifting or at risk, and who has trained this week. Worked out for you, every day.',
     shot: 'health', narrow: true,
     alt: 'Your clients at a glance: six clients, four engaged, one drifting, one at risk, and who has trained this week',
   },
   {
-    day: 'Mon', time: '7:10am',
+    day: 'Mon', time: '7am',
     title: 'Reply to check-ins over coffee.',
     body: "Their answers sit next to how they've felt all week: energy, sleep and soreness. Write a few lines and it lands in their app.",
     shot: 'profile', close: 'checkin',
@@ -164,6 +164,80 @@ const FAQ = [
   { q: "Who can see my clients' information?", a: "Only you and each client. Coaches see their own clients and nobody else's, clients see only their own information, and progress photos stay private to the client and their coach." },
 ]
 
+// The client app, tab by tab in the app's own order. Phones swipe; on computers three show
+// at once and it steps along by itself until the visitor uses the arrows. All the same size.
+const CLIENT = [
+  ['home', "This week, and what's on today", "Home: this week ring, today's session, calories and water"],
+  ['train', 'Their program, week by week', "Training: the coach's program with this week's sessions"],
+  ['food', 'Food, water and meal plans', "Nutrition: calories and macros left, with today's meal plan"],
+  ['progress', 'Weight, measurements and photos', 'Progress: body weight trend, weigh-ins and measurements'],
+  ['msgs', 'Check-ins and messages with you', 'Messages with the coach, including a daily check-in'],
+]
+
+// Card-by-card scrolling for a snap row: how far one card is, the last position, and moving.
+const stepOf = (el) => {
+  const card = el?.firstElementChild
+  return card ? card.offsetWidth + (parseFloat(getComputedStyle(el).columnGap) || 0) : 1
+}
+const lastOf = (el) => (el ? Math.round((el.scrollWidth - el.clientWidth) / stepOf(el)) : 0)
+const scrollToCard = (el, i) => el?.scrollTo({ left: i * stepOf(el), behavior: calmNow() ? 'auto' : 'smooth' })
+
+function ClientScreens() {
+  const track = useRef(null)
+  const [at, setAt] = useState(0)
+  const [chosen, setChosen] = useState(false)
+  const [hover, setHover] = useState(false)
+  const [inView, setInView] = useState(false)
+  const [max, setMax] = useState(CLIENT.length - 1) // last position the row can scroll to
+  const onScroll = () => { setAt(Math.round(track.current.scrollLeft / stepOf(track.current))); setMax(lastOf(track.current)) }
+  const nudge = (d) => { setChosen(true); scrollToCard(track.current, Math.max(0, Math.min(max, at + d))) }
+
+  useEffect(() => {
+    const measure = () => setMax(lastOf(track.current))
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  useEffect(() => {
+    if (calmNow() || !track.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.5 })
+    io.observe(track.current)
+    return () => io.disconnect()
+  }, [])
+  const playing = inView && !hover && !chosen && wideNow() && !calmNow()
+  useEffect(() => {
+    if (!playing) return
+    const t = setTimeout(() => scrollToCard(track.current, at >= max ? 0 : at + 1), 3200)
+    return () => clearTimeout(t)
+  }, [playing, at, max])
+
+  const arrow = 'w-11 h-11 rounded-full border border-line-strong inline-flex items-center justify-center text-ink hover:bg-surface disabled:opacity-30 disabled:hover:bg-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+  return (
+    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div className="hidden sm:flex justify-end gap-2 -mt-14 mb-3">
+        <button type="button" className={arrow} onClick={() => nudge(-1)} disabled={at <= 0} aria-label="Previous screen"><ChevronLeft size={20} /></button>
+        <button type="button" className={arrow} onClick={() => nudge(1)} disabled={at >= max} aria-label="Next screen"><ChevronRight size={20} /></button>
+      </div>
+      <ol
+        ref={track}
+        onScroll={onScroll}
+        onPointerDown={() => setChosen(true)}
+        tabIndex={0}
+        aria-label="Screens from the client app"
+        className="focus-visible:outline-2 focus-visible:outline-ink mt-12 sm:mt-0 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-5 sm:gap-8 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {CLIENT.map(([name, label, alt]) => (
+          <li key={name} className="snap-start shrink-0 w-[68%] sm:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]">
+            <Screen name={name} alt={alt} className="w-full h-auto aspect-[780/1688] rounded-[32px] border border-line shadow-[0_24px_60px_-30px_var(--shadow)]" />
+            <p className="mt-4 text-[16px] font-bold">{label}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 // The week, one moment at a time, with a ring that fills as the week goes, like the client's
 // week ring in the app. Big screens: pick a moment and the screen changes. Phones: swipe across.
 function Week() {
@@ -230,8 +304,8 @@ function Week() {
           </ol>
         </div>
         <div className="sticky top-24">
-          <div className="relative aspect-[1600/1025] rounded-[24px] bg-hero-chip">
-            <div key={m.shot} className="absolute inset-0 flex items-center justify-center p-5">
+          <div className="relative aspect-[1600/1025]">
+            <div key={m.shot} className="absolute inset-0 flex items-center justify-center animate-[site-fade_450ms_ease-out]">
               <Screen
                 name={m.shot}
                 alt={m.alt}
@@ -328,9 +402,9 @@ export default function HomePage() {
         </section>
 
         {/* The problem, in the app's own words */}
-        <section className={cx(WRAP, 'pb-20 sm:pb-28 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
+        <section className={cx(WRAP, 'pb-20 sm:pb-28 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center')}>
           <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Clients rarely quit loudly. They go quiet first.</h2>
-          <div className="lg:pt-2">
+          <div>
             <p className="text-[18px] leading-relaxed text-muted max-w-[36em]">
               A missed session, a skipped check-in, a few days without a word. UNFNSHD watches every client for those signs, every day, and sorts them for you, so you can step in while it's still an easy conversation.
             </p>
@@ -352,7 +426,6 @@ export default function HomePage() {
         <section id="week" className="bg-hero text-on-hero scroll-mt-16">
           <div className={cx(WRAP, 'py-20 sm:py-28')}>
             <h2 className="font-display text-[clamp(40px,7vw,76px)] leading-[0.95]">A week with UNFNSHD.</h2>
-            <p className="mt-4 text-[18px] leading-relaxed text-hero-muted max-w-[34em]">Five moments from a coach's week, on the real app with made-up clients.</p>
             <Week />
             <div className="mt-14 flex flex-col sm:flex-row sm:items-center gap-4">
               <button onClick={demo} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 transition">Try it yourself in the demo</button>
@@ -369,18 +442,7 @@ export default function HomePage() {
               Their week, today's session, food, habits and you, on the phone they already have. It celebrates showing up and always points to the next step.
             </p>
           </div>
-          <div tabIndex={0} aria-label="Screens from the client app" className="focus-visible:outline-2 focus-visible:outline-ink mt-12 -mx-4 px-4 sm:mx-0 sm:px-0 flex sm:grid sm:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-2">
-            {[
-              ['home', "This week, and what's on today", "Home: this week ring, today's plan, calories and water", ''],
-              ['food', 'Food, water and meal plans', "Nutrition: calories and macros left, with today's meal plan", 'sm:mt-16'],
-              ['msgs', 'Check-ins and messages with you', 'Messages with the coach, including a daily check-in', 'sm:mt-8'],
-            ].map(([name, label, alt, offset]) => (
-              <figure key={name} className={cx('snap-start shrink-0 w-[68%] sm:w-auto', offset)}>
-                <Screen name={name} alt={alt} className="w-full h-auto rounded-[32px] border border-line shadow-[0_24px_60px_-30px_var(--shadow)]" />
-                <figcaption className="mt-4 text-[16px] font-bold">{label}</figcaption>
-              </figure>
-            ))}
-          </div>
+          <ClientScreens />
         </section>
 
         {/* Everything included */}
