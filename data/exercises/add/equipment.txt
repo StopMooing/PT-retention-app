@@ -1,0 +1,715 @@
+## alias BOSU Dome Up Single Arm Renegade Row > Renegade Row (Dumbbell)
+## alias BOSU Dome Up Bird Dog > Bird Dog
+## alias Stability Ball Bird Dog > Bird Dog
+## alias Stability Ball Stir The Pot > Stir The Pot
+## alias Suspension Bicep Curl > Bicep Curl (TRX)
+## alias Suspension Single Arm Bicep Curl > Bicep Curl (TRX)
+## alias Suspension Chest Fly > Chest Fly (TRX)
+## alias Suspension Chest Fly From Knee > Chest Fly (TRX)
+## alias Suspension Push Up > Push Up (TRX)
+## alias Suspension Tricep Extension > Tricep Extension (TRX)
+## alias Suspension Tricep Kickback > Tricep Extension (TRX)
+## alias Suspension Bent Leg Raise > Lying Leg Raise
+## alias Suspension Straight Leg Raise > Lying Leg Raise
+## alias Suspension Lateral Hip Drop > Plank Hip Dip
+## alias Battle Rope Burpee > Burpee
+## alias Battle Rope Russian Twist > Russian Twist
+## alias Medicine Ball Kneeling Slam > Medicine Ball Slam
+## alias Medicine Ball Half Kneeling Alternating Slams > Medicine Ball Slam
+## alias Medicine Ball Slam with Squat Jump > Medicine Ball Slam
+## alias Standing Bent Over Medicine Ball Slams > Medicine Ball Slam
+## alias Medicine Ball Over Head Backward Slam > Medicine Ball Throw
+## alias Medicine Ball Russian Twist > Russian Twist
+## alias Medicine Ball Twist > Russian Twist
+## alias Medicine Ball V-up > V-Up
+## alias Medicine Ball V-Up Pass (Feet to Hands) > V-Up
+## alias Medicine Ball Pike Push Up > Pike Push Up
+## alias Medicine Ball Mountain Climbers > Mountain Climber
+## alias Medicine Ball Sit-Up To Press > Sit Up
+## alias Medicine Ball Flutter Kicks > Flutter Kick
+## alias Medicine Ball Leg Drops > Lying Leg Raise
+## alias Medicine Ball Hollow Hold Press > Hollow Body Hold
+## alias Medicine Ball Calf Raises > Standing Calf Raise
+## alias Medicine Ball Overhead Side Bend > Side Bend (Dumbbell)
+## alias Burpee to plate > Burpee
+## alias Plate Floor Glute Bridge > Glute Bridge (Dumbbell)
+## alias Plate Hip Thrust > Hip Thrust (Dumbbell)
+## alias Plate Russian Twist > Russian Twist
+## alias Plate Weighted Crunch > Crunch
+## alias Plate Weighted Dip > Chest Dip
+## alias Plate Weighted Wide Grip Pull Up > Wide Grip Pull Up
+## alias weight plate jackknife > V-Up
+## alias Weight plate single leg calf raise > Single Leg Calf Raise
+## alias Forward Sled Drag > Sled Pull
+## alias Backward Sled Drag > Sled Pull
+## alias Lateral Sled Drag > Sled Pull
+## alias Overhead Forward Sled Drag > Sled Pull
+## alias Slider Half Burpee > Burpee
+## alias Rower High Plank Rollout > Ab Wheel Rollout
+## alias Rower Low Plank Rollout > Ab Wheel Rollout
+## alias Sandbag Good Morning > Good Morning (Kettlebell)
+
+## Push Up (BOSU) | Chest | bosu | bodyweight | aka BOSU Dome Down Push Up, BOSU Dome Up Push Up, BOSU Dome Up Alternating Push Up, Bosu Dome Up Alternating Push Ups, BOSU Dome Up Staggered Push Up, Double BOSU Dome Up Push Up, BOSU Dome Up Clap Push Up, BOSU Dome Up Clapping Push Up, BOSU Dome Down Push-Up with Knee Tuck, Balance Board Push Up
+how: Set up in a push up with your hands on the BOSU, dome up or flat side up.
+how: Lower your chest towards it, then press back up while staying steady.
+cue: Body in one straight line.
+cue: Grip the edges if the flat side is up.
+cue: Slow and controlled.
+
+## Plank (BOSU) | Core | bosu | bodyweight | aka BOSU Dome Down Elbow Plank, BOSU Dome Down Full Plank, BOSU Plank to Pike, Balance Board Full Plank
+how: Hold a plank with your elbows or hands on the BOSU.
+how: Keep your body still for the set time.
+cue: Squeeze your glutes.
+cue: Ribs down.
+cue: Breathe steadily.
+
+## Side Plank (BOSU) | Core | bosu | bodyweight | aka BOSU Dome Up Elbow Side Plank, BOSU Full Side Plank, Balance Board Elbow Side Plank, Balance Board Side Plank
+how: Lie on your side with your bottom elbow or hand on the BOSU.
+how: Lift your hips into a straight line and hold.
+cue: Hips high.
+cue: Stack your feet or stagger them.
+cue: Breathe steadily.
+
+## Mountain Climber (BOSU) | Core | bosu | bodyweight | aka BOSU Dome Down Mountain Climber, BOSU Dome Down Mountain Climber to Push Up
+how: Hold a high plank with your hands gripping the flat side of the BOSU.
+how: Drive your knees towards your chest one at a time.
+cue: Hips level.
+cue: Shoulders over your hands.
+cue: Quick feet.
+
+## Squat (BOSU) | Legs | bosu | strength | aka BOSU Dome Down Squat, BOSU Dome Down Goblet Squat, BOSU Dome Up Dumbbell Goblet Squat, BOSU Dome Up Dumbbell Squat, BOSU Squat to Press, BOSU Dome Down Dumbbell Squat and Press, BOSU Dome Up Dumbbell Squat and Press, BOSU Dome Down Dumbbell Thruster, BOSU Dome Up Dumbbell Thruster, Balance Board Squat, Balance Board Split Squat
+how: Stand on the BOSU with your feet hip width, holding weights if used.
+how: Squat down while keeping your balance, then stand.
+cue: Feet stay planted.
+cue: Knees follow your toes.
+cue: Slower than a normal squat.
+
+## Step Up (BOSU) | Legs | bosu | strength | aka BOSU Dome Down Step Up, BOSU Dome Up Step Up, Bosu Dome up Alternating Step Ups
+how: Place one foot on the BOSU.
+how: Step up and stand tall on it, then step down under control.
+cue: Push through the foot on the BOSU.
+cue: Find your balance at the top.
+cue: Control the step down.
+
+## Crunch (BOSU) | Core | bosu | bodyweight | aka BOSU Dome Up Crunch, BOSU Dome Up Bicycle Crunch, BOSU Dome Up Scissors, BOSU V-Sit to Twist
+how: Sit on the dome with your lower back supported and lean back.
+how: Curl up towards your knees, then lower back over the dome.
+cue: Full stretch over the dome.
+cue: Hands by your head, no pulling.
+cue: Breathe out as you curl.
+
+## Chest Press (BOSU) | Chest | bosu | strength | aka BOSU Dome Up Dumbbell Chest Press, BOSU Dome Up Dumbbell Chest Fly
+how: Lie with your upper back on the dome, hips up, dumbbells above your chest.
+how: Lower the dumbbells to your chest, then press back up.
+cue: Hips stay up.
+cue: Elbows at 45 degrees.
+cue: Steady, no wobbling.
+
+## Glute Bridge (BOSU) | Glutes | bosu | bodyweight | aka BOSU Dome Up Glute Bridge, BOSU Single Leg Glute Bridge, Balance Board Glute Bridge, Balance Board Single Leg Glute Bridge
+how: Lie on your back with your feet on the BOSU.
+how: Drive your hips up, squeeze, then lower slowly.
+cue: Feet stay steady.
+cue: Squeeze at the top.
+cue: Ribs down.
+
+## Lateral Lunge (BOSU) | Legs | bosu | strength | aka BOSU Dome Up Side Lunge
+how: Stand beside the BOSU and step sideways onto it.
+how: Sit back into that leg, then push back to standing.
+cue: Hips back.
+cue: Knee follows your toes.
+cue: Control the landing.
+
+## Burpee (BOSU) | Full Body | bosu | cardio | aka BOSU Burpee
+how: Hold the BOSU flat side up and jump your feet back into a plank on it.
+how: Jump your feet in, stand and press the BOSU overhead.
+cue: Grip the edges.
+cue: Land soft.
+cue: Smooth, steady pace.
+
+## Lateral Bounce (BOSU) | Legs | bosu | cardio | aka BOSU Lateral Bounce, Bosu Lateral Bounce to Squat Jump, BOSU Alternating Lateral Squat Shuffle
+how: Stand with one foot on the dome and one on the floor.
+how: Hop sideways over the dome to switch feet, landing softly.
+cue: Land on the balls of your feet.
+cue: Stay low.
+cue: Quick and light.
+
+## Reverse Lunge (BOSU) | Legs | bosu | strength | aka BOSU Lunge to Balance, BOSU Reverse Lunge with Knee Drive
+how: Stand on the BOSU with one foot and step the other back into a lunge.
+how: Drive back up and lift the back knee to balance, then repeat.
+cue: Front foot stays planted.
+cue: Find your balance at the top.
+cue: Slow and steady.
+
+## Single Leg Balance (Balance Board) | Legs | balance_board | warmup | aka Balance Board Single Leg Standing, Balance Board Single Leg Standing Hold, Balance Board Single Leg Standing with Knee Raise, Balance Board Single Leg Knee Drive, Balance Board Standing Hold
+how: Stand on the balance board on one or both feet.
+how: Hold your balance for the set time, adding a knee raise when steady.
+cue: Soft knee.
+cue: Eyes on a spot ahead.
+cue: Small corrections at the ankle.
+
+## Chest Press (Stability Ball) | Chest | stability_ball | strength | aka Stability Ball Chest Press, Stability Ball Alternating Chest Press, Stability Ball fly to chest Press
+how: Lie with your upper back on the ball, hips up, dumbbells above your chest.
+how: Lower the dumbbells to your chest, then press back up.
+cue: Hips stay level.
+cue: Feet wide for balance.
+cue: Elbows at 45 degrees.
+
+## Chest Fly (Stability Ball) | Chest | stability_ball | accessory | aka Stability Ball Chest Fly
+how: Lie with your upper back on the ball, hips up, dumbbells above your chest.
+how: Open your arms wide with soft elbows, then bring them back together.
+cue: Hips stay up.
+cue: Soft elbows.
+cue: Light weight.
+
+## Back Extension (Stability Ball) | Back | stability_ball | bodyweight | aka Stability Ball Back Extension, Stability Ball Alternating Superman
+how: Lie face down over the ball with your feet against a wall or wide on the floor.
+how: Lift your chest until your body is straight, then lower.
+cue: Squeeze your glutes.
+cue: Don't arch past straight.
+cue: Slow and controlled.
+
+## Glute Bridge (Stability Ball) | Glutes | stability_ball | bodyweight | aka Stability Ball Glute Bridge, Stability Ball Bent Knee Glute Bridge, Stability Ball Single Leg Bent Knee Glute Bridge
+how: Lie on your back with your feet on the ball.
+how: Lift your hips until your body is straight, then lower.
+cue: Squeeze your glutes.
+cue: Keep the ball still.
+cue: Ribs down.
+
+## Hamstring Curl (Stability Ball) | Legs | stability_ball | bodyweight | aka Stability Ball Hamstring Curl with Glute Bridge, ball leg curl
+how: Lie on your back with your heels on the ball and lift your hips.
+how: Roll the ball in by bending your knees, then roll it back out with hips up.
+cue: Hips stay high.
+cue: Slow on the way out.
+cue: Squeeze your hamstrings.
+
+## Crunch (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Crunch, Stability Ball Cross Crunch, Stability Ball Weighted Crunch, Stability Ball Roll Up Crunch
+how: Sit on the ball and walk your feet out until your lower back is on it.
+how: Curl your chest up, then lower back over the ball.
+cue: Stretch over the ball.
+cue: Hands by your head, no pulling.
+cue: Breathe out as you curl.
+
+## Dead Bug (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Dead Bug, Stability Ball Straight Leg Dead Bug, Stability Ball Passovers
+how: Lie on your back holding the ball between your hands and knees.
+how: Straighten one arm and the opposite leg away, then return and switch.
+cue: Squeeze the ball.
+cue: Lower back stays down.
+cue: Slow reps.
+
+## Plank (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Plank, Stability Ball Full Plank, Stability Ball Elbow Side Plank
+how: Place your forearms or hands on the ball and step back into a plank.
+how: Hold still for the set time.
+cue: Squeeze your glutes.
+cue: Keep the ball still.
+cue: Breathe steadily.
+
+## Push Up (Stability Ball) | Chest | stability_ball | bodyweight | aka Stability Ball Push Up, Stability Ball Elevated Push Up, Stability Ball Walk Out to Push Up
+how: Set up in a push up with your hands on the ball or your feet on it.
+how: Lower your chest, then press back up.
+cue: Body in one straight line.
+cue: Slow and controlled.
+cue: Squeeze your glutes.
+
+## Pike (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Pike, Stability Ball Pike to Jack Knife, Stability Ball Pike to Rollout
+how: Start in a high plank with your shins on the ball.
+how: Lift your hips high, rolling the ball to your toes, then lower back to the plank.
+cue: Legs stay straight.
+cue: Shoulders over your hands.
+cue: Slow on the way down.
+
+## Knee Tuck (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Jack Knife, Stability Ball Tuck, Stability Ball Single Leg Tuck
+how: Start in a high plank with your shins on the ball.
+how: Pull your knees towards your chest, then push the ball back out.
+cue: Hips stay level.
+cue: Shoulders over your hands.
+cue: Controlled pace.
+
+## Rollout (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Roll Out, Stability Ball Knee Roll Out, Stability Ball Straight Leg Roll Out, Kneeling Stability Ball Rollout to Plank Saw
+how: Kneel behind the ball with your forearms on it.
+how: Roll the ball forward as far as you can control, then pull it back.
+cue: Ribs down, no sagging.
+cue: Only go as far as you stay flat.
+cue: Breathe out as you roll back.
+
+## Russian Twist (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Russian Twist, Stability Ball Torso Twist
+how: Lie with your upper back on the ball, hips up, arms straight above your chest.
+how: Turn your shoulders to one side, then the other, keeping your hips level.
+cue: Hips stay up.
+cue: Arms stay straight.
+cue: Slow turns.
+
+## Walk Out (Stability Ball) | Core | stability_ball | bodyweight | aka Stability Ball Walk Out
+how: Lie over the ball on your stomach, hands on the floor.
+how: Walk your hands forward until the ball is at your shins, then walk back.
+cue: Body stays straight.
+cue: Small hand steps.
+cue: Hips don't sag.
+
+## Chest Press (TRX) | Chest | trx | bodyweight | aka Suspension Chest Press, Suspension Chest Press From Knee
+how: Face away from the anchor holding the handles at chest height, leaning forward.
+how: Lower your chest between your hands, then press back up.
+cue: Body in one straight line.
+cue: Step back to make it easier.
+cue: Hands stay close together.
+
+## Row (TRX) | Back | trx | bodyweight | aka Suspension Low Row, Suspension Mid Row, Suspension High Row, Suspension Single Arm Row, Suspension Power Pull
+how: Face the anchor holding the handles and lean back with straight arms.
+how: Row your chest up to your hands, then lower slowly.
+cue: Body in one straight line.
+cue: Walk your feet in to make it harder.
+cue: Squeeze your shoulder blades.
+
+## Rear Delt Fly (TRX) | Shoulders | trx | accessory | aka Suspension I Delt Fly, Suspension Y Delt Fly, Suspension T Delt Fly, Suspension Low Delt Fly, Suspension Split Rear Fly
+how: Face the anchor holding the handles, lean back with straight arms.
+how: Pull your arms out into a T or Y shape to lift your body, then lower.
+cue: Arms stay nearly straight.
+cue: Squeeze the back of your shoulders.
+cue: Small lean to start.
+
+## Squat (TRX) | Legs | trx | bodyweight | aka Suspension Squat, Suspension Overhead Squat
+how: Hold the handles facing the anchor with your arms out in front.
+how: Sit back into a squat using the straps for balance, then stand.
+cue: Use the straps lightly.
+cue: Chest up.
+cue: Full depth.
+
+## Single Leg Squat (TRX) | Legs | trx | bodyweight | aka Suspension Single Leg Squat, Suspension Single Leg Squat Jump
+how: Hold the handles and stand on one leg with the other out in front.
+how: Squat down on one leg, then stand using the straps as needed.
+cue: Knee follows your toes.
+cue: Use the straps for balance, not to pull.
+cue: Slow on the way down.
+
+## Split Squat (TRX) | Legs | trx | strength | aka Suspension Split Squat, Suspension Split Squat with Hop, Suspension Crossing Balance Lunge
+how: Face away from the anchor with one foot in both foot cradles behind you.
+how: Lower your back knee towards the floor, then drive up through the front foot.
+cue: Most weight on the front foot.
+cue: Torso tall.
+cue: Back foot just rests in the strap.
+
+## Reverse Lunge (TRX) | Legs | trx | bodyweight | aka Suspension Reverse Lunge, Suspension Alternating Reverse Lunge, Suspension Reverse Lunge With Hop, Suspension Assisted Slider Lunge, Suspension Alternating Lunge Jump
+how: Hold the handles facing the anchor and step one foot back.
+how: Lower into a lunge, then drive back to standing.
+cue: Use the straps for balance.
+cue: Front heel stays down.
+cue: Torso tall.
+
+## Lateral Lunge (TRX) | Legs | trx | bodyweight | aka Suspension Alternating Side Lunge
+how: Hold the handles facing the anchor and step wide to one side.
+how: Sit back into that leg, then push back to the middle.
+cue: Hips back.
+cue: Toes forward.
+cue: Use the straps for balance.
+
+## Hamstring Curl (TRX) | Legs | trx | bodyweight | aka Suspension Hamstring Curl, Suspension Hamstring Runner
+how: Lie on your back with your heels in the foot cradles and lift your hips.
+how: Pull your heels towards your bum, then straighten your legs slowly.
+cue: Hips stay up.
+cue: Slow on the way out.
+cue: Squeeze your hamstrings.
+
+## Hip Press (TRX) | Glutes | trx | bodyweight | aka Suspension Hip Press
+how: Lie on your back with your heels in the foot cradles, knees bent.
+how: Press your hips up until your body is straight, then lower.
+cue: Squeeze your glutes.
+cue: Ribs down.
+cue: Slow on the way down.
+
+## Mountain Climber (TRX) | Core | trx | bodyweight | aka Suspension Mountain Climber, Suspension Cross Mountain Climber, Suspension Wide Mountain Climber
+how: Hold a high plank with your feet in the foot cradles.
+how: Drive one knee towards your chest, then switch legs.
+cue: Hips level.
+cue: Shoulders over your hands.
+cue: Controlled pace.
+
+## Knee Tuck (TRX) | Core | trx | bodyweight | aka Suspension Knee Tuck, Suspension Crunch From Forearm, Suspension Crunch From Hand, Suspension Alternating Oblique Crunch, Suspension Bicycle Crunch
+how: Hold a high plank with your feet in the foot cradles.
+how: Pull both knees towards your chest, then push them back out.
+cue: Hips stay level.
+cue: Shoulders over your hands.
+cue: Slow on the way out.
+
+## Pike (TRX) | Core | trx | bodyweight | aka Suspension Pike
+how: Hold a high plank with your feet in the foot cradles.
+how: Lift your hips high with straight legs, then lower back to the plank.
+cue: Legs stay straight.
+cue: Shoulders over your hands.
+cue: Slow on the way down.
+
+## Body Saw (TRX) | Core | trx | bodyweight | aka Suspension Body Saw From Elbow, Suspension Body Saw on Hand, Suspension Body Saw with Crunch from Elbow, Suspension Body Saw with Crunch from Hand
+how: Hold a plank on your elbows with your feet in the foot cradles.
+how: Push your body back a few inches, then pull it forward again.
+cue: Body stays straight.
+cue: Small movement.
+cue: Ribs down.
+
+## Plank (TRX) | Core | trx | bodyweight | aka Suspension Elbow Plank, Suspension Full Plank From Hand
+how: Place your feet in the foot cradles and hold a plank on your elbows or hands.
+how: Keep your body still for the set time.
+cue: Squeeze your glutes.
+cue: Straps stay still.
+cue: Breathe steadily.
+
+## Side Plank (TRX) | Core | trx | bodyweight | aka Suspension Side Full Plank, Suspension Side Plank from Elbow, Suspension Side Elbow Plank with Rotation, Suspension Hip Abduction
+how: Place your feet in the foot cradles and roll onto your side.
+how: Lift your hips into a straight line and hold.
+cue: Hips high.
+cue: Stack your feet.
+cue: Breathe steadily.
+
+## Atomic Push Up (TRX) | Full Body | trx | bodyweight | aka Suspension Atomic Push Up, Suspension Oblique Atomic Push Up
+how: Hold a high plank with your feet in the foot cradles.
+how: Do a push up, then pull your knees to your chest, and repeat.
+cue: Body straight in the push up.
+cue: Hips level in the tuck.
+cue: Controlled pace.
+
+## Rollout (TRX) | Core | trx | bodyweight | aka Suspension Standing Roll Out, Suspension Kneeling Roll Out
+how: Face away from the anchor holding the handles with straight arms.
+how: Lean forward as your arms go overhead, then pull back to the start.
+cue: Body stays straight.
+cue: Only go as far as you control.
+cue: Ribs down.
+
+## Rotation (TRX) | Core | trx | bodyweight | aka Suspension Long Torso Twist
+how: Stand side on to the anchor holding both handles with straight arms, leaning back.
+how: Rotate your body towards the anchor and back, using your trunk.
+cue: Arms stay straight.
+cue: Turn from your middle.
+cue: Controlled pace.
+
+## Hip Hinge (TRX) | Back | trx | bodyweight | aka Suspension Offset Stance Hip Hinge, Suspension Wide Stance Hip Hinge
+how: Face the anchor holding the handles with straight arms.
+how: Push your hips back as you lean, then drive them forward to stand.
+cue: Back flat.
+cue: Hips back, not down.
+cue: Use the straps for balance.
+
+## Chest Stretch (TRX) | Chest | trx | mobility | aka Suspension Chest Stretch, Suspension Chest & Torso Stretch
+how: Face away from the anchor holding the handles out wide.
+how: Step forward and let your chest open until you feel a stretch, then hold.
+cue: Relax your shoulders.
+cue: Breathe slowly.
+cue: Hold 30 seconds.
+
+## Low Back Stretch (TRX) | Back | trx | mobility | aka Suspension Low Back Stretch, Suspension Low Back Stretch With Rotation
+how: Face the anchor holding the handles and sit your hips back with straight arms.
+how: Let your back round and hold, turning slightly to each side.
+cue: Relax into it.
+cue: Breathe slowly.
+cue: Hold 30 seconds.
+
+## Figure Four Stretch (TRX) | Glutes | trx | mobility | aka Suspension Standing Figure Four Stretch
+how: Hold the handles and cross one ankle over the opposite knee.
+how: Sit back into a single leg squat until you feel a stretch in your hip, then hold.
+cue: Chest up.
+cue: Use the straps for balance.
+cue: Hold 30 seconds each side.
+
+## Alternating Wave (Battle Rope) | Cardio | battle_rope | cardio | aka Battle Rope Alternating Wave, Battle Rope Single Arm Wave, Battle Rope Cross Body Wave, Battle Rope Single Arm Elbow Plank Waves, Battle Rope Single Arm Wave Full Plank, Battle Rope Alternating Wave Get Up, Battle Rope Alternating Wave Reverse Lunge, Battle Rope Alternating Wave Side Lunge, Battle Rope Alternating Wave Side Shuffle, Battle Rope Alternating Wave Squat
+how: Hold a rope end in each hand in a half squat.
+how: Whip your arms up and down one after the other to make waves.
+cue: Stay low.
+cue: Big waves all the way to the anchor.
+cue: Breathe.
+
+## Double Wave (Battle Rope) | Cardio | battle_rope | cardio | aka Battle Rope Double Wave, Battle Rope Wave Jump Squat, Battle Rope In And Out Wave
+how: Hold a rope end in each hand in a half squat.
+how: Whip both arms up and down together to make waves.
+cue: Stay low.
+cue: Use your hips.
+cue: Keep the waves even.
+
+## Slam (Battle Rope) | Full Body | battle_rope | cardio | aka Battle Rope Power Slam, Battle Rope Alternating Power Slam, Battle Rope Plank Alternating Slams, Battle Rope High Plank Alternating Slams, Battle Rope Slam Squat Jump, Battle Rope Side Slam, Battle Rope Side Slam Alternating Lunge
+how: Hold a rope end in each hand and raise them overhead.
+how: Slam the ropes into the floor as hard as you can, then lift again.
+cue: Use your whole body.
+cue: Rise onto your toes as you lift.
+cue: Max effort each slam.
+
+## Circles (Battle Rope) | Shoulders | battle_rope | cardio | aka Battle Rope Inward Circle, Battle Rope Outward Circle, Battle Rope Single Arm Inward Circle, Battle Rope Single Arm Outward Circle
+how: Hold a rope end in each hand in a half squat.
+how: Make big circles with your arms, inward or outward, for the set time.
+cue: Big circles.
+cue: Stay low.
+cue: Swap direction each set.
+
+## Snake (Battle Rope) | Cardio | battle_rope | cardio | aka Battle Rope Snake, Battle Rope Single Leg Snake, Battle Rope Sidewinder
+how: Hold the rope ends low and close together.
+how: Move your arms side to side along the floor so the ropes snake.
+cue: Stay low.
+cue: Arms close to the floor.
+cue: Quick, small movements.
+
+## Jumping Jack (Battle Rope) | Cardio | battle_rope | cardio | aka Battle Rope Jumping Jack, Battle Rope Star Jump
+how: Hold a rope end in each hand at your sides.
+how: Do jumping jacks, lifting the ropes out and up with each jump.
+cue: Land soft.
+cue: Arms wide.
+cue: Steady rhythm.
+
+## Reverse Lunge (Sandbag) | Legs | sandbag | strength | aka Sandbag Reverse Lunge, Sandbag Reverse Alternating Lunge, Sandbag Forward Lunge, Sandbag Alternating Forward Lunge, Sandbag Curtsy Lunge, Sandbag Alternating Curtsy Lunge, Sandbag Alternating Lunge with Rotation
+how: Hold the sandbag at your chest or on one shoulder and step back.
+how: Lower your back knee towards the floor, then drive back to standing.
+cue: Torso tall.
+cue: Front heel down.
+cue: Hug the bag tight.
+
+## Lateral Lunge (Sandbag) | Legs | sandbag | strength | aka Sandbag Side Lunge
+how: Hold the sandbag at your chest and step wide to the side.
+how: Sit back into that leg, then push back to the middle.
+cue: Hips back.
+cue: Chest up.
+cue: Toes forward.
+
+## Step Up (Sandbag) | Legs | sandbag | strength | aka Sandbag Step Up
+how: Hold the sandbag at your chest or on a shoulder and place one foot on a box.
+how: Drive up to stand tall, then step down slowly.
+cue: Push through the foot on the box.
+cue: Stay tall.
+cue: Control the step down.
+
+## Squat (Sandbag) | Legs | sandbag | strength | aka Sandbag Front Squat, Sandbag Shoulder Squat, Sandbag Overhead Squat
+how: Hold the sandbag at your chest, on a shoulder or overhead.
+how: Squat down, then drive back up.
+cue: Chest up.
+cue: Brace hard.
+cue: Knees follow your toes.
+
+## Deadlift (Sandbag) | Back | sandbag | strength | aka Sandbag Deadlift
+how: Stand over the sandbag and grip the handles or the bag.
+how: Push the floor away and stand tall, then lower.
+cue: Back flat.
+cue: Bag close to your legs.
+cue: Squeeze at the top.
+
+## Single Leg Deadlift (Sandbag) | Glutes | sandbag | strength | aka Sandbag Single Leg Deadlift, Sandbag Single Leg Deadlift & Row, Sandbag Lunge into Single Leg Dead Lift
+how: Stand on one leg holding the sandbag in front of you.
+how: Hinge forward as the free leg reaches back, then stand tall.
+cue: Hips square.
+cue: Back flat.
+cue: Slow and balanced.
+
+## Clean (Sandbag) | Full Body | sandbag | power | aka Sandbag Full Clean, Sandbag Single Arm Shouldering, sandbag shouldering
+how: Stand over the sandbag and grab it by the sides or handles.
+how: Drive with your hips to bring it up to your chest or onto one shoulder, then lower.
+cue: Hips do the work.
+cue: Pull it close.
+cue: Brace hard.
+
+## Shoulder Press (Sandbag) | Shoulders | sandbag | strength | aka Sandbag Overhead Shoulder Press, Sandbag Shoulder to Shoulder Press, Sandbag Split Jerk
+how: Hold the sandbag at your chest or shoulder.
+how: Press it overhead until your arms are straight, then lower.
+cue: Ribs down.
+cue: Brace your middle.
+cue: Lock out overhead.
+
+## Thruster (Sandbag) | Full Body | sandbag | power | aka Sandbag Thrusters, Sandbag Squat to Press
+how: Hold the sandbag at your chest.
+how: Squat down, then drive up and press it overhead in one movement.
+cue: Legs start the press.
+cue: Chest up.
+cue: Lock out.
+
+## Bent Over Row (Sandbag) | Back | sandbag | strength | aka Sandbag Bent Over Row
+how: Hinge forward holding the sandbag with straight arms.
+how: Row it to your stomach, squeeze, then lower.
+cue: Back flat.
+cue: Pull with your elbows.
+cue: Squeeze at the top.
+
+## Bicep Curl (Sandbag) | Biceps | sandbag | accessory | aka Sandbag Bicep Curl
+how: Hold the sandbag handles with palms up.
+how: Curl it towards your chest, then lower slowly.
+cue: Elbows by your sides.
+cue: No swinging.
+cue: Slow on the way down.
+
+## Overhead Tricep Extension (Sandbag) | Triceps | sandbag | accessory | aka Sandbag Overhead Tricep Extension
+how: Hold the sandbag overhead with straight arms.
+how: Lower it behind your head by bending your elbows, then straighten.
+cue: Elbows point forward.
+cue: Ribs down.
+cue: Full stretch.
+
+## Swing (Sandbag) | Glutes | sandbag | power | aka Sandbag Alternating Swings, Sandbag Single Arm Swings
+how: Hold the sandbag by a handle and hinge, swinging it between your legs.
+how: Snap your hips forward to swing it to chest height.
+cue: Hips do the work.
+cue: Back flat.
+cue: Arms relaxed.
+
+## Drag (Sandbag) | Core | sandbag | accessory | aka Sandbag Bear Crawl Drag, Sandbag Drag Bear Plank, Sandbag Drag with Push Up, Sandbag High Plank Drags
+how: Hold a high plank or bear plank with a sandbag beside you.
+how: Reach under with the far hand and drag the bag across, then switch.
+cue: Hips stay level.
+cue: Feet wide.
+cue: No twisting.
+
+## Rotational Chop (Sandbag) | Core | sandbag | power | aka Sandbag Half Moon, Sandbag Overhead Chop
+how: Hold the sandbag at one hip.
+how: Swing it up and over your head and down to the other hip in an arc.
+cue: Turn through your hips.
+cue: Arms stay long.
+cue: Controlled speed.
+
+## Hamstring Curl (Sliders) | Legs | slider | bodyweight | aka Slider Hamstring Curl, Slider Single Leg Hamstring Curl, Lying Slider Runner
+how: Lie on your back with your heels on sliders and lift your hips.
+how: Slide your heels out until your legs are nearly straight, then pull them back in.
+cue: Hips stay up.
+cue: Slow on the way out.
+cue: Squeeze your hamstrings.
+
+## Mountain Climber (Sliders) | Core | slider | bodyweight | aka Slider Mountain Climbers, Slider Cross Mountain Climber, Slider Wide Mountain Climber, Slow Mountain Climbers
+how: Hold a high plank with your feet on sliders.
+how: Slide one knee towards your chest, then switch.
+cue: Hips level.
+cue: Shoulders over your hands.
+cue: Smooth slides.
+
+## Pike (Sliders) | Core | slider | bodyweight | aka Slider Pike, Slider Pike from Elbow, Slider Pike and Push Up, Slider Pike and Push Up from Knee, Rower High Plank Pike, Rower Low Plank Pike
+how: Hold a high plank with your feet on sliders.
+how: Slide your feet in and lift your hips high, then slide back to the plank.
+cue: Legs straight.
+cue: Shoulders over your hands.
+cue: Slow on the way back.
+
+## Knee Tuck (Sliders) | Core | slider | bodyweight | aka Slider Tuck, Slider Single Leg Tuck, Slider Banded Tuck, Slider Single Leg Tuck With Band, Rower knee tuck, Rower High Plank Knee Tuck, Rower Low Plank Knee Tuck
+how: Hold a high plank with your feet on sliders.
+how: Slide both knees towards your chest, then slide them back out.
+cue: Hips level.
+cue: Shoulders over your hands.
+cue: Smooth slides.
+
+## Body Saw (Sliders) | Core | slider | bodyweight | aka Slider Elbow Plank Body Saw, Slider High Plank Body Saw
+how: Hold a plank on your elbows with your feet on sliders.
+how: Push your body back a few inches, then pull it forward.
+cue: Body stays straight.
+cue: Small movement.
+cue: Ribs down.
+
+## Lunge (Sliders) | Legs | slider | bodyweight | aka Slider Lunge, Goblet Slider Lunge, Medicine Ball Slider Lunge, Slider Lunge with Medicine Ball Overhead Press, Rower Elevated Reverse Lunge, Rower Elevated Dumbbell Reverse Lunge, Rower Elevated Contralateral Dumbbell Reverse Lunge, Rower Elevated Ipsilateral Dumbbell Reverse Lunge
+how: Stand with one foot on a slider.
+how: Slide that foot back into a lunge, then pull it in to stand.
+cue: Weight on the front foot.
+cue: Torso tall.
+cue: Smooth slide.
+
+## Lateral Lunge (Sliders) | Legs | slider | bodyweight | aka Slider Lateral Lunge, Slider Side Lunge, Slider Side Lunge with Medicine Ball Reach, Adductor sliders, Rower Elevated Side Lunge, Rower Elevated Dumbbell Side Lunge
+how: Stand with one foot on a slider.
+how: Slide it out to the side as you sit into the other leg, then pull it back in.
+cue: Sit back into the working leg.
+cue: Sliding leg stays straight.
+cue: Pull in with your inner thigh.
+
+## Push Up (Sliders) | Chest | slider | bodyweight | aka Slider Push Up, Slider Alternating Push Up from Knee, Slider Atomic Push Up, Slider Atomic Push Up From Knee, Slider Atomic Push Up With Band
+how: Set up in a push up with one hand on a slider.
+how: Slide that hand out as you lower, then pull it back in as you press up.
+cue: Body straight.
+cue: Only slide as far as you control.
+cue: Switch hands each set.
+
+## Plank Walk (Sliders) | Core | slider | bodyweight | aka Slider High Plank Walk, Slider Walk Out With Band
+how: Hold a high plank with your feet on sliders.
+how: Walk forward on your hands, dragging your feet behind you.
+cue: Hips level.
+cue: Small hand steps.
+cue: Squeeze your glutes.
+
+## Skier (Sliders) | Core | slider | bodyweight | aka Slider Skier
+how: Hold a high plank with your feet together on sliders.
+how: Slide both knees in towards one elbow, then back out, then the other side.
+cue: Feet together.
+cue: Hips level.
+cue: Smooth slides.
+
+## Rotational Slam (Medicine Ball) | Core | medicine_ball | power | aka Medicine Ball Oblique Slam, Medicine Ball Oblique Slams Kneeling
+how: Hold a medicine ball overhead and turn to one side.
+how: Slam it into the floor beside your foot, catch it and repeat on the other side.
+cue: Turn through your trunk.
+cue: Use a ball that doesn't bounce high.
+cue: Max effort.
+
+## Rotational Throw (Medicine Ball) | Core | medicine_ball | power | aka Med ball rotation throw, Medicine Ball Shoulder Toss, Medicine Ball Over Shoulder Toss
+how: Stand side on to a wall holding a medicine ball at your hip.
+how: Rotate and throw it into the wall, catch it and repeat.
+cue: Power from your hips.
+cue: Pivot the back foot.
+cue: Catch and reset.
+
+## Chest Pass (Medicine Ball) | Chest | medicine_ball | power | aka Medball chest pass
+how: Stand facing a wall holding a medicine ball at your chest.
+how: Push it explosively into the wall, catch it and repeat.
+cue: Step into the throw.
+cue: Arms fully extend.
+cue: Fast hands.
+
+## Wall Ball (Medicine Ball) | Full Body | medicine_ball | power | aka Medicine Ball Squat & Throw, wall balls
+how: Hold a medicine ball at your chest facing a wall.
+how: Squat down, then drive up and throw the ball to a target on the wall, catch it and squat again.
+cue: Use your legs to throw.
+cue: Catch and go straight into the squat.
+cue: Steady rhythm.
+
+## Squat (Medicine Ball) | Legs | medicine_ball | strength | aka Medicine Ball Squat, Medicine Ball Squat & Press, deadball squat
+how: Hold a medicine ball at your chest.
+how: Squat down, then stand back up.
+cue: Chest up.
+cue: Knees follow your toes.
+cue: Full depth.
+
+## Lunge with Twist (Medicine Ball) | Legs | medicine_ball | strength | aka Medicinal Ball Alternating Lunge, Medicinal Ball Alternating Reverse Lunge, Medicine Ball Lunge, Medicine Ball Reverse Lunge, Medicine Ball Alternating Lunge And Twist, Medicine Ball Reverse Lunge & Twist
+how: Hold a medicine ball at your chest and step into a lunge.
+how: Turn your chest over the front leg, turn back, then return to standing.
+cue: Turn from your middle.
+cue: Front knee stays steady.
+cue: Stay tall.
+
+## Overhead Lunge (Medicine Ball) | Legs | medicine_ball | strength | aka Medicine Ball Overhead Lunge, Medicine Ball Alternating Overhead Lunge, Medicine Ball Alternating Overhead Reverse Lunge, Overhead plate lunge
+how: Hold a medicine ball or plate overhead with straight arms.
+how: Step into a lunge, then drive back to standing.
+cue: Arms stay locked.
+cue: Ribs down.
+cue: Torso tall.
+
+## Push Up (Medicine Ball) | Chest | medicine_ball | bodyweight | aka Medicine Ball Push Up, Alternating Medicine Ball Push Up, Medicine Ball Staggered Push Up
+how: Set up in a push up with one or both hands on a medicine ball.
+how: Lower your chest, then press back up.
+cue: Body straight.
+cue: Ball stays steady.
+cue: Switch hands each set.
+
+## Plank Roll Out (Medicine Ball) | Core | medicine_ball | bodyweight | aka Medicine Ball Plank Roll Outs, Medicine Ball Low Plank Roll Outs
+how: Kneel or plank with your forearms on a medicine ball.
+how: Roll it forward a little, then pull it back.
+cue: Ribs down.
+cue: Small range to start.
+cue: Hips don't sag.
+
+## Woodchop (Medicine Ball) | Core | medicine_ball | power | aka Medicine Ball Half Kneel Wood Chop, Medicine Ball Rainbows
+how: Hold a medicine ball with both hands at one shoulder.
+how: Chop it down across your body to the opposite hip, then return.
+cue: Turn through your trunk.
+cue: Arms stay long.
+cue: Controlled speed.
+
+## Pass Crunch (Medicine Ball) | Core | medicine_ball | bodyweight | aka Medicine Ball Pass Crunches, Medicine Ball Pass Extended Crunches
+how: Lie on your back holding a medicine ball overhead, legs straight.
+how: Crunch up and pass the ball to your feet, lower, then crunch and take it back.
+cue: Lower back stays down.
+cue: Slow lowering.
+cue: Breathe out as you crunch.
+
+## Plate Pinch (Plate) | Biceps | plate | accessory | aka Double plate pinch hold, plate pinch hold
+how: Pinch two plates together smooth side out with your fingers and thumb.
+how: Hold them at your side for the set time.
+cue: Squeeze hard.
+cue: Stand tall.
+cue: Swap hands.
+
+## Sled Row | Back | sled | strength | aka Sled Row
+how: Face the sled holding a rope or strap attached to it.
+how: Row it towards you, walk back and repeat.
+cue: Stay low.
+cue: Pull with your elbows.
+cue: Brace your middle.
