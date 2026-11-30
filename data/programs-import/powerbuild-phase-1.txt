@@ -1,0 +1,30 @@
+# program: Powerbuild Phase 1 | Luke's 4 day upper lower program. Run it for 4 weeks. Mon, Tue, Thu, Fri.
+day 1 | Lower body 1
+Barbell Romanian Deadlift | 3 x 5-8 | rest 90
+Barbell Hip Thrust | 3 x 8-12 | rest 90
+Angled Machine Leg Press | 3 x 8-12 | rest 90
+Machine Lying Leg Curl | 3 x 10-15 | rest 90
+Machine Seated Calf Raise | 3 x 10-15 | rest 90
+Hyperextension Roman Chair Back Extension | 3 x 10-15 | rest 90
+day 2 | Upper body 1
+Dumbbell Bench Press | 3 x 6-10 | rest 90 | note: 2 seconds down, 2 second pause at the bottom.
+Smith Machine Incline Bench Press | 3 x 8-12 | rest 90 | note: 3 seconds down, 1 second pause at the bottom.
+superset A | Lying T-Bar Row | 3 x 6-10 | rest 90 | note: 2 second pause at the top.
+superset A | Dumbbell Lateral Raise | 3 x 10-15 | rest 90
+superset B | Dip | 3 x 5-8 | rest 90 | note: 2 seconds down.
+superset B | Dumbbell Bicep Curl | 3 x 10-12 | rest 90 | note: 2 seconds down.
+day 4 | Lower body 2
+Barbell Back Squat | 3 x 5-8 | rest 90
+superset A | Angled Machine Leg Press | 3 x 8-12 | rest 90
+superset A | Dumbbell Stationary Lunge | 3 x 10-15 per side | rest 90
+Machine Seated Leg Curl | 3 x 8-12 | rest 90
+Machine Seated Leg Extension | 3 x 8-12 | rest 90
+Machine Standing Calf Raise | 3 x 10-15 | rest 90
+day 5 | Upper body 2
+Machine Lateral Raise | 3 x 10-15 | rest 90
+Machine Seated Neutral Grip Row | 3 x 6-10 | rest 90
+Lat Pulldown Machine Wide Grip | 3 x 6-10 | rest 90
+Dumbbell Seated Shoulder Press | 3 x 8-12 | rest 90
+Cable Straight Bar Tricep Pushdown | 3 x 10-15 | rest 90
+superset A | Machine Seated Chest Fly | 3 x 8-12 | rest 90
+superset A | Machine Seated Reverse Fly | 3 x 10-15 | rest 90
