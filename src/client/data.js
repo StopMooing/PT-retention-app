@@ -90,16 +90,27 @@ export async function fetchResources(ptId) {
   return data ?? []
 }
 
+// The program queries are the heaviest the app makes. After a quiet spell the database
+// can take several seconds over the first one, so give up on a slow try after a few
+// seconds and ask once more (the second try is usually quick).
+const timed = (query, ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? query.abortSignal(AbortSignal.timeout(ms)) : query)
+async function retryOnce(run) {
+  const first = await run(6000)
+  if (!first.error) return first
+  console.warn('Slow or failed load, trying again:', first.error.message)
+  return run(10000)
+}
+
 // The client's active program (if any), its days and each day's exercises, in one request
 // (the program, its days and their exercises come back nested) instead of three in a row.
 // assigned_by tells a coach's program apart from one the client started themselves.
 export async function fetchAssignment(clientId) {
-  const { data, error } = await supabase
+  const { data, error } = await retryOnce((ms) => timed(supabase
     .from('program_assignments')
     .select(`id, start_date, assigned_by, programs(id, name, description, program_workouts(id, name, day_number, week_number, workout_exercises(program_workout_id, ${EX_SELECT})))`)
     .eq('client_id', clientId)
     .eq('is_active', true)
-    .maybeSingle()
+    .maybeSingle(), ms))
   if (error) console.error('Program load error:', error)
   if (!data?.programs) return { assignment: data ?? null, programWorkouts: [], exercises: {} }
   const { program_workouts: days = [], ...program } = data.programs
@@ -121,11 +132,11 @@ export async function fetchAssignment(clientId) {
 export async function fetchOnDemand() {
   const empty = { workouts: [], programs: [], exercises: {} }
   try {
-    const { data, error } = await supabase
+    const { data, error } = await retryOnce((ms) => timed(supabase
       .from('programs')
       .select(`id, name, description, kind, program_workouts(id, name, day_number, week_number, workout_exercises(${EX_SELECT}))`)
       .eq('is_on_demand', true)
-      .order('name', { ascending: true })
+      .order('name', { ascending: true }), ms))
     if (error) { console.warn('On-demand library not available:', error.message); return empty }
     const exercises = {}
     const rows = (data ?? []).map((p) => {

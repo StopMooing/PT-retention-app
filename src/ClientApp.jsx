@@ -138,7 +138,6 @@ export default function ClientApp() {
           fetchByClient('progress_photos', id, 'taken_date'),
           fetchWeightLogs(id),
           fetchStrength(id),
-          fetchOnDemand(),
           fetchCoachName(ptId),
           fetchDailyCheckins(id),
           ptId ? fetchUnreadCounts({ readerId: user.id, clientId: id }) : {},
@@ -168,7 +167,10 @@ export default function ClientApp() {
       const hintOk = hint && hint.id === id && (hint.pt_id ?? null) === (clientRow.pt_id ?? null)
       writeClientHint(user.id, clientRow)
 
-      const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, library, coach, daily, unread, water] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
+      // The on-demand library is only for the Programs list, so the app opens without
+      // waiting for it and the list fills in when it arrives.
+      fetchOnDemand().then(setOnDemand)
+      const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, coach, daily, unread, water] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
       setAssignment(asgn.assignment)
       setProgramWorkouts(asgn.programWorkouts)
       setAllProgramExercises(asgn.exercises)
@@ -181,7 +183,6 @@ export default function ClientApp() {
       if (water) setWaterByDate({ [toLocalDateStr()]: water })
       setUnreadMessages(unread[id] || 0)
       setUnseenReplies(clientRow.pt_id ? unseenReplyCount(ci, id) : 0)
-      setOnDemand(library)
       setCoachName(coach)
       setWorkoutLogs(logs)
       setCompletedIds(completedKeys(logs))
