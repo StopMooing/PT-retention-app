@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { supabase, supabasePublic } from './supabase'
 import { Mark, Field, Button } from './ui'
 import Turnstile from './lib/Turnstile'
-import { TURNSTILE_SITE_KEY } from './lib/turnstileKey'
+import { waitForCaptcha } from './lib/turnstileKey'
 
 // The client's first screen, opened from their coach's invite link. Styled to match the
 // sign-in screen so the first and second visits feel like the same app.
@@ -43,7 +43,7 @@ export default function ClaimPage() {
   const [done, setDone] = useState(false)
   // This email already has an account: sign in with it and link it to the invite.
   const [existing, setExisting] = useState(false)
-  const [captcha, setCaptcha] = useState(null)
+  const captcha = useRef(null)
   const [captchaRound, setCaptchaRound] = useState(0)
 
   useEffect(() => {
@@ -65,8 +65,8 @@ export default function ClaimPage() {
     }
     setError(null)
     setLoading(true)
-    const captchaToken = captcha || undefined
-    setCaptcha(null)
+    const captchaToken = await waitForCaptcha(captcha)
+    captcha.current = null
     setCaptchaRound((r) => r + 1)
 
     if (existing) {
@@ -235,8 +235,8 @@ export default function ClaimPage() {
 
         {error && <p className="m-0 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
 
-        <Turnstile key={captchaRound} onToken={setCaptcha} />
-        <Button type="submit" size="lg" block disabled={loading || (!!TURNSTILE_SITE_KEY && !captcha)} className="mt-2">
+        <Turnstile key={captchaRound} onToken={(t) => { captcha.current = t }} />
+        <Button type="submit" size="lg" block disabled={loading} className="mt-2">
           {loading ? (existing ? 'Linking...' : 'Setting up...') : existing ? 'Link my account' : 'Create my account'}
         </Button>
       </form>

@@ -33,14 +33,25 @@ export async function fetchScheduled(clientId) {
 
 // Exercises for each program workout id: { [id]: rows }
 // One request for all of them.
+// The program queries are the heaviest the app makes. After a quiet spell the database
+// can take several seconds over the first one, so give up on a slow try after a few
+// seconds and ask once more (the second try is usually quick).
+const timed = (query, ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? query.abortSignal(AbortSignal.timeout(ms)) : query)
+async function retryOnce(run) {
+  const first = await run(6000)
+  if (!first.error) return first
+  console.warn('Slow or failed load, trying again:', first.error.message)
+  return run(10000)
+}
+
 export async function fetchExercisesFor(programWorkoutIds) {
   const exMap = Object.fromEntries(programWorkoutIds.map((id) => [id, []]))
   if (programWorkoutIds.length === 0) return exMap
-  const { data, error } = await supabase
+  const { data, error } = await retryOnce((ms) => timed(supabase
     .from('workout_exercises')
     .select(`program_workout_id, ${EX_SELECT}`)
     .in('program_workout_id', programWorkoutIds)
-    .order('order_index', { ascending: true })
+    .order('order_index', { ascending: true }), ms))
   if (error) console.error('Exercises load error:', error)
   for (const row of data ?? []) (exMap[row.program_workout_id] ||= []).push(row)
   return exMap
@@ -88,17 +99,6 @@ export async function fetchResources(ptId) {
   const { data, error } = await supabase.from('resources').select('*').or(filter).order('created_at', { ascending: false })
   if (error) console.error('Failed to load resources:', error.message, '| filter:', filter)
   return data ?? []
-}
-
-// The program queries are the heaviest the app makes. After a quiet spell the database
-// can take several seconds over the first one, so give up on a slow try after a few
-// seconds and ask once more (the second try is usually quick).
-const timed = (query, ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? query.abortSignal(AbortSignal.timeout(ms)) : query)
-async function retryOnce(run) {
-  const first = await run(6000)
-  if (!first.error) return first
-  console.warn('Slow or failed load, trying again:', first.error.message)
-  return run(10000)
 }
 
 // The client's active program (if any), its days and each day's exercises, in one request

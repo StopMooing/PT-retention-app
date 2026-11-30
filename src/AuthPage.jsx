@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { Mark, Field, Button } from './ui'
 import Turnstile from './lib/Turnstile'
-import { TURNSTILE_SITE_KEY } from './lib/turnstileKey'
+import { waitForCaptcha } from './lib/turnstileKey'
 
 export default function AuthPage({ defaultMode = 'login' }) {
   const [mode, setMode] = useState(defaultMode)
@@ -13,17 +13,16 @@ export default function AuthPage({ defaultMode = 'login' }) {
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
   // Bot check token (only when Turnstile is switched on). Each token works once.
-  const [captcha, setCaptcha] = useState(null)
+  const captcha = useRef(null)
   const [captchaRound, setCaptchaRound] = useState(0)
-  const captchaReady = !TURNSTILE_SITE_KEY || !!captcha
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
     setMessage(null)
     setLoading(true)
-    const captchaToken = captcha || undefined
-    setCaptcha(null)
+    const captchaToken = await waitForCaptcha(captcha)
+    captcha.current = null
     setCaptchaRound((r) => r + 1)
 
     if (mode === 'forgot') {
@@ -92,9 +91,9 @@ export default function AuthPage({ defaultMode = 'login' }) {
           {error && <p className="m-0 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
           {message && <p className="m-0 text-sm text-ink bg-accent-soft rounded-[14px] px-4 py-3">{message}</p>}
 
-          <Turnstile key={captchaRound} onToken={setCaptcha} />
+          <Turnstile key={captchaRound} onToken={(t) => { captcha.current = t }} />
 
-          <Button type="submit" size="lg" block disabled={loading || !captchaReady} className="mt-2">
+          <Button type="submit" size="lg" block disabled={loading} className="mt-2">
             {loading
               ? mode === 'login' ? 'Signing in...' : mode === 'forgot' ? 'Sending...' : 'Creating account...'
               : mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Send reset link' : 'Create account'}
