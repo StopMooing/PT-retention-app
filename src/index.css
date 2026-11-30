@@ -289,3 +289,13 @@ html[data-demo] body {
 
 /* Home page band of the app's own words (Band in src/HomePage.jsx). */
 @keyframes site-marquee { to { transform: translateX(-50%); } }
+
+/* App movement (coach side and shared sheets). Only defined for people who haven't asked
+   their device for less motion: without the keyframes the animations simply don't run. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-pop { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+  @keyframes need-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+}

@@ -9,7 +9,7 @@ import { Card, Button, Chip, Avatar, Sheet, Hero, Ring } from '../ui'
 import NotificationBell from '../lib/Notifications'
 import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatShortDate, formatDateLabel, addDays, daysBetween } from './dates'
 import {
-  isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises,
+  isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
   logsForDate, foodTotals, nutritionTargetsFor, latestPB, fmtKg, fmtLitres, weekRings, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
 } from './metrics'
 import CheckinSheet from './CheckinSheet'
@@ -272,8 +272,11 @@ export default function HomeTab({
     }
   }
 
+  // On a break (the coach paused coaching): no check-in nudges, just a calm note.
+  const onBreak = hasCoach && isPaused(client, today)
+
   // The weekly check-in, once it's due (7 calendar days after the last one).
-  const checkinCard = status.due ? {
+  const checkinCard = status.due && !onBreak ? {
     eyebrow: 'Weekly check-in',
     title: 'Your week in review',
     body: <span><span className="font-bold text-ink">Due today.</span> {hasCoach ? `Tell ${coachName || 'your coach'} how it went.` : 'A quick look back.'}</span>,
@@ -295,6 +298,17 @@ export default function HomeTab({
           </button>
         </div>
       </header>
+
+      {onBreak && (
+        <div className="rounded-[24px] bg-surface-2 px-5 py-4">
+          <p className="text-[15px] font-bold text-ink">
+            On a break{client.pause_until ? ` until ${formatShortDate(client.pause_until)}` : ''}
+          </p>
+          <p className="text-[14px] text-muted mt-0.5 leading-relaxed">
+            Rest up. Your program is here whenever you want it, and {coachName || 'your coach'} will be in touch when you're back.
+          </p>
+        </div>
+      )}
 
       <WeekHero
         week={week} train={train} streak={streak} today={today} byDate={byDate} completedIds={completedIds} onPickDay={setDayOpen}
@@ -322,7 +336,7 @@ export default function HomeTab({
         )}
       </div>
 
-      {checkinCard ? <NextThing todo={checkinCard} /> : hasCoach && status.nextDate && (
+      {checkinCard ? <NextThing todo={checkinCard} /> : hasCoach && !onBreak && status.nextDate && (
         <div className="rounded-[24px] bg-surface-2 px-5 py-3.5">
           <p className="text-[15px] font-bold text-ink">Weekly check-in with {coachName || 'your coach'}</p>
           <p className="text-[13px] text-muted mt-0.5">Due {status.daysToNext === 1 ? 'tomorrow' : weekdayName(status.nextDate)}, takes about two minutes</p>

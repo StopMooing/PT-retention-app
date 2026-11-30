@@ -165,7 +165,30 @@ const others = [
   // MORE_CLIENTS=1: enough slipping clients for Needs you to page.
   ...(process.env.MORE_CLIENTS ? [['Ava Hill', 'At Risk', -20, 'Lose 5 kg'], ['Ben Ross', 'Drifting', -10, 'Get fit'], ['Cara Diaz', 'At Risk', -30, 'Tone up'], ['Dev Patel', 'Drifting', -9, 'Bulk'], ['Eli Ward', 'At Risk', -16, 'Run 5 km'], ['Fay Long', 'Drifting', -8, 'Feel better']] : []),
 ].map(([full_name, status, off, goal]) => ({ ...jane, id: id(), user_id: id(), full_name, status, goal, email: full_name.split(' ')[0].toLowerCase() + '@example.com', last_checkin_at: ts(off, 18).slice(0, 19), sessions_this_month: 4 + (off % 5), claim_token: id() }))
-const otherCheckins = others.map((c, i) => ({ id: id(), client_id: c.id, training_score: 3 + (i % 3), energy_score: 2 + (i % 4), mood_score: 3, notes: 'Good week overall.', blocker: null, created_at: c.last_checkin_at, submitted_at: c.last_checkin_at + '+10:30', coach_reply: i % 2 ? 'Nice work.' : null, replied_at: null }))
+// Coach-side follow-ups (30 Nov): someone on a break, someone whose break just ended,
+// someone training but late with their check-in, and a short program finishing this week.
+const extra = [
+  ['Ella King', -3, 'Feel fitter', { paused_at: ts(-5), pause_until: day(16) }],
+  ['Noah Park', -22, 'Back to running', { paused_at: ts(-21), pause_until: day(-1) }],
+  ['Liv Chen', -11, 'Get stronger', {}],
+].map(([full_name, off, goal, more]) => ({ ...jane, id: id(), user_id: id(), full_name, status: 'Engaged', goal, email: full_name.split(' ')[0].toLowerCase() + '@example.com', last_checkin_at: ts(off, 18).slice(0, 19), claim_token: id(), created_at: ts(-120), ...more }))
+others.push(...extra)
+const liv = extra[2]
+workout_logs.push({ id: id(), client_id: liv.id, program_workout_id: program_workouts[0].id, scheduled_workout_id: null, logged_at: ts(-1, 7), completed_at: ts(-1, 8), completed: true, notes: null, total_volume_kg: 0 })
+const shortProgram = { id: id(), name: '4-Week Beginner Strength', description: '4 week starter block', created_by: COACH, is_on_demand: false, kind: 'program', created_at: ts(-30) }
+const marcus = others.find((c) => c.full_name === 'Marcus Lee')
+const tom = others.find((c) => c.full_name === 'Tom Nguyen')
+const reach_outs = [
+  { id: id(), client_id: tom.id, coach_id: COACH, kind: 'quiet', channel: 'app', body: "Hey Tom, haven't heard from you this week. How are you going?", sent_at: ts(-4, 12), remind_on: day(-1), came_back_at: null, closed_at: null },
+  { id: id(), client_id: others.find((c) => c.full_name === 'Daniel Wright').id, coach_id: COACH, kind: 'quiet', channel: 'text', body: 'Hey Daniel, how is the week treating you?', sent_at: ts(-30, 12), remind_on: null, came_back_at: ts(-28, 9), closed_at: null },
+  { id: id(), client_id: others.find((c) => c.full_name === 'Priya Shah').id, coach_id: COACH, kind: 'missed', channel: 'app', body: 'Hey Priya, want me to move this week to days that suit you better?', sent_at: ts(-20, 12), remind_on: day(-17), came_back_at: ts(-19, 7), closed_at: null },
+  { id: id(), client_id: CLIENT, coach_id: COACH, kind: 'general', channel: 'app', body: "Hey Jane, proud of the work you've been putting in. Keep it rolling this week.", sent_at: ts(-9, 17), remind_on: null, came_back_at: ts(-8, 7), closed_at: null },
+]
+
+// CLIENT_PAUSED=1: Jane is on a break (after the others are copied from her).
+if (process.env.CLIENT_PAUSED) Object.assign(jane, { paused_at: ts(-2), pause_until: day(12) })
+
+const otherCheckins = others.map((c, i) => ({ id: id(), client_id: c.id, training_score: 3 + (i % 3), energy_score: 2 + (i % 4), mood_score: 3, notes: 'Good week overall.', blocker: null, created_at: c.last_checkin_at, submitted_at: c.last_checkin_at + '+10:30', coach_reply: i % 2 || ['Tom Nguyen', 'Marcus Lee', 'Noah Park', 'Ella King', 'Liv Chen'].includes(c.full_name) ? 'Nice work.' : null, replied_at: null }))
 
 module.exports = {
   ids: { COACH, CLIENT_USER, CLIENT },
@@ -179,8 +202,12 @@ module.exports = {
       { id: CLIENT_USER, full_name: 'Jane Carter', email: 'jane@example.com', role: 'client', created_at: ts(-40) },
     ],
     clients: [jane, ...others],
-    exercises, exercise_aliases: [], programs: [{ ...program, is_on_demand: false, kind: 'program' }, ownProgram], program_workouts, workout_exercises, workout_exercise_sets,
-    program_assignments: [{ id: id(), program_id: program.id, client_id: CLIENT, assigned_by: COACH, start_date: day(-28), is_active: true, created_at: ts(-28) }],
+    exercises, exercise_aliases: [], programs: [{ ...program, is_on_demand: false, kind: 'program' }, ownProgram, shortProgram], program_workouts, workout_exercises, workout_exercise_sets,
+    program_assignments: [
+      { id: id(), program_id: program.id, client_id: CLIENT, assigned_by: COACH, start_date: day(-28), is_active: true, created_at: ts(-28) },
+      { id: id(), program_id: shortProgram.id, client_id: marcus.id, assigned_by: COACH, start_date: day(-24), is_active: true, created_at: ts(-24) },
+    ],
+    reach_outs,
     scheduled_workouts, workout_logs, workout_set_logs, body_weight_logs, food_logs, food_log_items,
     checkins: [...checkins, ...otherCheckins], personal_bests, habits, habit_logs,
     progress_photos: [], resources: [], resource_assignments: [], saved_meals: [], saved_workouts: [], water_logs: [

@@ -171,6 +171,12 @@ export function sessionsTotal(workoutLogs) {
 
 // A check-in is due 7 calendar days after the last one (or straight away if there is
 // none). Counted in whole local days, so it ticks over at midnight, not 24 hours later.
+// On a break: the coach paused coaching (clients.paused_at), until pause_until or, with no
+// end date, until the coach ends it. The coach side and the client's Home both use this.
+export function isPaused(client, today = toLocalDateStr()) {
+  return !!client?.paused_at && (!client.pause_until || client.pause_until > today)
+}
+
 export function checkinStatus(checkins, today = toLocalDateStr()) {
   const latest = checkins?.[0] ?? null
   const lastDay = latest ? toLocalDateStr(new Date(latest.submitted_at)) : null

@@ -1,11 +1,13 @@
 // Coach home: who needs me today, then the full client list.
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, ChevronRight, ChevronLeft, Plus, Link2, Check, MessageSquare, MessageCircle, Users, Send, MessageCircleHeart, Flame } from 'lucide-react'
+import { Search, ChevronRight, ChevronLeft, Plus, Link2, Check, MessageSquare, MessageCircle, Users, Send, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload } from 'lucide-react'
 import { supabase } from '../supabase'
 import { fetchUnreadCounts, fetchLatestPerThread } from '../lib/messages'
 import { SectionLabel, Card, Button, Chip, Segmented, Avatar, Sheet, Field, EmptyState, Mark, Hero } from '../ui'
-import { clientStatus, STATUS, relativeDay, sessionsLast7, checkinsThisWeek, checkinNote, firstName, messageTime, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, nudgeReason, nudgedAt } from './lib'
+import { clientStatus, STATUS, relativeDay, sessionsLast7, checkinsThisWeek, checkinNote, firstName, messageTime, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, nudgeReason, nudgedAt, followUpDue, isPaused, pauseEnded, checkinDaysLate, programEnding, programEndingLine, retention, formatDate, dayOf, breakEnd } from './lib'
+import { fetchReachOuts, latestByClient, closeReachOut } from './reachOuts'
+import ImportClientsSheet from './ImportClientsSheet'
 import { useMessageEvent, READ, INCOMING } from './messages/events'
 import NudgeSheet from './NudgeSheet'
 import NotificationBell from '../lib/Notifications'
@@ -106,6 +108,32 @@ function ShowingUp({ clients, onOpen }) {
   )
 }
 
+// How well the coach keeps clients: the numbers a retention business lives by. Worked out
+// by retention() in lib.js. Each line shows once there is something real to count.
+function KeepingClients({ clients, reachOuts }) {
+  const r = retention({ clients, reachOuts })
+  const rows = [
+    r.keptOf > 0 && { label: 'Kept this month', value: `${r.kept} of ${r.keptOf}` },
+    r.stayMonths >= 0.5 && { label: 'Average stay', value: `${r.stayMonths < 10 ? r.stayMonths.toFixed(1) : Math.round(r.stayMonths)} months` },
+    r.reached > 0 && { label: 'Came back after you reached out', value: `${r.cameBack} of ${r.reached}` },
+  ].filter(Boolean)
+  if (rows.length === 0) return null
+  return (
+    <Card>
+      <p className="text-[15px] font-bold text-ink">Keeping clients</p>
+      <dl className="mt-2">
+        {rows.map((row, i) => (
+          <div key={row.label} className={`flex items-baseline justify-between gap-3 py-2 ${i > 0 ? 'border-t border-line' : ''}`}>
+            <dt className="text-[14px] text-muted">{row.label}</dt>
+            <dd className="font-display text-[22px] leading-none text-ink tabular-nums whitespace-nowrap">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {r.reached === 0 && <p className="text-[13px] text-muted mt-1">Reach outs you send are counted here, and who came back after them.</p>}
+    </Card>
+  )
+}
+
 // "1 of 3" with back and forward buttons, for lists shown a page at a time.
 function Pager({ page, pages, onPage, tone }) {
   const btn = tone === 'hero'
@@ -200,6 +228,34 @@ function Scores({ ci }) {
   )
 }
 
+// One row of Needs you: who, why, and the one thing to do about it.
+// chip: a status to show next to the name. line: why they're here. sub: a second note.
+// action: { label, icon, onClick, quiet }. extra: anything after the button (Not now).
+function NeedRow({ client: c, chip, line, sub, action, extra, onOpen }) {
+  const Icon = action.icon
+  return (
+    <div className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
+      <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
+      <button className="min-w-0 flex-1 text-left" onClick={onOpen}>
+        <span className="flex items-center gap-2">
+          <span className="font-bold truncate">{c.full_name}</span>
+          {chip && STATUS[chip] && <Chip tone={STATUS[chip].tone}>{STATUS[chip].label}</Chip>}
+        </span>
+        {line && <span className="block text-[14px] text-hero-muted">{line}</span>}
+        {sub && <span className="block text-[13px] text-hero-muted">{sub}</span>}
+      </button>
+      <button
+        onClick={action.onClick}
+        aria-label={`${action.label}, ${c.full_name}`}
+        className={`h-[38px] max-sm:w-[38px] sm:px-4 rounded-full text-[13px] font-bold flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90 active:scale-95 transition-transform ${action.quiet ? 'border border-hero-track text-on-hero' : 'bg-on-hero text-hero'}`}
+      >
+        <Icon size={15} /> <span className="max-sm:hidden">{action.label}</span>
+      </button>
+      {extra}
+    </div>
+  )
+}
+
 export default function Dashboard({ user }) {
   const navigate = useNavigate()
   const [clients, setClients] = useState([])
@@ -208,6 +264,10 @@ export default function Dashboard({ user }) {
   const [scheduled, setScheduled] = useState([])
   const [unread, setUnread] = useState({})
   const [latestMsg, setLatestMsg] = useState({})
+  const [reachOuts, setReachOuts] = useState([])
+  const [assignments, setAssignments] = useState([]) // active programs, with their days
+  const [importOpen, setImportOpen] = useState(false)
+  const [nudgeKindFor, setNudgeKindFor] = useState(null) // { kind, reason } for a single-client nudge
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [questionsOpen, setQuestionsOpen] = useState(false)
@@ -248,7 +308,20 @@ export default function Dashboard({ user }) {
       .order('logged_at', { ascending: false })
       .limit(1)
       .then(({ data }) => data?.[0] ?? null)))
-    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog] = await Promise.all([
+    // Active programs and their days, for "finishes this week" (weeks come from the days).
+    const programs = supabase
+      .from('program_assignments')
+      .select('id, client_id, start_date, programs(id, name, description)')
+      .in('client_id', clientIds)
+      .eq('is_active', true)
+      .then(async ({ data }) => {
+        const rows = data ?? []
+        const ids = [...new Set(rows.map((a) => a.programs?.id).filter(Boolean))]
+        if (!ids.length) return rows
+        const { data: days } = await supabase.from('program_workouts').select('program_id, week_number').in('program_id', ids)
+        return rows.map((a) => ({ ...a, days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
+      })
+    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows] = await Promise.all([
       supabase
         .from('checkins')
         .select('id, client_id, submitted_at, training_score, energy_score, blocker, notes, coach_reply')
@@ -269,7 +342,11 @@ export default function Dashboard({ user }) {
       fetchUnreadCounts({ readerId: user.id }),
       fetchLatestPerThread(clientIds),
       lastLogs,
+      fetchReachOuts(clientIds),
+      programs,
     ])
+    setReachOuts(reachRows)
+    setAssignments(assignRows)
     const older = lastLog.filter((l) => l && !(logRows ?? []).some((r) => r.client_id === l.client_id))
     setCheckins(checkinRows ?? [])
     setWorkoutLogs([...(logRows ?? []), ...older])
@@ -300,6 +377,23 @@ export default function Dashboard({ user }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id])
 
+  // Clients from a spreadsheet: added together, newest first in the list.
+  async function handleImported(rows) {
+    setClients((prev) => [...rows, ...prev])
+  }
+
+  // Welcomed back (or ended early): the pause comes off.
+  async function endPause(clientId) {
+    // pause_until stays: the day the break ended counts as activity (breakEnd in lib.js).
+    const { data, error } = await supabase.from('clients').update({ paused_at: null }).eq('id', clientId).select().single()
+    if (error) { console.error('End pause error:', error); return }
+    setClients((prev) => prev.map((c) => (c.id === clientId ? data : c)))
+  }
+
+  async function dismissFollowUp(r) {
+    if (await closeReachOut(r.id)) setReachOuts((prev) => prev.map((x) => (x.id === r.id ? { ...x, closed_at: new Date().toISOString() } : x)))
+  }
+
   async function handleAddClient(fields) {
     const { data, error } = await supabase
       .from('clients')
@@ -313,20 +407,30 @@ export default function Dashboard({ user }) {
   }
 
 
+  const latestReach = latestByClient(reachOuts)
   const enriched = clients.map((c) => {
     const own = checkins.filter((ci) => ci.client_id === c.id)
     const lastCheckIn = own[0]?.submitted_at ?? null
     const logs = workoutLogs.filter((w) => w.client_id === c.id)
+    const paused = isPaused(c)
+    const since = breakEnd(c)
+    const assignment = assignments.find((a) => a.client_id === c.id)
     return {
       ...c,
       lastCheckIn,
       // Only their latest check-in is owed a reply (shared rule with the profile).
       awaitingCheckin: awaitingReply(own),
-      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs }),
-      missed: missedInARow({ scheduledWorkouts: scheduled.filter((sw) => sw.client_id === c.id), workoutLogs: logs }),
+      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs, since }),
+      missed: missedInARow({ scheduledWorkouts: scheduled.filter((sw) => sw.client_id === c.id), workoutLogs: logs, since }),
       unreadMessages: unread[c.id] || 0,
       sessions: sessionsLast7(logs),
-      status: clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: scheduled.filter((sw) => sw.client_id === c.id) }),
+      status: paused ? 'Paused' : clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: scheduled.filter((sw) => sw.client_id === c.id), since }),
+      paused,
+      breakOver: pauseEnded(c),
+      reach: latestReach[c.id] ?? null,
+      checkinLate: checkinDaysLate(own, undefined, since),
+      lastCheckinDay: dayOf(lastCheckIn),
+      programEnd: programEnding({ assignment, days: assignment?.days }),
     }
   })
   // Archived clients leave every count and list here, and only show under the Archived filter.
@@ -349,11 +453,20 @@ export default function Dashboard({ user }) {
     })
     .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
   const awaitingCount = active.filter((c) => c.awaitingCheckin).length
-  const awaitingIds = new Set(replyItems.map((i) => i.id))
-  const slipping = active
-    .filter((c) => (c.status === 'Drifting' || c.status === 'At Risk') && !awaitingIds.has(c.id))
-    .sort((a, b) => ((a.lastActive ?? '') < (b.lastActive ?? '') ? -1 : 1))
-  const notStarted = active.filter((c) => c.status === 'New' && !c.user_id)
+  // Each client shows once in Needs you, in this order: owed a reply, follow-up due, back
+  // from a break, slipping, check-in late, program finishing, not set up yet.
+  const shown = new Set(replyItems.map((i) => i.id))
+  const take = (list) => { list.forEach((c) => shown.add(c.id)); return list }
+  const followUps = take(active.filter((c) => !shown.has(c.id) && !c.paused && followUpDue(c.reach)))
+  const welcomes = take(active.filter((c) => !shown.has(c.id) && c.breakOver))
+  const slipping = take(active
+    .filter((c) => !shown.has(c.id) && (c.status === 'Drifting' || c.status === 'At Risk'))
+    .sort((a, b) => ((a.lastActive ?? '') < (b.lastActive ?? '') ? -1 : 1)))
+  // Reached out about it since it fell due: the follow-up reminder takes it from there.
+  const remindedSince = (c, day) => !!c.reach && !!day && dayOf(c.reach.sent_at) >= day
+  const lateCheckins = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.checkinLate && !remindedSince(c, addDays(c.lastCheckinDay, 7))))
+  const endingPrograms = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.programEnd && !(c.reach?.kind === 'program' && remindedSince(c, addDays(c.programEnd.end, -7)))))
+  const notStarted = active.filter((c) => !shown.has(c.id) && c.status === 'New' && !c.user_id)
 
   const q = search.trim().toLowerCase()
   const filtered = (showArchived ? archived : active)
@@ -366,7 +479,8 @@ export default function Dashboard({ user }) {
   const pageOfClients = filtered.slice(listPageSafe * LIST_PER_PAGE, listPageSafe * LIST_PER_PAGE + LIST_PER_PAGE)
 
   const coachFirst = firstName(user?.user_metadata?.full_name ?? '')
-  const needsCount = replyItems.length + slipping.length + notStarted.length
+  const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + notStarted.length
+  const counted = active.filter((c) => !c.paused)
 
   if (loading) {
     return (
@@ -376,6 +490,11 @@ export default function Dashboard({ user }) {
     )
   }
 
+  function openNudge(c, kind = null, reason = null) {
+    setNudgeKindFor(kind ? { kind, reason } : null)
+    setNudge([c])
+  }
+
   // Everyone who needs the coach, replies first, five to a page so the card stays short.
   const needRows = [
     ...replyItems.map((item) => {
@@ -383,7 +502,7 @@ export default function Dashboard({ user }) {
                 const ci = item.ci
                 const note = ci ? checkinNote(ci) : ''
                 return (
-                  <div key={item.id} className="flex items-center gap-3 py-3">
+                  <div key={item.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                     <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
                     <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`/clients/${c.id}`)}>
                       <p className="flex flex-wrap items-baseline gap-x-2 min-w-0">
@@ -402,6 +521,7 @@ export default function Dashboard({ user }) {
                         </span>
                       )}
                       {(item.preview || note) && <p className="text-[14px] text-hero-muted truncate mt-0.5">"{item.preview || note}"</p>}
+                      {c.programEnd && !c.paused && <p className="text-[13px] text-hero-muted mt-0.5">{programEndingLine(c.programEnd)}</p>}
                     </button>
                     <button
                       onClick={() => navigate(`/messages/${c.id}`, ci ? { state: { replyCheckin: ci.id } } : undefined)}
@@ -413,31 +533,51 @@ export default function Dashboard({ user }) {
                   </div>
                 )
               }),
+    ...followUps.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        chip={c.status === 'Drifting' || c.status === 'At Risk' ? c.status : null}
+        line={`No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}${c.reach.channel === 'text' ? ' by text' : ''}`}
+        extra={<button onClick={() => dismissFollowUp(c.reach)} aria-label={`Not now, ${c.full_name}`} title="Not now" className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-hero-muted hover:text-on-hero hover:bg-hero-track shrink-0"><X size={16} /></button>}
+        action={{ label: 'Follow up', icon: MessageCircleHeart, onClick: () => openNudge(c, 'followup', `No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}.`) }}
+      />
+    )),
+    ...welcomes.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={`Back from a break ${relativeDay(c.pause_until).toLowerCase()}`}
+        action={{ label: 'Welcome back', icon: Sun, onClick: () => openNudge(c, 'welcome', `Back from a break ${relativeDay(c.pause_until).toLowerCase()}.`) }}
+      />
+    )),
     ...slipping.map((c) => {
-                const nudged = nudgedAt(latestMsg[c.id], user.id, c.lastActive)
-                return (
-                  <div key={c.id} className="flex items-center gap-3 py-3">
-                    <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
-                    <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`/clients/${c.id}`)}>
-                      <span className="flex items-center gap-2">
-                        <span className="font-bold truncate">{c.full_name}</span>
-                        <Chip tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Chip>
-                      </span>
-                      <span className="block text-[14px] text-hero-muted">{nudgeReason(c)}</span>
-                      {nudged && <span className="block text-[13px] text-hero-muted">You reached out {relativeDay(nudged).toLowerCase()}, waiting to hear back</span>}
-                    </button>
-                    <button
-                      onClick={() => setNudge([c])}
-                      aria-label={`${nudged ? 'Follow up with' : 'Reach out to'} ${c.full_name}`}
-                      className={`h-[38px] max-sm:w-[38px] sm:px-4 rounded-full text-[13px] font-bold flex items-center justify-center gap-1.5 shrink-0 hover:opacity-90 ${nudged ? 'border border-hero-track text-on-hero' : 'bg-on-hero text-hero'}`}
-                    >
-                      <MessageCircleHeart size={15} /> <span className="max-sm:hidden">{nudged ? 'Follow up' : 'Reach out'}</span>
-                    </button>
-                  </div>
-                )
-              }),
+      const open = c.reach && !c.reach.came_back_at && !c.reach.closed_at ? c.reach.sent_at : null
+      const nudged = open ?? nudgedAt(latestMsg[c.id], user.id, c.lastActive)
+      return (
+        <NeedRow
+          key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+          chip={c.status}
+          line={nudgeReason(c)}
+          sub={nudged ? `You reached out ${relativeDay(nudged).toLowerCase()}, waiting to hear back` : null}
+          action={{ label: nudged ? 'Follow up' : 'Reach out', icon: MessageCircleHeart, quiet: !!nudged, onClick: () => openNudge(c, nudged ? 'followup' : null) }}
+        />
+      )
+    }),
+    ...lateCheckins.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={`Weekly check-in ${c.checkinLate} days late`}
+        action={{ label: 'Remind', icon: MessageCircleHeart, onClick: () => openNudge(c, 'checkin', `Weekly check-in ${c.checkinLate} days late. Still training, just not checking in.`) }}
+      />
+    )),
+    ...endingPrograms.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={programEndingLine(c.programEnd)}
+        action={{ label: 'Next block', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
+      />
+    )),
     ...notStarted.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 py-3">
+                <div key={c.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                   <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
                   <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`/clients/${c.id}`)}>
                     <span className="block font-bold truncate">{c.full_name}</span>
@@ -463,6 +603,9 @@ export default function Dashboard({ user }) {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <NotificationBell role="coach" tone="chip" onNavigate={(t) => navigate(t.path)} />
+          <Button variant="secondary" onClick={() => setImportOpen(true)} size="md" className="shrink-0 max-sm:h-10 max-sm:w-10 max-sm:px-0" aria-label="Import clients">
+            <Upload size={18} /> <span className="max-sm:hidden">Import</span>
+          </Button>
           <Button onClick={() => setShowAdd(true)} size="md" className="shrink-0 max-sm:h-10 max-sm:px-4">
             <Plus size={18} /> <span className="max-sm:hidden">Add client</span><span className="sm:hidden">Add</span>
           </Button>
@@ -475,7 +618,7 @@ export default function Dashboard({ user }) {
       ) : (<>
       <div className="grid grid-cols-1 gap-4 mt-6 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
         {/* Needs you */}
-        <Hero className="min-w-0 !px-5 md:!px-6">
+        <Hero className="min-w-0 !px-5 md:!px-6 animate-[rise-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
           <div className="flex items-center justify-between gap-3">
             <p className="font-display text-[clamp(24px,5vw,30px)] leading-none">
               {needsCount === 0 ? 'All caught up' : needsCount === 1 ? '1 client needs you' : `${needsCount} clients need you`}
@@ -500,12 +643,13 @@ export default function Dashboard({ user }) {
         </Hero>
 
         {/* Summary, then client health under it */}
-        <div className="flex flex-col gap-4 min-w-0">
+        <div className="flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
         <Card className="!py-2 !px-5 grid grid-cols-4 lg:grid-cols-1 gap-x-3">
           {[
             { label: 'Clients', value: active.length },
             // Share of current clients showing up: the number a retention business lives by.
-            ...(active.length > 0 ? [{ label: 'Engaged', value: `${Math.round((active.filter((c) => c.status === 'Engaged').length / active.length) * 100)}%` }] : []),
+            // Clients on a break are left out until they're back.
+            ...(counted.length > 0 ? [{ label: 'Engaged', value: `${Math.round((counted.filter((c) => c.status === 'Engaged').length / counted.length) * 100)}%` }] : []),
             { label: 'Check-ins this week', short: 'This week', value: checkinsThisWeek(checkins) },
             { label: 'Awaiting reply', short: 'To reply', value: awaitingCount },
           ].map((s, i) => (
@@ -517,8 +661,9 @@ export default function Dashboard({ user }) {
             </div>
           ))}
         </Card>
-        {!showArchived && <ClientHealth clients={active} onPick={(v) => { setFilter(v); setListPage(0); document.getElementById('all-clients')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />}
-        {!showArchived && <ShowingUp clients={active} onOpen={(c) => navigate(`/clients/${c.id}`)} />}
+        {!showArchived && <ClientHealth clients={counted} onPick={(v) => { setFilter(v); setListPage(0); document.getElementById('all-clients')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />}
+        {!showArchived && <ShowingUp clients={counted} onOpen={(c) => navigate(`/clients/${c.id}`)} />}
+        {!showArchived && <KeepingClients clients={enriched} reachOuts={reachOuts} />}
         </div>
       </div>
 
@@ -526,9 +671,19 @@ export default function Dashboard({ user }) {
         open={!!nudge}
         clients={nudge ?? []}
         coachId={user.id}
-        onClose={() => setNudge(null)}
-        onSent={(msgs) => setLatestMsg((prev) => ({ ...prev, ...Object.fromEntries(msgs.map((m) => [m.client_id, m])) }))}
+        kind={nudgeKindFor?.kind}
+        reason={nudgeKindFor?.reason}
+        onClose={() => { setNudge(null); setNudgeKindFor(null) }}
+        onSent={(msgs) => {
+          setLatestMsg((prev) => ({ ...prev, ...Object.fromEntries(msgs.map((m) => [m.client_id, m])) }))
+          if (nudgeKindFor?.kind === 'welcome') msgs.forEach((m) => endPause(m.client_id))
+        }}
+        onLogged={(rows) => {
+          if (rows.length) setReachOuts((prev) => [...rows, ...prev.map((r) => (rows.some((n) => n.client_id === r.client_id) && !r.closed_at && !r.came_back_at ? { ...r, closed_at: new Date().toISOString() } : r))])
+          if (nudgeKindFor?.kind === 'welcome') rows.filter((r) => r.channel === 'text').forEach((r) => endPause(r.client_id))
+        }}
       />
+      <ImportClientsSheet open={importOpen} onClose={() => setImportOpen(false)} coachId={user.id} existing={clients} onImported={handleImported} />
 
       {/* All clients */}
       <section className="mt-7 scroll-mt-4" id="all-clients">
@@ -563,6 +718,7 @@ export default function Dashboard({ user }) {
                 { value: 'Drifting', label: 'Drifting' },
                 { value: 'At Risk', label: 'At risk' },
                 { value: 'New', label: 'New' },
+                ...(active.some((c) => c.paused) ? [{ value: 'Paused', label: 'Paused' }] : []),
               ]}
             />
           )}
@@ -614,6 +770,8 @@ export default function Dashboard({ user }) {
                           <span className="md:hidden block text-[13px] text-muted">
                             {c.archived_at
                               ? `Archived ${relativeDay(c.archived_at).toLowerCase()}`
+                              : c.paused
+                              ? (c.pause_until ? `On a break until ${formatDate(c.pause_until, { day: 'numeric', month: 'short' })}` : 'On a break')
                               : c.awaitingCheckin
                               ? <span className="font-bold text-warn">Check-in to reply</span>
                               : c.lastCheckIn ? `Checked in ${relativeDay(c.lastCheckIn).toLowerCase()}` : 'No check-ins yet'} · {c.sessions} {c.sessions === 1 ? 'session' : 'sessions'} in 7 days

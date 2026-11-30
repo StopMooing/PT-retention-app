@@ -1,11 +1,16 @@
 // Reach out to one client, or a whole group, with a ready-made message that fits why
 // they are slipping. Messages land in each client's chat in the app; a single client
 // can be texted instead. Clients who have not set up their account can only be texted.
+// Every send is logged (src/coach/reachOuts.js), with an optional "remind me if no reply"
+// day that brings the client back into Needs you if they stay quiet.
+// kind: which messages to offer ('followup', 'checkin', 'program', 'welcome'), else worked
+// out from why they are slipping. reason: the line under the title, else nudgeReason.
 import { useMemo, useState } from 'react'
 import { Send, MessageCircle, Check } from 'lucide-react'
 import { Sheet, Button, Avatar } from '../ui'
 import { sendMessage } from '../lib/messages'
-import { NUDGES, NAME_TOKEN, nudgeKind, nudgeReason, personalise, firstName } from './lib'
+import { NUDGES, NAME_TOKEN, nudgeKind, nudgeReason, personalise, firstName, REMIND_CHOICES } from './lib'
+import { logReachOuts } from './reachOuts'
 
 // Fresh state each time it opens (keyed by who it is for).
 export default function NudgeSheet(props) {
@@ -13,15 +18,25 @@ export default function NudgeSheet(props) {
   return <NudgeBody key={(props.clients ?? []).map((c) => c.id).join()} {...props} />
 }
 
-function NudgeBody({ onClose, clients, coachId, onSent }) {
+const TITLES = {
+  followup: (n) => `Follow up with ${n}`,
+  checkin: (n) => `Check-in reminder for ${n}`,
+  program: (n) => `${n}'s next block`,
+  welcome: (n) => `Welcome ${n} back`,
+}
+
+function NudgeBody({ onClose, clients, coachId, onSent, onLogged, kind: forcedKind, reason: forcedReason }) {
   const list = useMemo(() => clients ?? [], [clients])
   const single = list.length === 1 ? list[0] : null
   // A group gets the templates for the most common situation in it.
   const kind = useMemo(() => {
+    if (forcedKind && NUDGES[forcedKind]) return forcedKind
     const counts = {}
     for (const c of list) { const k = nudgeKind(c); counts[k] = (counts[k] || 0) + 1 }
     return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'general'
-  }, [list])
+  }, [list, forcedKind])
+  // A reminder suits a single client; a group message to everyone usually needs none.
+  const [remind, setRemind] = useState(single ? 3 : 0)
   const templates = NUDGES[kind]
   const [pick, setPick] = useState(0)
   const [text, setText] = useState(() => (single ? personalise(templates[0].body, single.full_name) : templates[0].body))
@@ -48,12 +63,23 @@ function NudgeBody({ onClose, clients, coachId, onSent }) {
       sent.push(data)
     }
     setSending(false)
-    if (sent.length) onSent?.(sent)
+    if (sent.length) {
+      onSent?.(sent)
+      const logs = await logReachOuts({ clientIds: sent.map((m) => m.client_id), kind, channel: 'app', bodies: sent.map((m) => m.body), remindDays: remind })
+      onLogged?.(logs)
+    }
     if (sent.length === reachable.length) onClose()
   }
 
-  const title = single ? `Reach out to ${firstName(single.full_name)}` : `Message ${list.length} clients`
-  const reason = single ? nudgeReason(single) : null
+  // A text goes from the coach's own phone, so it is logged when they tap Text instead.
+  async function textSent() {
+    const logs = await logReachOuts({ clientIds: [single.id], kind, channel: 'text', bodies: [text], remindDays: remind })
+    onLogged?.(logs)
+    onClose()
+  }
+
+  const title = single ? (TITLES[kind] ?? ((n) => `Reach out to ${n}`))(firstName(single.full_name)) : `Message ${list.length} clients`
+  const reason = forcedReason ?? (single ? nudgeReason(single) : null)
 
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -93,6 +119,24 @@ function NudgeBody({ onClose, clients, coachId, onSent }) {
           <p className="text-[13px] text-muted -mt-2">{NAME_TOKEN} becomes each client's first name.</p>
         )}
 
+        <div>
+          <p className="text-[13px] font-semibold text-muted mb-2">Remind me if there's no reply</p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Remind me if there's no reply">
+            {REMIND_CHOICES.map((r) => (
+              <button
+                key={r.days}
+                type="button"
+                role="radio"
+                aria-checked={remind === r.days}
+                onClick={() => setRemind(r.days)}
+                className={`h-8 px-3 rounded-full text-[13px] font-bold transition-colors ${remind === r.days ? 'bg-hero text-on-hero' : 'bg-surface-2 text-muted hover:text-ink'}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {unreachable.length > 0 && (
           <p className="text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3">
             {single
@@ -111,6 +155,7 @@ function NudgeBody({ onClose, clients, coachId, onSent }) {
           {single && phone && (
             <a
               href={`sms:${phone}?&body=${encodeURIComponent(text)}`}
+              onClick={textSent}
               className="h-12 px-5 rounded-full border border-line-strong text-ink text-[15px] font-bold inline-flex items-center justify-center gap-2 hover:bg-surface-2 w-full"
             >
               <MessageCircle size={18} /> Text instead

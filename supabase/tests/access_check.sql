@@ -37,6 +37,11 @@ declare
     where c.table_schema = 'public' and c.column_name = 'client_id'
     order by 1);
 begin
+  -- A reach-out from each coach to one of their clients, so the reach-out checks have rows
+  -- to find (undone with everything else at the end).
+  insert into public.reach_outs (client_id, coach_id, body) values
+    ('7a28e527-484b-4013-98ce-8dae59cb9e07', '4e069296-5e11-4be3-9dc9-1e046f734f89', 'test'),
+    ('fcb3ea76-e20c-50fc-ba57-e9d322e75541', '9287e733-61a0-4b98-8452-afb80bc3129f', 'test');
   for p in select * from persona loop
     execute format('set local role %I', p.role);
     perform set_config('request.jwt.claims',
@@ -84,7 +89,11 @@ begin
       if p.who like 'client%' or p.who = 'anon' then
         select count(*) into n from public.pt_notes;
         if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'reads coach private notes (pt_notes)', 'rows', n); end if;
+        select count(*) into n from public.reach_outs;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'reads the coach''s reach-out log', 'rows', n); end if;
       end if;
+      select count(*) into n from public.reach_outs where coach_id is distinct from p.uid;
+      if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'reads another coach''s reach-outs', 'rows', n); end if;
       select count(*) into n from public.checkin_questions where coach_id is distinct from coalesce(p.coach, p.uid);
       if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'reads another coach''s check-in questions', 'rows', n); end if;
       select count(*) into n from public.programs pr
@@ -137,6 +146,14 @@ begin
         if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'made themselves a coach', 'rows', n); end if;
       exception when insufficient_privilege or raise_exception then null; end;
       begin
+        update public.clients set pause_until = current_date + 30, paused_at = now() where id = p.own_clients[1]; get diagnostics n = row_count;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'paused their own coaching', 'rows', n); end if;
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.reach_outs (client_id, coach_id) values (p.own_clients[1], p.uid);
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'wrote to the coach''s reach-out log', 'rows', 1);
+      exception when insufficient_privilege or raise_exception or check_violation then null; end;
+      begin
         update public.clients set calorie_target = 1 where id = 'fcb3ea76-e20c-50fc-ba57-e9d322e75541'; get diagnostics n = row_count;
         if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'changed another client''s record', 'rows', n); end if;
       exception when insufficient_privilege or raise_exception then null; end;
@@ -159,6 +176,14 @@ begin
       begin
         insert into public.clients (pt_id, full_name) values ('9287e733-61a0-4b98-8452-afb80bc3129f', 'x');
         problems := problems || jsonb_build_object('who', p.who, 'what', 'added a client to another coach', 'rows', 1);
+      exception when insufficient_privilege or raise_exception then null; end;
+      begin
+        insert into public.reach_outs (client_id, coach_id) values (other_client, p.uid);
+        problems := problems || jsonb_build_object('who', p.who, 'what', 'logged a reach-out to another coach''s client', 'rows', 1);
+      exception when insufficient_privilege or raise_exception or check_violation then null; end;
+      begin
+        update public.clients set pause_until = current_date where id = other_client; get diagnostics n = row_count;
+        if n > 0 then problems := problems || jsonb_build_object('who', p.who, 'what', 'paused another coach''s client', 'rows', n); end if;
       exception when insufficient_privilege or raise_exception then null; end;
       begin
         delete from public.pt_notes where client_id = other_client; get diagnostics n = row_count;

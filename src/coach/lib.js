@@ -1,7 +1,8 @@
 // Shared coach-side helpers. Any number shown on more than one coach screen (status,
 // sessions, check-ins this week) is worked out here, so screens agree.
 
-import { logsForDate, foodTotals } from '../client/metrics'
+import { logsForDate, foodTotals, checkinStatus } from '../client/metrics'
+import { planWeeks, planEndDate } from '../lib/schedule'
 
 // Day logic is always local time (Adelaide), never toISOString().
 export function toLocalDateStr(date = new Date()) {
@@ -63,15 +64,17 @@ export function addDays(dayStr, n) {
 //   Drifting  nothing for 7+ days, or the last 2 planned sessions were both missed
 //   Engaged   otherwise
 // Sessions put on a day that had already passed (a backdated start) are never "missed".
-export function lastActivity({ lastCheckIn, workoutLogs }) {
-  const days = [dayOf(lastCheckIn), ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
+// since: the day a break ended (breakEnd). Time on a break never counts against anyone:
+// that day counts as activity, and sessions planned during the break aren't "missed".
+export function lastActivity({ lastCheckIn, workoutLogs, since = null }) {
+  const days = [dayOf(lastCheckIn), since, ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
   return days.length ? days.sort().at(-1) : null
 }
 
-export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDateStr() }) {
+export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDateStr(), since = null }) {
   const done = new Set((workoutLogs ?? []).filter((w) => w.completed && w.scheduled_workout_id).map((w) => w.scheduled_workout_id))
   const past = (scheduledWorkouts ?? [])
-    .filter((sw) => sw.scheduled_date < today && sw.scheduled_date >= addDays(today, -14))
+    .filter((sw) => sw.scheduled_date < today && sw.scheduled_date >= addDays(today, -14) && (!since || sw.scheduled_date >= since))
     .filter((sw) => done.has(sw.id) || !sw.created_at || dayOf(sw.created_at) <= sw.scheduled_date)
     .sort((a, b) => (a.scheduled_date < b.scheduled_date ? 1 : -1))
   let n = 0
@@ -79,14 +82,19 @@ export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDa
   return n
 }
 
-export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts } = {}) {
-  const last = lastActivity({ lastCheckIn, workoutLogs })
+export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null } = {}) {
+  const last = lastActivity({ lastCheckIn, workoutLogs, since })
   if (!last) return 'New'
   const days = daysSince(last)
   if (days >= 14) return 'At Risk'
   if (days >= 7) return 'Drifting'
-  if (missedInARow({ scheduledWorkouts, workoutLogs }) >= 2) return 'Drifting'
+  if (missedInARow({ scheduledWorkouts, workoutLogs, since }) >= 2) return 'Drifting'
   return 'Engaged'
+}
+
+// The day the client's last break ended (or null): passed as `since` above.
+export function breakEnd(client, today = toLocalDateStr()) {
+  return client?.pause_until && client.pause_until <= today ? client.pause_until : null
 }
 
 // Finished sessions in the last 7 days: the same function the client app uses.
@@ -97,6 +105,7 @@ export const STATUS = {
   Drifting: { tone: 'warn', label: 'Drifting' },
   'At Risk': { tone: 'bad', label: 'At risk' },
   New: { tone: 'neutral', label: 'New' },
+  Paused: { tone: 'neutral', label: 'Paused' },
 }
 
 /* ---------- Nudges: helping a slipping client back ---------- */
@@ -137,6 +146,29 @@ export const NUDGES = {
     { label: 'Lighter week', body: "Hey {first name}, I've been thinking about your goal. I can set up a lighter week to ease you back into it. Keen?" },
     { label: 'Door is open', body: "Hey {first name}, life happens. Whenever you're ready, I'm here and your program is ready to go." },
   ],
+  // Weekly check-in a few days late (they're still training, just not checking in).
+  checkin: [
+    { label: 'Friendly reminder', body: 'Hey {first name}, your weekly check-in is waiting. Two minutes and I can plan your next week around it.' },
+    { label: 'Keep it short', body: "Hey {first name}, no need for an essay this week. Even a quick check-in helps me keep your plan on track." },
+    { label: 'Ask how it went', body: "Hey {first name}, how did the week go? Send your check-in when you get a sec and I'll take a look." },
+  ],
+  // A second message when the first one got no reply.
+  followup: [
+    { label: 'Gentle nudge', body: "Hey {first name}, just bumping this up in case it got buried. No pressure, how are things going?" },
+    { label: 'Make it easy', body: "Hey {first name}, totally get it if things are hectic. Want me to make this week lighter so it's easier to get back into?" },
+    { label: 'Door is open', body: "Hey {first name}, no need to reply straight away. I'm here whenever you're ready to get going again." },
+  ],
+  // Their program finishes soon (or just has).
+  program: [
+    { label: 'Next block', body: "Hey {first name}, you're nearly through this program and I'm proud of the work. I'm putting your next block together. Anything you want more or less of?" },
+    { label: 'Finish strong', body: "Hey {first name}, last stretch of this program! Finish strong and I'll have the next one ready to go." },
+  ],
+  // A paused client's break has ended.
+  welcome: [
+    { label: 'Welcome back', body: 'Hey {first name}, welcome back! Your program is ready when you are. Want to ease in with a lighter week?' },
+    { label: 'Plan the restart', body: "Hey {first name}, hope the break was good. Let's pick your training days for this week and get you rolling again." },
+    { label: 'Check in first', body: "Hey {first name}, good to have you back. How are you feeling? Tell me and I'll set this week up to suit." },
+  ],
   general: [
     { label: 'Check-in reminder', body: 'Hey {first name}, quick reminder to send your weekly check-in. I read every one.' },
     { label: 'Shout-out', body: "Hey {first name}, proud of the work you've been putting in. Keep it rolling this week." },
@@ -154,6 +186,90 @@ export function nudgedAt(latestMessage, coachId, lastActive) {
   if (!latestMessage || latestMessage.sender_id !== coachId) return null
   if (lastActive && dayOf(latestMessage.created_at) < lastActive) return null
   return latestMessage.created_at
+}
+
+/* ---------- Follow-ups, check-ins, programs and pauses ---------- */
+// Everything that decides a Needs you row lives here, so the dashboard and the profile agree.
+
+// "Remind me if no reply" choices on Reach out. 0 = no reminder.
+export const REMIND_CHOICES = [
+  { days: 0, label: 'No reminder' },
+  { days: 2, label: '2 days' },
+  { days: 3, label: '3 days' },
+  { days: 7, label: '1 week' },
+]
+
+// A reach-out whose reminder day has come with no word from the client since.
+export function followUpDue(reachOut, today = toLocalDateStr()) {
+  return !!reachOut?.remind_on && reachOut.remind_on <= today && !reachOut.came_back_at && !reachOut.closed_at
+}
+
+// Paused: on a break now (shared with the client app, which shows the break on Home).
+export { isPaused } from '../client/metrics'
+
+// The break has ended and the coach has not welcomed them back yet.
+export function pauseEnded(client, today = toLocalDateStr()) {
+  return !!client?.paused_at && !!client.pause_until && client.pause_until <= today
+}
+
+// Weekly check-in days late, from the client app's own rule (due 7 days after the last
+// one). Only counts once it is 3 or more days late; null when not late or never sent one.
+// since: the day a break ended, which restarts the count.
+export function checkinDaysLate(checkins, today = toLocalDateStr(), since = null) {
+  const s = checkinStatus(checkins, today)
+  if (!s.latest) return null
+  const late = (since && since > dayOf(s.latest.submitted_at) ? daysSince(since) : s.daysSince) - 7
+  return late >= 3 ? late : null
+}
+
+// The active program's last planned day and how many days are left: shown from 7 days
+// before it ends until 14 days after (when the next block hasn't been set up).
+// days: that program's workouts (for weeks built). null outside that window.
+export function programEnding({ assignment, days, today = toLocalDateStr() }) {
+  if (!assignment?.start_date) return null
+  const program = assignment.programs ?? null
+  const end = planEndDate(assignment.start_date, planWeeks(program, days))
+  const left = Math.round((new Date(end + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000)
+  if (left > 7 || left < -14) return null
+  return { end, left, name: program?.name ?? 'Their program' }
+}
+
+export function programEndingLine({ left, end, name }) {
+  if (left > 1) return `${name} finishes ${formatDate(end, { weekday: 'long' })}`
+  if (left === 1) return `${name} finishes tomorrow`
+  if (left === 0) return `${name} finishes today`
+  return `${name} finished ${relativeDay(end).toLowerCase()}, nothing planned after it`
+}
+
+/* ---------- Retention: how well the coach keeps clients ---------- */
+// The dashboard's Keeping clients card. Paused clients count as kept.
+//   kept      clients who started this month with you and haven't ended it since
+//   stayMonths average time with you, current clients and ones who have left
+//   cameBack  reach-outs to slipping or quiet clients in the last 90 days followed by the
+//             client doing something, of those at least 3 days old (newer ones haven't had
+//             a fair chance yet)
+export function retention({ clients, reachOuts, today = toLocalDateStr() }) {
+  const monthStart = `${today.slice(0, 8)}01`
+  const startedMonth = (clients ?? []).filter((c) => dayOf(c.created_at) < monthStart && (!c.archived_at || dayOf(c.archived_at) >= monthStart))
+  const left = startedMonth.filter((c) => c.archived_at)
+  const spans = (clients ?? []).filter((c) => c.created_at).map((c) => {
+    const from = new Date(dayOf(c.created_at) + 'T00:00:00')
+    const to = new Date((c.archived_at ? dayOf(c.archived_at) : today) + 'T00:00:00')
+    return Math.max(0, (to - from) / 86400000)
+  })
+  const stayMonths = spans.length ? spans.reduce((a, b) => a + b, 0) / spans.length / 30.44 : 0
+  const since = addDays(today, -90)
+  // Only reach-outs to someone slipping or quiet count (not shout-outs or group messages
+  // to clients who were training anyway).
+  const SLIPPING_KINDS = ['missed', 'quiet', 'away', 'followup', 'checkin', 'welcome']
+  const fair = (reachOuts ?? []).filter((r) => SLIPPING_KINDS.includes(r.kind) && dayOf(r.sent_at) >= since && daysSince(r.sent_at) >= 3)
+  return {
+    kept: startedMonth.length - left.length,
+    keptOf: startedMonth.length,
+    stayMonths,
+    cameBack: fair.filter((r) => r.came_back_at).length,
+    reached: fair.length,
+  }
 }
 
 /* ---------- Counts ---------- */

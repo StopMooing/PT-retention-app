@@ -215,11 +215,11 @@ export function Sheet({ open, onClose, title, children, footer, actions }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       {/* rgba, not bg-black: "black" is the ink colour, which is light in dark mode */}
-      <div className="absolute inset-0" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={onClose} />
+      <div className="absolute inset-0 animate-[fade-in_200ms_ease-out]" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full sm:max-w-md max-h-[90vh] flex flex-col bg-surface rounded-t-[24px] sm:rounded-[24px] border border-line shadow-xl"
+        className="relative w-full sm:max-w-md max-h-[90vh] flex flex-col bg-surface rounded-t-[24px] sm:rounded-[24px] border border-line shadow-xl animate-[sheet-up_340ms_cubic-bezier(.2,.8,.2,1)] sm:animate-[sheet-pop_260ms_cubic-bezier(.2,.8,.2,1)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">

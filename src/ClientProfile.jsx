@@ -2,12 +2,13 @@
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom'
-import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, ClipboardList, Pencil, MessageCircleHeart } from 'lucide-react'
+import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, ClipboardList, Pencil, MessageCircleHeart, Sun } from 'lucide-react'
 import { supabase } from './supabase'
 import { FOOD_LOG_SELECT } from './lib/meals'
 import { fetchExercisesFor } from './client/data'
 import { Avatar, Chip, Button, Mark, Card, EmptyState } from './ui'
-import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason } from './coach/lib'
+import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason, isPaused, pauseEnded, breakEnd } from './coach/lib'
+import TimelineTab from './coach/profile/TimelineTab'
 import NudgeSheet from './coach/NudgeSheet'
 import OverviewTab, { Feeling, Weight } from './coach/profile/OverviewTab'
 import Measurements from './lib/Measurements'
@@ -26,6 +27,7 @@ import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'timeline', label: 'Timeline' },
   { id: 'messages', label: 'Messages' },
   { id: 'checkins', label: 'Check-ins' },
   { id: 'training', label: 'Training' },
@@ -74,10 +76,12 @@ export default function ClientProfile({ user }) {
   // own list, so logged sessions without a schedule row still show their real name.
   const [workoutNames, setWorkoutNames] = useState({})
   const [selectedCalendarDay, setSelectedCalendarDay] = useState(null)
-  const [assignOpen, setAssignOpen] = useState(false)
+  // "Next block" in Needs you opens Training with the assign sheet up.
+  const [assignOpen, setAssignOpen] = useState(() => !!location.state?.assign)
   const [inviteCopied, setInviteCopied] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [nudgeOpen, setNudgeOpen] = useState(false)
+  const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [restoreError, setRestoreError] = useState(null)
 
   // Check-in replies
@@ -321,6 +325,21 @@ export default function ClientProfile({ user }) {
   async function handleSaveDetails(fields) {
     const { data, error } = await supabase.from('clients').update(fields).eq('id', clientId).select().single()
     if (error) { console.error('Save details error:', error); return "Couldn't save those details. Try again." }
+    setClient(data)
+    return null
+  }
+
+  // Pause coaching until a day (or until the coach ends it: until = null), or end a pause
+  // (until = false). Returns an error message, or null when saved.
+  async function handlePause(until) {
+    // Ending a break keeps its end day (today, if it ended early): that day counts as
+    // activity, so the time away never shows as slipping (breakEnd in coach/lib.js).
+    const today = toLocalDateStr()
+    const fields = until === false
+      ? { paused_at: null, pause_until: client.pause_until && client.pause_until <= today ? client.pause_until : today }
+      : { paused_at: new Date().toISOString(), pause_until: until }
+    const { data, error } = await supabase.from('clients').update(fields).eq('id', clientId).select().single()
+    if (error) { console.error('Pause error:', error); return until === false ? "Couldn't end the break. Try again." : "Couldn't pause. Try again." }
     setClient(data)
     return null
   }
@@ -589,10 +608,13 @@ export default function ClientProfile({ user }) {
 
   /* ---------------- View ---------------- */
 
-  const status = clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts })
+  const paused = isPaused(client)
+  const breakOver = pauseEnded(client)
+  const since = breakEnd(client)
+  const status = paused ? 'Paused' : clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts, since })
   // Same reason line and ready messages as the dashboard's Needs you list.
-  const slipping = (status === 'Drifting' || status === 'At Risk') && !client?.archived_at
-  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs }), missed: missedInARow({ scheduledWorkouts, workoutLogs }) }
+  const slipping = (status === 'Drifting' || status === 'At Risk') && !client?.archived_at && !breakOver
+  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, since }), missed: missedInARow({ scheduledWorkouts, workoutLogs, since }) }
   const awaiting = awaitingReply(checkins) ? 1 : 0
   const week = sessionsLast7(workoutLogs)
   const reply = {
@@ -689,7 +711,33 @@ export default function ClientProfile({ user }) {
           <Button size="sm" onClick={() => setNudgeOpen(true)} className="shrink-0"><MessageCircleHeart size={16} /> Reach out</Button>
         </div>
       )}
+      {paused && !client.archived_at && (
+        <div className="mt-4 flex items-center gap-3 rounded-[16px] bg-surface-2 px-4 py-3">
+          <p className="flex-1 min-w-0 text-[15px] text-ink">
+            <span className="font-bold">On a break{client.pause_until ? ` until ${formatDate(client.pause_until, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}.</span>{' '}
+            Their reminders are off and they're out of Needs you. {client.pause_until ? "When it ends, a welcome-back message is ready for you." : 'End the break when they\'re ready.'}
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => handlePause(false)} className="shrink-0">End break</Button>
+        </div>
+      )}
+      {breakOver && !client.archived_at && (
+        <div className="mt-4 flex items-center gap-3 rounded-[16px] bg-accent-soft px-4 py-3">
+          <p className="flex-1 min-w-0 text-[15px] text-ink">
+            <span className="font-bold">Back from a break {relativeDay(client.pause_until).toLowerCase()}.</span> A welcome back now makes the restart easy.
+          </p>
+          <Button size="sm" onClick={() => setWelcomeOpen(true)} className="shrink-0"><Sun size={16} /> Welcome back</Button>
+        </div>
+      )}
       <NudgeSheet open={nudgeOpen} clients={[{ ...client, ...slipInfo }]} coachId={user?.id} onClose={() => setNudgeOpen(false)} />
+      <NudgeSheet
+        open={welcomeOpen}
+        clients={[client]}
+        coachId={user?.id}
+        kind="welcome"
+        reason={`Back from a break ${relativeDay(client.pause_until).toLowerCase()}.`}
+        onClose={() => setWelcomeOpen(false)}
+        onLogged={(rows) => { if (rows.length) handlePause(false) }}
+      />
 
       {/* Tabs */}
       {/* On a phone the tabs scroll sideways: the right edge fades so the rest show there's more. */}
@@ -719,8 +767,21 @@ export default function ClientProfile({ user }) {
         </div>
       </div>
 
-      <div className="mt-4 md:mt-5">
+      <div key={activeTab} className="mt-4 md:mt-5 animate-[rise-in_320ms_cubic-bezier(.2,.8,.2,1)]">
         {activeTab === 'overview' && <OverviewTab {...shared} />}
+        {activeTab === 'timeline' && (
+          <TimelineTab
+            client={client}
+            coachId={user?.id}
+            checkins={checkins}
+            dailyCheckins={dailyCheckins}
+            workoutLogs={workoutLogs}
+            workoutNames={workoutNames}
+            weightLogs={weightLogs}
+            progressPhotos={progressPhotos}
+            savedNotes={savedNotes}
+          />
+        )}
         {activeTab === 'messages' && (
           // The chat, with how they have been doing beside it on a wide screen.
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
@@ -789,7 +850,7 @@ export default function ClientProfile({ user }) {
         )}
       </div>
 
-      <EditDetailsSheet open={editOpen} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onArchive={handleArchive} />
+      <EditDetailsSheet open={editOpen} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onArchive={handleArchive} onPause={handlePause} />
 
       <WorkoutSheet
         selectedDay={selectedCalendarDay}
