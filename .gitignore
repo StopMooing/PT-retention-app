@@ -48,3 +48,4 @@ public/demo-data.json
 
 # Other apps' exercise name lists, used only to work out what to add (not shipped)
 data/exercises/source/
+__pycache__/
