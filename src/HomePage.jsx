@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Mark, Ring } from './ui'
 import LiveNeeds from './site/LiveNeeds'
-import { m, LazyMotion, AnimatePresence, MotionConfig, useInView, useScroll, useTransform } from 'motion/react'
+import { m, LazyMotion, AnimatePresence, MotionConfig, useInView, useScroll, useTransform, useMotionValue, useSpring } from 'motion/react'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 
@@ -21,6 +21,124 @@ const rise = (i) => ({
   transition: { ...SPRING, delay: 0.08 * i },
 })
 const loadMotion = () => import('./site/motionFeatures').then((r) => r.default)
+
+// Sections slide in as they arrive: from the left, the right, or from below. Once only.
+const FROM = { left: { x: -48 }, right: { x: 48 }, up: { y: 40 } }
+function Reveal({ from = 'up', delay = 0, className, children }) {
+  return (
+    <m.div
+      className={className}
+      initial={{ opacity: 0, ...FROM[from] }}
+      whileInView={{ opacity: 1, x: 0, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ type: 'spring', stiffness: 90, damping: 20, delay }}
+    >
+      {children}
+    </m.div>
+  )
+}
+
+// The end of the headline types itself: "Keep every client you coach / showing up / checking in
+// / training". Holds each one, deletes it, types the next. Still for reduced motion.
+const ROTATE = ['you coach.', 'showing up.', 'checking in.', 'training.']
+function Typed() {
+  const [i, setI] = useState(0)
+  const [n, setN] = useState(ROTATE[0].length)
+  const [phase, setPhase] = useState('hold')
+  const word = ROTATE[i]
+  useEffect(() => {
+    if (calmNow()) return
+    let t
+    if (phase === 'hold') t = setTimeout(() => setPhase('delete'), 2600)
+    else if (phase === 'delete') {
+      t = n > 0
+        ? setTimeout(() => setN(n - 1), 38)
+        : setTimeout(() => { setI((i + 1) % ROTATE.length); setPhase('type') }, 220)
+    } else {
+      t = n < word.length ? setTimeout(() => setN(n + 1), 80) : setTimeout(() => setPhase('hold'), 0)
+    }
+    return () => clearTimeout(t)
+  }, [phase, n, i, word])
+  return (
+    <span className="block whitespace-nowrap overflow-hidden pb-[0.08em] -mb-[0.08em]">
+      <m.span
+        className="inline-block"
+        initial={{ y: '125%' }}
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 26, delay: 0.31 }}
+      >
+        {word.slice(0, n)}
+        {!calmNow() && (
+          <m.span
+            className="inline-block w-[0.07em] h-[0.78em] ml-[0.06em] align-[-0.04em] bg-ink"
+            animate={{ opacity: phase === 'hold' ? [1, 1, 0, 0] : 1 }}
+            transition={phase === 'hold' ? { duration: 1, repeat: Infinity, times: [0, 0.5, 0.5, 1] } : { duration: 0 }}
+          />
+        )}
+      </m.span>
+    </span>
+  )
+}
+
+// A paragraph that lights up word by word as it scrolls through the screen.
+function LitWord({ progress, range, children }) {
+  const opacity = useTransform(progress, range, [0.18, 1])
+  return <m.span style={{ opacity }}>{children}</m.span>
+}
+function Lit({ text, className }) {
+  const box = useRef(null)
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start 0.9', 'end 0.55'] })
+  const words = text.split(' ')
+  if (calmNow()) return <p className={className}>{text}</p>
+  return (
+    <p ref={box} className={className}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {words.map((w, i) => (
+          <Fragment key={i}>
+            <LitWord progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]}>{w}</LitWord>
+            {i < words.length - 1 && ' '}
+          </Fragment>
+        ))}
+      </span>
+    </p>
+  )
+}
+
+// Behind the live list: the logo drawn big around it. The open ring sweeps round, then the
+// champagne dot drops into the gap. On a computer both drift gently with the mouse.
+function HeroShapes({ mx, my }) {
+  const soft = { stiffness: 50, damping: 18 }
+  const ringX = useSpring(useTransform(mx, (v) => v * -22), soft)
+  const ringY = useSpring(useTransform(my, (v) => v * -16), soft)
+  const dotX = useSpring(useTransform(mx, (v) => v * 10), soft)
+  const dotY = useSpring(useTransform(my, (v) => v * 8), soft)
+  return (
+    <m.svg
+      aria-hidden="true"
+      viewBox="0 0 240 240"
+      className="pointer-events-none absolute -z-10 -left-[43%] -top-[45%] w-[186%] h-auto"
+      style={{ x: ringX, y: ringY }}
+    >
+      <g transform="rotate(-30 120 120)">
+        <m.circle
+          cx="120" cy="120" r="80" fill="none" stroke="var(--tan)" strokeWidth="2.2" strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: ARC }}
+          transition={{ duration: 1.8, ease: [0.65, 0, 0.35, 1], delay: 0.6 }}
+        />
+      </g>
+      {/* the logo's dot, sitting in the ring's gap */}
+      <m.circle
+        cx="160" cy="50.7" r="7" fill="var(--dot)"
+        style={{ x: dotX, y: dotY, transformOrigin: '160px 50.7px' }}
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 2.2 }}
+      />
+    </m.svg>
+  )
+}
 
 // Words that rise into place one after another, each from behind its own line.
 // Used for the three big lines: the hero, the week and the close. `show` waits for a cue.
@@ -579,6 +697,9 @@ export default function HomePage() {
   const secondary = 'h-[52px] px-6 rounded-full border border-line-strong text-ink font-bold text-[16px] inline-flex items-center justify-center hover:bg-surface hover:-translate-y-0.5 active:translate-y-0 transition'
   const link = 'px-3 py-2 rounded-full hover:text-ink transition-colors'
   const { scrollY } = useScroll()
+  // Where the mouse is over the hero, from -1 to 1 each way (computers only).
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
   const heroDrift = useTransform(scrollY, [0, 800], [0, calmNow() ? 0 : 60])
   // The open ring in the header turns as you move down the page: we aren't done, keep moving.
   const logoTurn = useTransform(scrollY, (y) => (calmNow() ? 0 : y * 0.12))
@@ -586,7 +707,7 @@ export default function HomePage() {
   return (
     <LazyMotion features={loadMotion} strict>
     <MotionConfig reducedMotion="user">
-    <div className="site min-h-screen bg-bg text-ink">
+    <div className="site min-h-screen bg-bg text-ink overflow-x-clip">
       <header className="sticky top-0 z-30 bg-bg/90 backdrop-blur pt-[env(safe-area-inset-top)]">
         <div className={cx(WRAP, 'h-16 flex items-center gap-4')}>
           <a href="/" className="flex items-center gap-2 shrink-0" aria-label="UNFNSHD home">
@@ -608,11 +729,18 @@ export default function HomePage() {
 
       <main>
         {/* Hero: the promise on the left, the screen that keeps it on the right */}
-        <section className={cx(WRAP, 'pt-8 sm:pt-14 pb-20 sm:pb-28 grid gap-10 lg:gap-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] items-center')}>
+        <section
+          onPointerMove={(e) => { if (e.pointerType === 'mouse' && !calmNow()) { mx.set((e.clientX / window.innerWidth - 0.5) * 2); my.set((e.clientY / window.innerHeight - 0.5) * 2) } }}
+          className={cx(WRAP, 'pt-8 sm:pt-14 pb-20 sm:pb-28 grid gap-10 lg:gap-14 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] items-center')}
+        >
           <div>
             <m.p {...rise(0)} className="text-[16px] font-semibold text-muted">For personal trainers and online coaches</m.p>
-            <h1 className="mt-4 font-display text-[clamp(52px,10.5vw,104px)] leading-[0.9] tracking-[-0.01em]">
-              <Words text="Keep every client you coach." delay={0.1} />
+            <h1 className="mt-4 font-display text-[clamp(52px,10.5vw,104px)] lg:text-[84px] xl:text-[104px] leading-[0.9] tracking-[-0.01em]">
+              <span className="sr-only">Keep every client you coach.</span>
+              <span aria-hidden="true">
+                <Words text="Keep every client" delay={0.1} />
+                <Typed />
+              </span>
             </h1>
             <m.p {...rise(5)} className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-muted max-w-[34em]">
               UNFNSHD tells you which clients are slipping and why, and hands you the message to send. Programs, weekly check-ins, food and the app your clients train from all come with it.
@@ -630,7 +758,8 @@ export default function HomePage() {
           </div>
 
           {/* The live list drifts up a little slower than the page as you scroll past */}
-          <m.div style={{ y: heroDrift }}>
+          <m.div style={{ y: heroDrift }} className="relative isolate">
+            <HeroShapes mx={mx} my={my} />
             <m.figure
               className="rounded-[32px] bg-tan text-on-tan p-5 sm:p-9"
               initial={{ opacity: 0, y: 40, scale: 0.96 }}
@@ -644,11 +773,14 @@ export default function HomePage() {
 
         {/* The problem, in the app's own words */}
         <section className={cx(WRAP, 'pb-20 sm:pb-28 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center')}>
-          <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Clients rarely quit loudly. They go quiet first.</h2>
+          <Reveal from="left">
+            <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Clients rarely quit loudly. They go quiet first.</h2>
+          </Reveal>
           <div>
-            <p className="text-[18px] leading-relaxed text-muted max-w-[36em]">
-              A missed session, a skipped check-in, a few days without a word. UNFNSHD watches every client for those signs, every day, and sorts them for you, so you can step in while it's still an easy conversation.
-            </p>
+            <Lit
+              className="text-[21px] sm:text-[25px] font-semibold leading-snug text-ink max-w-[30em]"
+              text="A missed session, a skipped check-in, a few days without a word. UNFNSHD watches every client for those signs, every day, and sorts them for you, so you can step in while it's still an easy conversation."
+            />
             <States />
           </div>
         </section>
@@ -658,43 +790,43 @@ export default function HomePage() {
           <div className={cx(WRAP, 'py-20 sm:py-28')}>
             <WeekTitle />
             <Week />
-            <div className="mt-14 flex flex-col sm:flex-row sm:items-center gap-4">
-              <button onClick={demo} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 transition">Try it yourself in the demo</button>
-              <p className="text-[15px] text-hero-muted">The coach side and the client app, with made-up clients. Nothing is saved.</p>
-            </div>
+            <Reveal className="mt-14 flex flex-col sm:flex-row sm:items-center gap-4">
+              <button onClick={demo} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 hover:-translate-y-0.5 transition">Try it yourself in the demo</button>
+              <p className="text-[15px] text-hero-muted">The coach side and the client app. Nothing you do there is saved.</p>
+            </Reveal>
           </div>
         </section>
 
         {/* The client app */}
         <section className={cx(WRAP, 'py-20 sm:py-28')}>
-          <div className="max-w-[720px]">
+          <Reveal from="left" className="max-w-[720px]">
             <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Your clients get their own app.</h2>
             <p className="mt-4 text-[18px] leading-relaxed text-muted">
               Their week, today's session, food, habits and you, on the phone they already have. It celebrates showing up and always points to the next step.
             </p>
-          </div>
-          <ClientScreens />
+          </Reveal>
+          <Reveal from="right" delay={0.1}><ClientScreens /></Reveal>
         </section>
 
         {/* Everything included */}
         <section className="bg-surface">
           <div className={cx(WRAP, 'py-20 sm:py-28 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]')}>
-            <div>
+            <Reveal from="left">
               <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">One app instead of five.</h2>
               <p className="mt-4 text-[17px] leading-relaxed text-muted">No more juggling a training app, a food tracker, a chat app, a check-in form and a spreadsheet of who you haven't heard from. Every plan has all of it.</p>
-            </div>
-            <Included />
+            </Reveal>
+            <Reveal from="right" delay={0.1} className="min-w-0"><Included /></Reveal>
           </div>
         </section>
 
         {/* Pricing */}
         <section id="pricing" className={cx(WRAP, 'py-20 sm:py-28 scroll-mt-16')}>
-          <div className="max-w-[720px]">
+          <Reveal from="left" className="max-w-[720px]">
             <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">What it costs.</h2>
             <p className="mt-4 text-[18px] leading-relaxed text-muted">One price, set by how many clients you coach. Every feature is on every plan, and your clients never pay for the app.</p>
-          </div>
+          </Reveal>
 
-          <div className="mt-10 rounded-[32px] bg-hero text-on-hero p-7 sm:p-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <Reveal className="mt-10 rounded-[32px] bg-hero text-on-hero p-7 sm:p-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div>
               <p className="text-[16px] font-bold text-hero-muted">The first {FOUNDING.places} coaches</p>
               <p className="mt-2 font-display text-[clamp(40px,7vw,68px)] leading-[0.95]">Free while we're in beta.</p>
@@ -702,19 +834,25 @@ export default function HomePage() {
                 The full plan for up to {FOUNDING.clients} clients, every new feature as it lands, and a say in what gets built next. You'll hear from us before the beta ends, and nothing is charged unless you choose a plan.
               </p>
             </div>
-            <button onClick={join} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 transition">Join as a founding coach</button>
-          </div>
+            <button onClick={join} className="h-[52px] px-6 rounded-full bg-tan text-on-tan font-bold text-[16px] inline-flex items-center justify-center hover:brightness-105 hover:-translate-y-0.5 transition">Join as a founding coach</button>
+          </Reveal>
 
           <p className="mt-14 text-[17px] font-bold">After the beta</p>
           <div className="mt-4 grid sm:grid-cols-3 border-t border-line sm:border-t-0">
             {PLANS.map((p, i) => (
-              <div key={p.clients} className={cx('flex sm:block items-baseline justify-between border-b sm:border-b-0 border-line py-5 sm:py-2', i > 0 && 'sm:border-l sm:pl-8', i < PLANS.length - 1 && 'sm:pr-8')}>
+              <m.div
+                key={p.clients}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ type: 'spring', stiffness: 90, damping: 20, delay: 0.12 * i }}
+                className={cx('flex sm:block items-baseline justify-between border-b sm:border-b-0 border-line py-5 sm:py-2', i > 0 && 'sm:border-l sm:pl-8', i < PLANS.length - 1 && 'sm:pr-8')}>
                 <p className="text-[16px] font-semibold text-muted">Up to {p.clients} clients</p>
                 <p className="sm:mt-3">
                   <span className="font-display text-[44px] sm:text-[64px] leading-none tabular-nums">A${p.price}</span>
                   <span className="ml-1.5 text-[15px] text-muted">a month</span>
                 </p>
-              </div>
+              </m.div>
             ))}
           </div>
           <div className="mt-10 space-y-2 text-[15px] leading-relaxed text-muted max-w-[44em]">
@@ -725,6 +863,7 @@ export default function HomePage() {
 
         {/* A note from Luke. Draft in his voice: he checks every line. */}
         <section className={cx(WRAP, 'pb-20 sm:pb-28')}>
+          <Reveal>
           <article className="max-w-[720px] mx-auto rounded-[32px] bg-surface px-6 py-10 sm:px-14 sm:py-14">
             <h2 className="font-display text-[clamp(32px,5vw,48px)] leading-[1]">Why I built it.</h2>
             <div className="mt-6 space-y-4 text-[18px] leading-[1.65] text-ink">
@@ -740,13 +879,14 @@ export default function HomePage() {
               </div>
             </div>
           </article>
+          </Reveal>
         </section>
 
         {/* Questions */}
         <section id="questions" className="bg-surface scroll-mt-16">
           <div className={cx(WRAP, 'py-20 sm:py-28 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]')}>
-            <h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Questions.</h2>
-            <Faq />
+            <Reveal from="left"><h2 className="font-display text-[clamp(36px,6vw,60px)] leading-[0.98]">Questions.</h2></Reveal>
+            <Reveal from="right" delay={0.1}><Faq /></Reveal>
           </div>
         </section>
 
