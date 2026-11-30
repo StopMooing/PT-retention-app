@@ -7,7 +7,7 @@ import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
 import { STATUS, relativeDay, checkinsThisWeek, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
-import { Pager, InviteButton, AddClientSheet } from './clientParts'
+import { InviteButton, AddClientSheet } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
 import { fmtKg } from '../client/metrics'
@@ -197,7 +197,8 @@ export default function Dashboard({ user }) {
   const [questionsOpen, setQuestionsOpen] = useState(false)
   const [nudge, setNudge] = useState(null) // clients to reach out to
   const [replyTo, setReplyTo] = useState(null) // { client, checkinId } while replying from Overview
-  const [needPage, setNeedPage] = useState(0)
+  const [needGroup, setNeedGroup] = useState(null)
+  const [needAll, setNeedAll] = useState(false)
 
   function markPbSeen(pb) {
     setPbSeen((prev) => {
@@ -229,7 +230,6 @@ export default function Dashboard({ user }) {
       }
     })
     .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
-  const awaitingCount = active.filter((c) => c.awaitingCheckin).length
   // Each client shows once in Needs you, in this order: owed a reply, follow-up due, back
   // from a break, slipping, check-in late, program finishing, new personal best, not set up yet.
   const shown = new Set(replyItems.map((i) => i.id))
@@ -267,9 +267,8 @@ export default function Dashboard({ user }) {
     setNudge([c])
   }
 
-  // Everyone who needs the coach, replies first, five to a page so the card stays short.
-  const needRows = [
-    ...replyItems.map((item) => {
+  // Everyone who needs the coach, in four groups the coach flicks between with chips.
+  const replyRows = replyItems.map((item) => {
                 const c = item.client
                 const ci = item.ci
                 const note = ci ? checkinNote(ci) : ''
@@ -304,20 +303,14 @@ export default function Dashboard({ user }) {
                     </button>
                   </div>
                 )
-              }),
+              })
+  const slipRows = [
     ...followUps.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
         chip={c.status === 'Drifting' || c.status === 'At Risk' ? c.status : null}
         line={`No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}${c.reach.channel === 'text' ? ' by text' : ''}`}
         action={{ label: 'Follow up', icon: MessageCircleHeart, onClick: () => openNudge(c, 'followup', `No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}.`) }}
-      />
-    )),
-    ...welcomes.map((c) => (
-      <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
-        line={`Back from a break ${relativeDay(c.pause_until).toLowerCase()}`}
-        action={{ label: 'Welcome back', icon: Sun, onClick: () => openNudge(c, 'welcome', `Back from a break ${relativeDay(c.pause_until).toLowerCase()}.`) }}
       />
     )),
     ...slipping.map((c) => {
@@ -340,6 +333,8 @@ export default function Dashboard({ user }) {
         action={{ label: 'Remind', icon: MessageCircleHeart, onClick: () => openNudge(c, 'checkin', `Weekly check-in ${c.checkinLate} days late. Still training, just not checking in.`) }}
       />
     )),
+  ]
+  const setupRows = [
     ...endingPrograms.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
@@ -358,6 +353,15 @@ export default function Dashboard({ user }) {
         />
       )
     }),
+  ]
+  const celebrateRows = [
+    ...welcomes.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={`Back from a break ${relativeDay(c.pause_until).toLowerCase()}`}
+        action={{ label: 'Welcome back', icon: Sun, onClick: () => openNudge(c, 'welcome', `Back from a break ${relativeDay(c.pause_until).toLowerCase()}.`) }}
+      />
+    )),
     ...celebrate.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
@@ -366,6 +370,8 @@ export default function Dashboard({ user }) {
         action={{ label: 'Celebrate', icon: Trophy, onClick: () => openNudge(c, 'pb', `New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtKg(c.newPb.value)} kg est. 1RM.`) }}
       />
     )),
+  ]
+  setupRows.push(
     ...notStarted.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                   <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
@@ -376,10 +382,17 @@ export default function Dashboard({ user }) {
                   <InviteButton client={c} compact />
                 </div>
               )),
-  ]
-  const NEEDS_PER_PAGE = 5
-  const needPages = Math.max(1, Math.ceil(needRows.length / NEEDS_PER_PAGE))
-  const needPageSafe = Math.min(needPage, needPages - 1)
+  )
+  const groups = [
+    { id: 'replies', label: 'Replies', rows: replyRows },
+    { id: 'slipping', label: 'Slipping', rows: slipRows },
+    { id: 'celebrate', label: 'Celebrate', rows: celebrateRows },
+    { id: 'setup', label: 'To set up', rows: setupRows },
+  ].filter((g) => g.rows.length > 0)
+  // The chosen group, or the first one with anyone in it. Five rows, then Show all.
+  const group = groups.find((g) => g.id === needGroup) ?? groups[0]
+  const SHOW = 5
+  const rowsShown = group && !needAll ? group.rows.slice(0, SHOW) : group?.rows ?? []
 
   return (
     <div className="pb-8">
@@ -418,14 +431,38 @@ export default function Dashboard({ user }) {
             <p className="font-display text-[clamp(24px,5vw,30px)] leading-none">
               {needsCount === 0 ? 'All caught up' : needsCount === 1 ? '1 client needs you' : `${needsCount} clients need you`}
             </p>
-            {needPages > 1 && <Pager page={needPageSafe} pages={needPages} onPage={setNeedPage} tone="hero" />}
           </div>
+          {groups.length > 0 && (
+            <div className="flex gap-1.5 mt-3.5 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="tablist" aria-label="Who needs you">
+              {groups.map((g) => {
+                const on = g.id === group.id
+                return (
+                  <button
+                    key={g.id}
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => { setNeedGroup(g.id); setNeedAll(false) }}
+                    className={`h-9 px-3.5 rounded-full text-[13px] font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors ${on ? 'bg-on-hero text-hero' : 'bg-hero-track text-on-hero hover:opacity-90'}`}
+                  >
+                    {g.label} <span className="tabular-nums opacity-70">{g.rows.length}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {needsCount === 0 ? (
             <p className="text-[14px] text-hero-muted mt-2">Every check-in and message has a reply, and everyone is showing up.</p>
           ) : (
-            <div className="mt-3 divide-y divide-hero-track">
-              {needRows.slice(needPageSafe * NEEDS_PER_PAGE, needPageSafe * NEEDS_PER_PAGE + NEEDS_PER_PAGE)}
-            </div>
+            <>
+              <div key={group.id} className="mt-2 divide-y divide-hero-track">
+                {rowsShown}
+              </div>
+              {group.rows.length > SHOW && (
+                <button onClick={() => setNeedAll(!needAll)} className="mt-1 h-9 text-[13px] font-bold text-hero-muted hover:text-on-hero">
+                  {needAll ? 'Show fewer' : `Show all ${group.rows.length}`}
+                </button>
+              )}
+            </>
           )}
         </Hero>
         <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />
@@ -440,7 +477,8 @@ export default function Dashboard({ user }) {
             // Clients on a break are left out until they're back.
             ...(counted.length > 0 ? [{ label: 'Engaged', value: `${Math.round((counted.filter((c) => c.status === 'Engaged').length / counted.length) * 100)}%` }] : []),
             { label: 'Check-ins this week', short: 'This week', value: checkinsThisWeek(checkins) },
-            { label: 'Awaiting reply', short: 'To reply', value: awaitingCount },
+            // Sessions done in the last 7 days across current clients (same count as each profile).
+            { label: 'Sessions in 7 days', short: 'Sessions', value: active.reduce((n, c) => n + (c.sessions || 0), 0) },
           ].map((s, i) => (
             <div key={s.label} className={`py-2.5 lg:flex lg:items-baseline lg:justify-between ${i > 0 ? 'lg:border-t lg:border-line' : ''}`}>
               <p className="text-[13px] lg:text-[14px] font-semibold text-muted truncate">
