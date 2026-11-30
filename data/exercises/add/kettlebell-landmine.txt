@@ -1,0 +1,411 @@
+## alias Double Kettlebell Swing > Kettlebell Swing
+## alias Double Kettlebell Alternating Hang Clean > Kettlebell Clean
+## alias Double Kettlebell Clean > Kettlebell Clean
+## alias Kettlebell Alternating Clean > Kettlebell Clean
+## alias Kettlebell Single Arm Clean > Kettlebell Clean
+## alias Kettlebell Single Arm Hang Clean > Kettlebell Clean
+## alias Kettlebell Single Arm Squat Clean > Kettlebell Clean
+## alias Kettlebell Pop Clean > Kettlebell Clean
+## alias Kettlebell Single Arm Snatch > Kettlebell Snatch
+## alias Kettlebell Squat Snatch > Kettlebell Snatch
+## alias Kettlebell Single Arm Squat Snatch > Kettlebell Snatch
+## alias Double Kettlebell Arnold Press > Standing Arnold Press (Dumbbell)
+## alias Double Kettlebell Racked Front Squat > Front Rack Squat (Kettlebell)
+## alias Double Kettlebell Squat > Front Rack Squat (Kettlebell)
+## alias Kettlebell 21 > 21s (Dumbbell)
+## alias Kettlebell Renegade Row > Renegade Row (Dumbbell)
+## alias Kettlebell Glute Bridge > Glute Bridge (Dumbbell)
+## alias Kettlebell Kickstand Deadlift > B Stance Romanian Deadlift (Dumbbell)
+## alias Kettlebell Contralateral Kickstand Deadlift > B Stance Romanian Deadlift (Dumbbell)
+## alias Kettlebell Ipsilateral Kickstand Deadlift > B Stance Romanian Deadlift (Dumbbell)
+## alias Kettlebell Kickstand Squat > B Stance Squat (Dumbbell)
+## alias Kettlebell Racked Kickstand Squat > B Stance Squat (Dumbbell)
+## alias Kettlebell Overhead Carry > Overhead Carry
+## alias Kettlebell Overhead Standing March > Overhead March (Dumbbell)
+## alias Kettlebell Pullover Deadbug > Dead Bug Pullover (Dumbbell)
+## alias Landmine Anti-Rotations > Landmine Rotation
+## alias Landmine Kneeling Anti-Rotation > Landmine Rotation
+## alias Landmine Extended Rotations > Landmine Rotation
+## alias Landmine Russian Twist > Landmine Rotation
+## alias Landmine Bent Over Row > T-Bar Row
+## alias Landmine Bent-Over Row with Handle > T-Bar Row
+## alias Landmine T-Bar Close Grip Row > T-Bar Row
+## alias Landmine Single Arm Row > Meadows Row (Landmine)
+## alias Landmine Split Stance Single Arm Row > Meadows Row (Landmine)
+## alias Landmine Single Arm Bicep Row > Meadows Row (Landmine)
+## alias Landmine Half-Kneeling Single Arm Press > Landmine Press (Single Arm)
+## alias Landmine Kneeling Shoulder Press > Landmine Press (Single Arm)
+## alias Landmine Shoulder Press > Landmine Press (Single Arm)
+## alias Landmine Single Arm Shoulder Press > Landmine Press (Single Arm)
+## alias Landmine Lateral Press > Landmine Press (Single Arm)
+## alias Landmine Leg Raise > Lying Leg Raise
+## alias Landmine Overhead Squat > Overhead Squat (Barbell)
+## alias Landmine Rollout > Ab Wheel Rollout
+## alias Landmine Side Bend > Side Bend (Barbell)
+## alias Landmine Single Arm Tricep Extension > Overhead Tricep Extension (Barbell)
+## alias Landmine Standing Pallof Press > Pallof Press (Cable)
+## alias Landmine Curtsy Lunges > Curtsy Lunge (Barbell)
+
+## American Kettlebell Swing | Glutes | kettlebell | power | aka American Kettlebell Swing, overhead kettlebell swing
+how: Swing the kettlebell between your legs, then drive your hips forward hard.
+how: Let the kettlebell float all the way overhead with straight arms, then swing it back down.
+cue: Only go overhead if your shoulders are happy there.
+cue: Hips drive it, arms guide it.
+cue: Ribs down at the top.
+
+## Single Arm Kettlebell Swing | Glutes | kettlebell | power | aka American Kettlebell Single Arm Swing, Kettlebell Single Arm Swing, Kettlebell Single Arm Swing Long, Kettlebell Kickstand Swing, Kettlebell Single Arm Kickstand Swing, Kettlebell Sidestep Swing
+how: Hold the kettlebell in one hand and hike it back between your legs.
+how: Snap your hips forward to swing it to chest height, then let it swing back.
+cue: Don't let the bell twist your shoulders.
+cue: Hips snap, arm relaxes.
+cue: Swap hands and match reps.
+
+## Plank Pull Through (Kettlebell) | Core | kettlebell | accessory | aka Bear Position Kettlebell Pull Through, Kettlebell Plank Pull Through, KB drag through
+how: Hold a high plank with a kettlebell beside one hand.
+how: Reach under your body with the other hand and drag the kettlebell across, then switch.
+cue: Hips stay level.
+cue: Feet wide for balance.
+cue: Slow, no twisting.
+
+## Push Press (Kettlebell) | Shoulders | kettlebell | power | aka Double Kettlebell Push Press, Kettlebell Single Arm Clean and Push Press
+how: Hold the kettlebells in the rack position at your shoulders.
+how: Dip your knees, then drive up and press them overhead.
+cue: Dip straight down.
+cue: Legs start it, arms finish it.
+cue: Lock out overhead.
+
+## Arm Bar (Kettlebell) | Shoulders | kettlebell | accessory | aka KB arm bar, Kettlebell Arm Bar
+how: Lie on your back pressing a kettlebell up with one arm.
+how: Roll onto your side towards the other arm, keeping the kettlebell straight up, hold, then roll back.
+cue: Eyes on the kettlebell.
+cue: Arm stays locked.
+cue: Light weight, slow roll.
+
+## Bottoms Up Press (Kettlebell) | Shoulders | kettlebell | accessory | aka KB bottoms up press, Kettlebell Bottoms Up Press, Kettlebell Half Kneeling Bottom Up Press
+how: Hold a light kettlebell upside down at your shoulder, gripping the handle hard.
+how: Press it overhead keeping it balanced, then lower slowly.
+cue: Squeeze the handle hard.
+cue: Wrist straight.
+cue: Very light weight.
+
+## Bottoms Up Carry (Kettlebell) | Shoulders | kettlebell | accessory | aka Kettlebell Bottoms Up Walking Hold
+how: Hold a light kettlebell upside down at shoulder height, elbow bent.
+how: Walk slowly while keeping it balanced.
+cue: Grip hard.
+cue: Stand tall.
+cue: Swap hands.
+
+## Cossack Squat (Kettlebell) | Legs | kettlebell | strength | aka KB Cossack Squat, Kettlebell Alternating Stationary Cossack Squat
+how: Stand very wide holding a kettlebell at your chest.
+how: Sit down into one leg while the other stays straight with toes up, then shift to the other side.
+cue: Heel of the bent leg stays down.
+cue: Chest up.
+cue: Go only as deep as you control.
+
+## Around the Body Pass (Kettlebell) | Core | kettlebell | accessory | aka Kettlebell Alternating Around The World, Kettlebell Pass Around The Body
+how: Stand tall holding a kettlebell in front of you.
+how: Pass it around your waist from hand to hand, then change direction.
+cue: Hips stay still.
+cue: Smooth hand-offs.
+cue: Stand tall.
+
+## Bent Over Row (Kettlebell) | Back | kettlebell | strength | aka Kettlebell Bent Over Row, Kettlebell Alternating Bent Over Row, Kettlebell Split Stance Bent Over Row
+how: Hinge forward with a kettlebell in each hand.
+how: Row them to your sides, squeeze, then lower.
+cue: Back flat.
+cue: Elbows close to your body.
+cue: No jerking.
+
+## Single Arm Row (Kettlebell) | Back | kettlebell | strength | aka Kettlebell Single Arm Row
+how: Support yourself with one hand on a bench and hold a kettlebell in the other.
+how: Row it to your hip, then lower to a full stretch.
+cue: Pull to your hip.
+cue: Back flat.
+cue: Swap sides and match reps.
+
+## Gorilla Row (Kettlebell) | Back | kettlebell | strength | aka Gorilla row, Kettlebell Gorilla Alternating Row, Kettlebell Gorilla Single Arm Row
+how: Stand wide with two kettlebells between your feet and hinge forward.
+how: Row one kettlebell up while pushing the other into the floor, then switch.
+cue: Hips stay low and still.
+cue: Back flat.
+cue: Pull to your hip.
+
+## Floor Press (Kettlebell) | Chest | kettlebell | strength | aka Kettlebell Floor Press, Kettlebell Alternating Floor Press, Kettlebell Single Arm Floor Press, Kettlebell Single Arm Extended Range Floor Press
+how: Lie on the floor holding kettlebells at your chest, elbows on the floor.
+how: Press them up until your arms are straight, then lower until your elbows touch.
+cue: Elbows at 45 degrees.
+cue: Pause when the elbows touch.
+cue: Wrists straight.
+
+## Forward Lunge (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Forward Lunge, Kettlebell Alternating Forward Lunge, Kettlebell Racked Forward Lunge, Kettlebell Racked Alternating Forward Lunge, Kettlebell Racked Ipsilateral Forward Lunge, Single Arm Racked Alternating Forward Lunge
+how: Hold kettlebells at your sides or in the rack position and step forward.
+how: Lower until both knees are bent, then push back to the start.
+cue: Front heel stays down.
+cue: Torso tall.
+cue: Push off the front foot.
+
+## Halo (Kettlebell) | Shoulders | kettlebell | accessory | aka Kettlebell Alternating Halo, kettlebell halo
+how: Hold a kettlebell upside down by the horns at chest height.
+how: Circle it around your head close to your neck, then change direction.
+cue: Keep it close to your head.
+cue: Ribs down.
+cue: Slow and smooth.
+
+## Overhead Press (Kettlebell) | Shoulders | kettlebell | strength | aka Kettlebell Standing Overhead Press, Kettlebell Alternating Press, Kettlebell Standing Alternating Overhead Press, Kettlebell Single Arm Shoulder Press, Kettlebell Single Arm Strict Press, Kettlebell Half Kneeling Overhead Press, Kettlebell Kneeling Overhead Press
+how: Hold the kettlebell in the rack position at your shoulder.
+how: Press it straight overhead, then lower it back to the rack.
+cue: Wrist straight, bell on your forearm.
+cue: Ribs down.
+cue: Lock out overhead.
+
+## Reverse Lunge (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Reverse Lunge, Kettlebell Alternating Reverse Lunge, Kettlebell Racked Reverse Lunge, Kettlebell Racked Alternating Reverse Lunge, Single Arm Racked Alternating Reverse Lunge, Single Arm Racked Ipsilateral Reverse Lunge, Kettlebell Slider Reverse Lunge Contralateral, Kettlebell Slider Reverse Lunge Ipsilateral, Kettlebell Single Racked Slider Reverse Lunge Contralateral, Kettlebell Single Racked Slider Reverse Lunge Ipsilateral
+how: Hold kettlebells at your sides or in the rack position and step one foot back.
+how: Lower your back knee towards the floor, then drive back to standing.
+cue: Front heel stays down.
+cue: Torso tall.
+cue: Control the step back.
+
+## Good Morning (Kettlebell) | Back | kettlebell | strength | aka Kettlebell Anterior Loaded Good Morning, Kettlebell Kickstand Good Morning
+how: Hold a kettlebell at your chest, feet hip width, knees soft.
+how: Push your hips back until your torso is near level, then stand up.
+cue: Back flat.
+cue: Hips back, not down.
+cue: Feel it in your hamstrings.
+
+## Clean and Jerk (Kettlebell) | Full Body | kettlebell | power | aka Kettlebell Clean and Jerk, Kettlebell Single Arm Clean and Jerk, Kettlebell Single Arm Jerk, Kettlebell Single Arm Split Jerk, Kettlebell Single Arm Squat Clean and Jerk
+how: Clean the kettlebell to the rack position.
+how: Dip and drive it overhead, dropping under it, then stand tall.
+cue: Hips drive the bell.
+cue: Dip straight down.
+cue: Lock out overhead.
+
+## Clean and Press (Kettlebell) | Full Body | kettlebell | power | aka Kettlebell Clean and Press, Kettlebell Single Arm Clean and Press, Kettlebell Single Arm Squat Clean and Press
+how: Clean the kettlebell to the rack position.
+how: Stand still and press it overhead, then lower it back down.
+cue: Bell rolls onto the forearm, no banging.
+cue: Pause in the rack.
+cue: Ribs down as you press.
+
+## Bulgarian Split Squat (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Contralateral Bulgarian Split Squat, Kettlebell Ipsilateral Bulgarian Split Squat, Kettlebell Racked Bulgarian Split Squat
+how: Hold a kettlebell and place your back foot on a bench behind you.
+how: Lower straight down, then drive up through the front foot.
+cue: Most weight on the front foot.
+cue: Torso tall.
+cue: Swap sides and match reps.
+
+## Curtsy Lunge (Kettlebell) | Glutes | kettlebell | strength | aka Kettlebell Curtsy Lunge, Kettlebell Contralateral Curtsy Lunge, Kettlebell Ipsilateral Curtsy Lunge, Kettlebell Double Racked Curtsy Lunge, Kettlebell Goblet Alternating Curtsy Lunge, Kettlebell Single Racked Curtsy Lunge
+how: Hold a kettlebell and step one foot behind and across the other.
+how: Lower until your front thigh is near parallel, then return.
+cue: Front knee over the toes.
+cue: Hips square.
+cue: Stay tall.
+
+## Single Leg Deadlift (Kettlebell) | Glutes | kettlebell | strength | aka Kettlebell Single Leg Deadlift, Kettlebell Single Leg Ipsilateral Deadlift
+how: Stand on one leg holding a kettlebell.
+how: Hinge forward as the free leg reaches back, then stand up tall.
+cue: Hips stay square to the floor.
+cue: Back flat.
+cue: Slow and balanced.
+
+## Step Up (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Double Racked Step Up, Kettlebell Ipsilateral Step Up, Kettlebell Lateral Step Up, Kettlebell Racked Lateral Step Up
+how: Hold kettlebells and place one foot on a box.
+how: Drive up through that foot to stand tall, then step down slowly.
+cue: Push through the foot on the box.
+cue: No push off the bottom foot.
+cue: Control the way down.
+
+## Lateral Step Down (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Lateral Step Down, lateral step down
+how: Stand side on to the edge of a step holding a kettlebell at your chest.
+how: Slowly lower the outside heel to tap the floor, then stand back up.
+cue: Knee tracks over the toes.
+cue: Hips stay level.
+cue: Slow on the way down.
+
+## Figure 8 (Kettlebell) | Core | kettlebell | accessory | aka Kettlebell Figure 8
+how: Stand wide in a half squat holding a kettlebell.
+how: Pass it between your legs from hand to hand in a figure 8 pattern.
+cue: Back flat.
+cue: Smooth hand-offs.
+cue: Stay low.
+
+## Lateral Lunge (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Lateral Lunge, Kettlebell Goblet Slider Lateral Lunge, Kettlebell Single Racked Slider Lateral Lunge
+how: Hold a kettlebell at your chest and step wide to the side.
+how: Sit back into that leg, then push back to the middle.
+cue: Hips back, chest up.
+cue: Toes forward.
+cue: Push off the bent leg.
+
+## Plie Squat (Kettlebell) | Glutes | kettlebell | strength | aka Kettlebell Plie Squat, Kettlebell Goblet Straddle Squat, sumo goblet squat
+how: Stand wide with toes turned out, holding a kettlebell between your legs.
+how: Squat straight down, then stand and squeeze your glutes.
+cue: Knees push out over the toes.
+cue: Chest up.
+cue: Straight down, straight up.
+
+## High Pull (Kettlebell) | Shoulders | kettlebell | power | aka Kettlebell High Pull, Kettlebell Single Arm High Pull, Kettlebell Upright Row
+how: Hold a kettlebell in front of your thighs.
+how: Drive your hips and pull it up to chest height with your elbows high, then lower.
+cue: Hips first.
+cue: Elbows above the hands.
+cue: Control it down.
+
+## Front Rack Carry (Kettlebell) | Core | kettlebell | accessory | aka Kettlebell Racked Carry, Kettlebell Racked And Overhead Carry
+how: Hold one or two kettlebells in the rack position at your shoulders.
+how: Walk tall for the set distance or time.
+cue: Ribs down.
+cue: Elbows tucked.
+cue: Small, steady steps.
+
+## Walking Lunge (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Walking Lunges, Kettlebell Racked Walking Lunges
+how: Hold kettlebells at your sides or in the rack and step forward into a lunge.
+how: Drive up and step the back foot through into the next lunge.
+cue: Long steps.
+cue: Back knee nearly touches.
+cue: Stay tall.
+
+## Single Arm Overhead Squat (Kettlebell) | Full Body | kettlebell | strength | aka Kettlebell Single Arm Overhead Squat
+how: Press a kettlebell overhead with one arm.
+how: Squat down keeping the arm locked, then stand.
+cue: Arm stays locked.
+cue: Eyes forward.
+cue: Light weight.
+
+## Split Squat (Kettlebell) | Legs | kettlebell | strength | aka Kettlebell Split Squat, Kettlebell Split Squat Racked
+how: Hold kettlebells and set a split stance.
+how: Lower your back knee towards the floor, then drive up.
+cue: Most weight on the front foot.
+cue: Straight down, straight up.
+cue: Torso tall.
+
+## Thruster (Kettlebell) | Full Body | kettlebell | power | aka Kettlebell Squat to Shoulder Press
+how: Hold kettlebells in the rack position.
+how: Squat down, then drive up and press them overhead in one movement.
+cue: Use your legs to start the press.
+cue: Elbows up in the squat.
+cue: Lock out overhead.
+
+## Sumo Deadlift (Kettlebell) | Glutes | kettlebell | strength | aka Kettlebell Sumo Deadlift
+how: Stand wide with a kettlebell between your feet.
+how: Sit your hips back and down to grab it, then stand tall.
+cue: Knees push out.
+cue: Back flat.
+cue: Squeeze at the top.
+
+## Reverse Lunge (Landmine) | Legs | landmine | strength | aka Landmine Reverse Lunge, Landmine Alternating Lunges, Landmine Step-Through Lunge
+how: Hold the end of the landmine at your chest.
+how: Step one foot back and lower your back knee, then drive back to standing.
+cue: Lean slightly into the bar.
+cue: Front heel stays down.
+cue: Control the step back.
+
+## Rotational Lunge (Landmine) | Full Body | landmine | power | aka Landmine Rotation Lunge, Landmine Alternating Rotation Lunge
+how: Hold the end of the landmine with both hands at one hip.
+how: Step back into a lunge as you swing the bar across to the other side, then return.
+cue: Turn through your trunk and hips together.
+cue: Arms stay long.
+cue: Controlled speed.
+
+## Squat (Landmine) | Legs | landmine | strength | aka Landmine Squat, Landmine Front Squat, Landmine Box Squat, Landmine Hack Squat, Landmine Offset Squat, Landmine Jump Squat, Landmine Sumo Squat
+how: Hold the end of the landmine at your chest with both hands.
+how: Squat down leaning slightly into the bar, then stand up.
+cue: Chest up.
+cue: Knees follow your toes.
+cue: Great for learning to squat.
+
+## Split Squat (Landmine) | Legs | landmine | strength | aka Landmine Split Squat, Landmine Bulgarian Split Squat
+how: Hold the end of the landmine at your chest in a split stance.
+how: Lower your back knee towards the floor, then drive up.
+cue: Most weight on the front foot.
+cue: Lean slightly into the bar.
+cue: Straight down, straight up.
+
+## Clean and Press (Landmine) | Full Body | landmine | power | aka Landmine Clean & Press, Landmine Rotational Clean and Press, Landmine Power Clean
+how: Stand side on to the landmine and grip the end of the bar low.
+how: Drive with your legs to bring it to your shoulder, then press it up and out.
+cue: Legs do most of the work.
+cue: Pivot the back foot.
+cue: Control it down.
+
+## Deadlift (Landmine) | Back | landmine | strength | aka Landmine Deadlift, Landmine Sumo Deadlift, Landmine Lateral Deadlift, Landmine Lateral B Stance Deadlift, Landmine Lateral Hinge
+how: Stand over the end of the landmine and grip it with both hands.
+how: Push the floor away and stand tall, then lower.
+cue: Back flat.
+cue: Hips and chest rise together.
+cue: Good for learning the deadlift.
+
+## Romanian Deadlift (Landmine) | Back | landmine | strength | aka Landmine RDL, Landmine Romanian Deadlift, Landmine Good Morning, Landmine kickstand Deadlift
+how: Stand facing the landmine holding the end of the bar, knees soft.
+how: Push your hips back to lower the bar, then drive your hips forward to stand.
+cue: Hips back, not down.
+cue: Back flat.
+cue: Feel it in your hamstrings.
+
+## Single Leg Romanian Deadlift (Landmine) | Glutes | landmine | strength | aka Landmine Single Leg Deadlift, Landmine Single Leg Deadlift (side facing)
+how: Stand on one leg holding the end of the landmine in the opposite hand.
+how: Hinge forward as the free leg reaches back, then stand tall.
+cue: The bar helps your balance.
+cue: Hips square.
+cue: Back flat.
+
+## Hip Thrust (Landmine) | Glutes | landmine | strength | aka Landmine Hip Thrust, Landmine Glute Bridge, Landmine Kneeling Hip Thrust, Landmine Single Leg Hip Thrust
+how: Sit against a bench with the padded end of the landmine across your hips.
+how: Drive your hips up until your body is straight, squeeze, then lower.
+cue: Chin tucked.
+cue: Squeeze hard at the top.
+cue: Shins vertical at the top.
+
+## High Pull (Landmine) | Shoulders | landmine | power | aka Landmine High Pull, Landmine Single Arm Upright Row
+how: Stand facing the landmine and grip the end of the bar.
+how: Drive your hips and pull the bar up to chest height with your elbows high.
+cue: Hips first.
+cue: Elbows high.
+cue: Control it down.
+
+## Lateral Lunge (Landmine) | Legs | landmine | strength | aka Landmine Lateral Lunge, Landmine Low Lateral Lunge, Landmine Side Lunge, Landmine Lateral Squat
+how: Hold the end of the landmine at your chest and step wide to the side.
+how: Sit back into that leg, then push back to the middle.
+cue: Hips back, chest up.
+cue: Toes forward.
+cue: Push off the bent leg.
+
+## Rotational Press (Landmine) | Shoulders | landmine | power | aka Landmine Rotational Press, Landmine Pivot Press, Landmine Rotation To Press
+how: Stand side on to the landmine holding the bar at your back shoulder.
+how: Pivot your back foot and turn your hips as you press the bar up and across.
+cue: Hips start the press.
+cue: Pivot on the back toe.
+cue: Lock out at the top.
+
+## Push Press (Landmine) | Shoulders | landmine | power | aka Landmine Push Press, Landmine Single Arm Push Press
+how: Hold the end of the landmine at your shoulder.
+how: Dip your knees, then drive up and press the bar up and out.
+cue: Dip straight down.
+cue: Legs start it.
+cue: Lock out.
+
+## Rear Delt Fly (Landmine) | Shoulders | landmine | accessory | aka Landmine Rear Delt Fly
+how: Stand side on to the landmine and hinge forward, holding the end with your far hand.
+how: Raise the bar out to the side with a soft elbow, then lower.
+cue: Light weight.
+cue: Lead with your elbow.
+cue: Squeeze the back of your shoulder.
+
+## Shoulder to Shoulder Press (Landmine) | Shoulders | landmine | strength | aka Landmine Shoulder to Shoulder Press, landmine rainbow
+how: Hold the end of the landmine with both hands at one shoulder.
+how: Press it up and over in an arc to the other shoulder, then back.
+cue: Hips still.
+cue: Arms lock out at the top.
+cue: Smooth arcs.
+
+## Snatch (Landmine) | Full Body | landmine | power | aka Landmine Snatch
+how: Squat down and grip the end of the landmine with one hand.
+how: Drive up through your legs and hips and punch the bar up to a locked arm.
+cue: Legs do the work.
+cue: Stay balanced.
+cue: Swap sides.
+
+## Thruster (Landmine) | Full Body | landmine | power | aka Landmine Thruster, Landmine Squat To Press
+how: Hold the end of the landmine at your chest.
+how: Squat down, then drive up and press the bar up and out.
+cue: Legs start the press.
+cue: Chest up.
+cue: Lock out.

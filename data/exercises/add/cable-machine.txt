@@ -1,0 +1,461 @@
+## alias Cable Standing Upright Row > Upright Row (Cable)
+## alias Single arm row > Single Arm Row (Dumbbell)
+## alias Cable Bent Over Chest Fly > Cable Fly (High to Low)
+## alias Cable Seated Lower Chest Fly > Cable Fly (High to Low)
+## alias Cable Upper Crossover > Cable Fly (High to Low)
+## alias Cable Standing High To Low Fly > Cable Fly (High to Low)
+## alias Cable Standing Low To High Fly > Cable Fly (Low to High)
+## alias Cable Low to High Alternating Cross Over > Cable Fly (Low to High)
+## alias Cable Flat Chest Fly > Cable Fly (Mid)
+## alias Cable Seated Chest Fly > Cable Fly (Mid)
+## alias Cable Standing Horizontal Chest Fly > Cable Fly (Mid)
+## alias Cable Standing Crossover Chest Fly > Cable Fly (Mid)
+## alias Cable Single Arm Standing Fly > Cable Fly (Mid)
+## alias Cable Full Kneeling Pallof Press > Pallof Press (Cable)
+## alias Cable Iso Half Kneeling Pallof Press > Pallof Press (Cable)
+## alias Cable Split Stance Pallof Press > Pallof Press (Cable)
+## alias Cable Glute Crossover Kickback > Glute Kickback (Cable)
+## alias Cable Single Leg Kickback > Glute Kickback (Cable)
+## alias Cable Standing Single Leg Kickback > Glute Kickback (Cable)
+## alias Cable Kneeling Single Leg Donkey Kickback > Glute Kickback (Cable)
+## alias Cable Single Leg Hip Extension > Glute Kickback (Cable)
+## alias Cable High-Low Chop > Cable Woodchop (High to Low)
+## alias Cable Kneeling High-Low Chop > Cable Woodchop (High to Low)
+## alias Cable Woodchop > Cable Woodchop (High to Low)
+## alias Cable Low-High Chop > Cable Woodchop (Low to High)
+## alias Cable Kneeling Low-High Chop > Cable Woodchop (Low to High)
+## alias Cable Incline Bench Seated Tricep Extension > Overhead Tricep Extension (Cable)
+## alias Incline Cable Overhead Tricep Extension Face Down > Overhead Tricep Extension (Cable)
+## alias Cable Kneeling Overhead Tricep Extension > Overhead Tricep Extension (Cable)
+## alias Cable Rope Overhead Tricep Extension > Overhead Tricep Extension (Cable)
+## alias Cable V-Bar Overhead Tricep Extension > Overhead Tricep Extension (Cable)
+## alias High cable overhead extension > Overhead Tricep Extension (Cable)
+## alias Preacher overhead extension > Overhead Tricep Extension (Cable)
+## alias Cable Single Arm Standing Overhead Tricep Extension > Single Arm Overhead Tricep Extension (Cable)
+## alias Cable Iron Cross Pulldown > Straight Arm Pulldown (Cable)
+## alias Cable Straight Arm Lat Pulldown > Straight Arm Pulldown (Cable)
+## alias Cable Straight Arm Rope Lat Pulldown > Straight Arm Pulldown (Cable)
+## alias Lat Machine Straight Arm Pulldown > Straight Arm Pulldown (Cable)
+## alias Cable Kneeling Alternating Twisting Crunch > Cable Crunch
+## alias Cable Kneeling Crunch > Cable Crunch
+## alias Cable Resisted Crunch > Cable Crunch
+## alias Cable prayer > Cable Crunch
+## alias Cable Kneeling Rotational Row > Single Arm Cable Row with Rotation
+## alias Cable Seated Rotational Row > Single Arm Cable Row with Rotation
+## alias Cable Kneeling Row > Seated Cable Row (Close Grip)
+## alias Cable Seated Close Row > Seated Cable Row (Close Grip)
+## alias Cable Seated Row > Seated Cable Row (Close Grip)
+## alias Lat Machine Parallel Grip Row > Seated Cable Row (Close Grip)
+## alias Rope Rows > Seated Cable Row (Close Grip)
+## alias Cable Seated Wide Row > Seated Cable Row (Wide Grip)
+## alias Cable Kneeling Single Arm Lat Pulldown > Single Arm Lat Pulldown (Cable)
+## alias Single Arm Neutral Grip Lat Pulldown > Single Arm Lat Pulldown (Cable)
+## alias Single Arm Wide Grip Lat Pulldown > Single Arm Lat Pulldown (Cable)
+## alias Lat Machine Single Arm Wide > Single Arm Lat Pulldown (Cable)
+## alias Lat Machine Single Arm Wide Grip > Single Arm Lat Pulldown (Cable)
+## alias Lat Machine Single Arm Wide Row > Single Arm Lat Pulldown (Cable)
+## alias Lat Machine Single Arm Close Grip Row > Single Arm Lat Pulldown (Cable)
+## alias Cable Palms Up Rear Delt Crossover > Reverse Fly (Cable)
+## alias Cable Standing Rear Delt Crossover > Reverse Fly (Cable)
+## alias Cable Single Arm Rear Delt Fly > Reverse Fly (Cable)
+## alias Cable Single Arm Reverse Fly > Reverse Fly (Cable)
+## alias Cable Single Arm Bent Over Reverse Fly > Reverse Fly (Cable)
+## alias Single arm rear delt cable fly > Reverse Fly (Cable)
+## alias Cable Reverse Grip Tricep Pulldown > Reverse Grip Tricep Pushdown (Cable)
+## alias Single Arm Reverse Grip Tricep Pulldown > Reverse Grip Tricep Pushdown (Cable)
+## alias Cable Rope Curl > Hammer Curl (Cable)
+## alias Cable Rope Hammer Curl > Hammer Curl (Cable)
+## alias Cable Rope Face Pull > Face Pull (Cable)
+## alias Cable Rope Tricep Extension > Tricep Pushdown (Rope)
+## alias Cable Straight Bar Tricep Pushdown > Tricep Pushdown (Straight Bar)
+## alias Cable V Bar Tricep Pushdown > Tricep Pushdown (Straight Bar)
+## alias Machine Tricep Pushdowns > Tricep Pushdown (Straight Bar)
+## alias Cable Seated Curl > Bicep Curl (Cable)
+## alias Cable wide bicep curl > Bicep Curl (Cable)
+## alias Cable Reverse Grip Drag Curl > Bicep Curl (Cable)
+## alias Cable Single Arm Bicep Curl > Single Arm Curl (Cable)
+## alias Cable Single Arm Front Raise > Front Raise (Cable)
+## alias Cable Single Arm Lateral Raise > Lateral Raise (Cable)
+## alias Cable single arm tricep extension > Single Arm Tricep Pushdown (Cable)
+## alias Single arm tricep pushdown > Single Arm Tricep Pushdown (Cable)
+## alias Cable Single Arm Tricep Kickback > Tricep Kickback (Cable)
+## alias Close Grip Strict Lat Pulldown > Lat Pulldown (Close Grip)
+## alias Lat Pulldown Machine Wide Grip > Lat Pulldown (Wide Grip)
+## alias Away Facing Cable Pulldown > Lat Pulldown (Wide Grip)
+## alias Abduction machine > Hip Abduction (Machine)
+## alias Machine Seated Abduction > Hip Abduction (Machine)
+## alias Machine Seated Hip Adduction > Hip Adduction (Machine)
+## alias Angled Machine Leg Press > Leg Press
+## alias Angled Machine Single Leg Press > Single Leg Leg Press
+## alias Leg Press Machine Single Leg > Single Leg Leg Press
+## alias B Stance leg press > Single Leg Leg Press
+## alias Angled Machine Sumo Leg Press > Leg Press (Wide Stance)
+## alias Machine Sumo Leg Press > Leg Press (Wide Stance)
+## alias Leg Press Machine Calf Raise > Leg Press Calf Raise
+## alias Leg Press Machine Single Leg Calf Raise > Leg Press Calf Raise
+## alias Dip Machine Bent Leg Raise > Hanging Knee Raise
+## alias Dip Machine Straight Leg Raise > Hanging Leg Raise
+## alias GHD Back Extension > Back Extension (45 Degree)
+## alias Machine Back Extension > Back Extension (45 Degree)
+## alias Machine Weighted Back Extensions > Back Extension (45 Degree)
+## alias Hyperextension Roman Chair Back Extension > Back Extension (45 Degree)
+## alias GHD Reverse Hyperextenstion > Reverse Hyper
+## alias Reverse hyper extension > Reverse Hyper
+## alias GHD Sit-Up with Med Ball > GHD Sit Up
+## alias Hack squat > Hack Squat (Machine)
+## alias High volume leg extensions > Leg Extension (Machine)
+## alias Machine Seated Leg Extension > Leg Extension (Machine)
+## alias Iso lateral chest press > Chest Press (Machine)
+## alias Nautilus chest press machine > Chest Press (Machine)
+## alias Machine Seated Chest Press > Chest Press (Machine)
+## alias Machine Seated Parallel Grip Chest Press > Chest Press (Machine)
+## alias Machine Seated Single Arm Parallel Grip Chest Press > Chest Press (Machine)
+## alias Hammer row > Chest Supported Row (Machine)
+## alias Iso lateral low row > Chest Supported Row (Machine)
+## alias Leverage row > Chest Supported Row (Machine)
+## alias Machine Seated Neutral Grip Row > Chest Supported Row (Machine)
+## alias Machine Seated Supinated Grip Row > Chest Supported Row (Machine)
+## alias Machine Seated Single Arm Neutral Grip Row > Chest Supported Row (Machine)
+## alias Machine Seated Single Arm Supinated Grip Row > Chest Supported Row (Machine)
+## alias Nautilus Vertical Row > Chest Supported Row (Machine)
+## alias Vertical row > Chest Supported Row (Machine)
+## alias Lying T-Bar Row > Chest Supported T-Bar Row
+## alias Lying t-bar row high grip > Chest Supported T-Bar Row
+## alias Machine Assisted Chin Up > Assisted Pull Up (Machine)
+## alias Machine Assisted Close Grip Pull Up > Assisted Pull Up (Machine)
+## alias Machine Assisted Parallel Grip Pull Up > Assisted Pull Up (Machine)
+## alias Machine Assisted Wide Grip Pull Up > Assisted Pull Up (Machine)
+## alias Machine Seated Dip > Tricep Dip (Machine)
+## alias Machine Seated Dips > Tricep Dip (Machine)
+## alias Machine Lying Single Leg Curl > Lying Leg Curl (Machine)
+## alias Machine Seated Single Leg Curl > Seated Leg Curl (Machine)
+## alias Machine Seated Chest Fly > Chest Fly (Machine)
+## alias Machine Seated Single Arm Chest Fly > Chest Fly (Machine)
+## alias Machine Seated Reverse Fly > Reverse Fly (Machine)
+## alias Machine Seated Single Arm Reverse Fly > Reverse Fly (Machine)
+## alias Machine Seated Shoulder Press > Shoulder Press (Machine)
+## alias Machine Seated Parallel Grip Shoulder Press > Shoulder Press (Machine)
+## alias Machine Seated Single Arm Parallel Grip Shoulder Press > Shoulder Press (Machine)
+## alias Machine Seated Single Arm Shoulder Press > Shoulder Press (Machine)
+## alias Nautilus shoulder press > Shoulder Press (Machine)
+## alias Nautilus plate loaded shoulder press > Shoulder Press (Machine)
+## alias Nautilus wide grip shoulder press > Shoulder Press (Machine)
+## alias Machine Seated Single Leg Calf Raise > Seated Calf Raise (Machine)
+## alias Underhand incline bench press > Incline Bench Press (Barbell)
+## alias Smith machine 1 1/4 squats > Squat (Smith Machine)
+## alias Smith Machine Back Squat > Squat (Smith Machine)
+## alias Smith Machine Alternating Side Hanging Leg Raise > Hanging Leg Raise
+## alias Smith Machine Hanging Leg Raise > Hanging Leg Raise
+## alias Smith Machine Behind the Neck Shoulder Press > Behind the Neck Press (Barbell)
+## alias Smith Machine Bicep Curl > Bicep Curl (Barbell)
+## alias Smith Machine Decline Sit Up > Decline Sit Up
+## alias Smith Machine Sit Up > Sit Up
+## alias Smith Machine Reverse Crunch > Reverse Crunch
+## alias Smith Machine Dips > Bench Dip
+## alias Smith Machine Tricep Dip > Bench Dip
+## alias Smith Machine Glute Bridge > Hip Thrust (Smith Machine)
+## alias Smith Machine Incline Push-Up > Incline Push Up
+## alias Smith Machine Jump Squats > Jump Squat
+## alias Smith Machine Reverse Grip Bent Over Row > Bent Over Row (Smith Machine)
+## alias Smith Machine Reverse Grip Single Arm Bent Over Row > Bent Over Row (Smith Machine)
+## alias Smith Machine Single Arm Bent Over Row > Bent Over Row (Smith Machine)
+## alias Smith Machine Seated Shoulder Press > Seated Overhead Press (Smith Machine)
+## alias Smith Machine Seated Single Arm Shoulder Press > Seated Overhead Press (Smith Machine)
+## alias Smith Machine Side Bends > Side Bend (Barbell)
+## alias Smith Machine Single Arm Bench Press > Bench Press (Smith Machine)
+## alias Smith Machine Single Arm Incline Bench Press > Incline Bench Press (Smith Machine)
+## alias Smith Machine Single Leg Calf Raise > Calf Raise (Smith Machine)
+
+## Bent Over Row (Cable) | Back | cable | strength | aka Cable Bent Over Row
+how: Stand facing a low cable with a bar attached, hinge forward with a flat back.
+how: Row the bar to your stomach, squeeze your shoulder blades, then let it forward.
+cue: Hips back, back flat.
+cue: Pull with your elbows.
+cue: Constant tension the whole set.
+
+## External Rotation (Cable) | Shoulders | cable | accessory | aka Cable External Rotation
+how: Stand side on to a cable at elbow height, holding the handle with your far hand, elbow tucked at your side.
+how: Rotate your forearm out away from your body, then return slowly.
+cue: Elbow stays glued to your side.
+cue: Light weight.
+cue: Slow both ways.
+
+## Internal Rotation (Cable) | Shoulders | cable | accessory | aka Cable Internal Shoulder Rotation
+how: Stand side on to a cable at elbow height, holding the handle with your near hand, elbow tucked at your side.
+how: Rotate your forearm in across your stomach, then return slowly.
+cue: Elbow stays put.
+cue: Light weight.
+cue: Small, controlled range.
+
+## Incline Cable Fly | Chest | cable | accessory | aka Cable Incline Chest Fly
+how: Set an incline bench between two low cables and lie back holding the handles.
+how: Bring your hands together above your upper chest with soft elbows, then open slowly.
+cue: Soft elbows, fixed angle.
+cue: Big stretch at the bottom.
+cue: Squeeze your upper chest at the top.
+
+## Pallof Press with Raise (Cable) | Core | cable | accessory | aka Cable Pallof Press With Overhead Raise
+how: Stand side on to a cable at chest height and press the handle straight out.
+how: Raise your arms overhead while resisting the twist, then lower and bring the handle back in.
+cue: Hips and shoulders face forward.
+cue: Ribs down as your arms go up.
+cue: Slow and controlled.
+
+## High Cable Curl | Biceps | cable | accessory | aka Cable High Bicep Curl, Cable Standing High Curl, double bicep cable curl
+how: Stand between two high cables holding a handle in each hand, arms out at shoulder height.
+how: Curl the handles towards your ears, then straighten your arms slowly.
+cue: Upper arms stay level.
+cue: Squeeze at the top.
+cue: Control the way back.
+
+## High Row (Cable) | Back | cable | strength | aka Cable high row, Cable Rope Seated High Row
+how: Sit or kneel facing a high cable, holding a rope or bar with straight arms.
+how: Pull towards your face with your elbows high and wide, then return.
+cue: Elbows high and wide.
+cue: Squeeze your upper back.
+cue: Don't lean back.
+
+## Standing Hip Abduction (Cable) | Glutes | cable | accessory | aka Cable Hip Abduction, Cable Single Leg Hip Abduction, Cable Standing Clamshell
+how: Attach a cuff to your outside ankle and stand side on to a low cable.
+how: Lift the leg out to the side against the cable, then return slowly.
+cue: Stand tall, no leaning.
+cue: Toes point forward.
+cue: Slow on the way back.
+
+## Lying Cable Curl | Biceps | cable | accessory | aka Cable Lying Down Bicep Curl, Cable Lying Down Rope Bicep Curl, Cable Rope Lying Down Curl
+how: Lie on your back with your feet towards a low cable, holding a bar or rope with straight arms.
+how: Curl it towards your shoulders, then lower slowly.
+cue: Elbows stay by your sides.
+cue: Full stretch at the bottom.
+cue: Squeeze at the top.
+
+## Lying Leg Curl (Cable) | Legs | cable | accessory | aka Cable Lyng Down Single Leg Curl, cable hamstring curl
+how: Attach a cuff to one ankle and lie face down with your feet towards a low cable.
+how: Curl your heel towards your bum, then lower slowly.
+cue: Hips stay down.
+cue: Slow on the way back.
+cue: Swap legs and match reps.
+
+## Cable Rotation | Core | cable | accessory | aka Horizontal Cable Rotation, Twisting Cable Extension, cable twist
+how: Stand side on to a cable at chest height, holding the handle with both hands and arms straight.
+how: Rotate away from the cable through your upper body, then return slowly.
+cue: Hips stay mostly still.
+cue: Arms stay straight.
+cue: Control the way back.
+
+## Reverse Curl (Cable) | Biceps | cable | accessory | aka Cable Reverse Curl
+how: Hold a straight bar on a low cable with an overhand grip.
+how: Curl it up towards your shoulders, then lower slowly.
+cue: Palms face down the whole way.
+cue: Elbows by your sides.
+cue: Lighter than a normal curl.
+
+## Skull Crusher (Cable) | Triceps | cable | accessory | aka Cable Rope Skullcrusher, Cable Straight Bar Skullcrusher
+how: Lie on a bench with your head towards a low cable, holding a bar or rope above your forehead.
+how: Bend your elbows to lower your hands behind your head, then straighten your arms.
+cue: Upper arms stay still.
+cue: Full stretch.
+cue: Constant tension.
+
+## Single Arm Seated Row (Cable) | Back | cable | strength | aka Cable Seated Single Arm Close Row, Cable Seated Single Arm Row, Single Arm Cable Row, Half kneeling single arm cable row
+how: Sit or half kneel at a low cable holding one handle.
+how: Row the handle to your side, then let your arm stretch forward.
+cue: Chest tall, no twisting.
+cue: Elbow close to your body.
+cue: Big stretch forward.
+
+## Shoulder Press (Cable) | Shoulders | cable | strength | aka Cable Shoulder Press, Cable Single Arm Shoulder Press, Cable Single Arm Kneeling Press
+how: Stand or kneel between two low cables with the handles at your shoulders.
+how: Press up and slightly in until your arms are straight, then lower.
+cue: Ribs down.
+cue: Smooth tension the whole way.
+cue: Don't lean back.
+
+## Side Bend (Cable) | Core | cable | accessory | aka Cable Side Bend
+how: Stand side on to a low cable holding the handle at your side.
+how: Bend away from the cable, then return slowly.
+cue: Move side to side only.
+cue: Hips still.
+cue: Swap sides and match reps.
+
+## Preacher Curl (Cable) | Biceps | cable | accessory | aka Cable Single Arm Preacher Curl
+how: Set a preacher bench in front of a low cable and rest your upper arm on the pad.
+how: Curl the handle up, then lower until your arm is almost straight.
+cue: Upper arm stays on the pad.
+cue: Constant tension.
+cue: Slow on the way down.
+
+## Standing Cable Row | Back | cable | strength | aka Cable Standing Close Grip Row, Cable Standing Close Row, Cable Standing Wide Grip Row, Cable Standing High To Low Row
+how: Stand facing a cable at chest height with a handle or bar, knees soft.
+how: Row it towards your stomach, squeeze your shoulder blades, then return.
+cue: Brace so you don't rock.
+cue: Pull with your elbows.
+cue: Shoulders down, away from your ears.
+
+## Standing Single Arm Row (Cable) | Back | cable | strength | aka Cable Standing Single Arm Close Row, Cable Standing Single Arm Row, Cable Standing Single Arm Wide Grip Row
+how: Stand in a split stance facing a cable, holding one handle.
+how: Row the handle to your side, then let your arm reach forward.
+cue: Hips square.
+cue: Elbow close to your body.
+cue: Reach forward for a stretch.
+
+## Standing Knee Drive (Cable) | Core | cable | accessory | aka Cable Standing Knee Drive
+how: Attach a cuff to one ankle and face away from a low cable.
+how: Drive your knee up to hip height, then lower slowly.
+cue: Stand tall.
+cue: Hold onto something for balance.
+cue: Control the way down.
+
+## Lat Pulldown (Underhand Grip) | Back | cable | strength | aka Cable Underhand Pulldown, Underhand Grip Lat Pulldown, reverse grip pulldown
+how: Sit at the lat pulldown and grip the bar with palms facing you, shoulder width apart.
+how: Pull the bar to your upper chest, then let it rise until your arms are straight.
+cue: Elbows drive down to your sides.
+cue: Chest up.
+cue: Full stretch at the top.
+
+## Wrist Curl (Cable) | Biceps | cable | accessory | aka Cable Wrist Curl
+how: Kneel or sit facing a low cable with your forearms on your thighs, palms up.
+how: Curl your wrists up, then lower slowly.
+cue: Only your wrists move.
+cue: Full range.
+cue: Light weight.
+
+## Scapular Pulldown (Cable) | Back | cable | accessory | aka Close Grip Scapular Retraction, Lat Machine Wide Grip Scapular Retraction, scap pulldown
+how: Sit at the lat pulldown with straight arms.
+how: Pull your shoulder blades down and back without bending your elbows, then let them rise.
+cue: Arms stay straight.
+cue: Small movement.
+cue: Feel it under your armpits.
+
+## Incline Chest Press (Cable) | Chest | cable | strength | aka Incline cable press
+how: Set an incline bench between two low cables and hold the handles at your chest.
+how: Press up and slightly in until your arms are straight, then lower slowly.
+cue: Shoulder blades back.
+cue: Constant tension.
+cue: Control the stretch.
+
+## Chest Press (Cable) | Chest | cable | strength | aka Home cable press, standing cable press
+how: Stand between two cables at chest height with a handle in each hand, one foot forward.
+how: Press your hands forward until your arms are straight, then return slowly.
+cue: Brace so you don't move.
+cue: Hands meet in front of your chest.
+cue: Slow on the way back.
+
+## Seated Leg Press (Machine) | Legs | machine | strength | aka Seated Leg Press, Single Seated Leg Press
+how: Sit upright in the seated leg press with your feet flat on the plate.
+how: Bend your knees to bring the plate towards you, then press it away.
+cue: Back stays against the pad.
+cue: Knees follow your toes.
+cue: Don't lock your knees hard.
+
+## Decline Chest Press (Machine) | Chest | machine | strength | aka Decline chest press machine
+how: Sit in the machine and grip the handles at lower chest height.
+how: Press forward and down until your arms are straight, then return slowly.
+cue: Shoulder blades back.
+cue: Smooth press.
+cue: Control the way back.
+
+## Hip Extension (GHD) | Glutes | machine | strength | aka GHD Hip Extension, Roman chair - Glutes, glute back extension
+how: Set the pad so your hips hang just over the edge, feet locked in.
+how: Lower your upper body by bending at the hips, then squeeze your glutes to come back up.
+cue: Round your upper back slightly to target the glutes.
+cue: Stop when your body is straight.
+cue: Squeeze at the top.
+
+## Side Bend (Roman Chair) | Core | machine | accessory | aka Roman Chair Side Bend
+how: Lie side on across a back extension bench with your feet locked in.
+how: Lower your upper body towards the floor, then lift it back up past level.
+cue: Move side to side only.
+cue: Hands on your chest or head.
+cue: Swap sides and match reps.
+
+## Hip Thrust (Machine) | Glutes | machine | strength | aka Glute drive, Nautilus glute drive, Hip Thrust Machine
+how: Sit in the machine with the pad across your hips and feet flat.
+how: Drive your hips up until your body is straight from knees to shoulders, then lower.
+cue: Chin tucked, ribs down.
+cue: Squeeze hard at the top.
+cue: Shins vertical at the top.
+
+## High Row (Machine) | Back | machine | strength | aka Iso lateral high row, Hammer row upper back, plate loaded high row
+how: Sit in the machine with your chest on the pad and hold the high handles.
+how: Pull down and back towards your chest, then let your arms rise.
+cue: Elbows drive down and back.
+cue: Chest stays on the pad.
+cue: Full stretch at the top.
+
+## Incline Chest Press (Machine) | Chest | machine | strength | aka Iso lateral incline chest press, Machine Incline Chest Press, Plate-Loaded Incline Machine Seated Chest Press
+how: Sit in the incline press machine and grip the handles at upper chest height.
+how: Press up and away until your arms are straight, then return slowly.
+cue: Shoulder blades back.
+cue: Don't lock out hard.
+cue: Control the stretch.
+
+## Ab Crunch (Machine) | Core | machine | accessory | aka Lying Machine Abdominal Crunch, Seated Machine Ab Crunch
+how: Sit in the ab crunch machine and hold the handles or pads.
+how: Curl your chest down towards your hips, then return slowly.
+cue: Curl, don't hinge.
+cue: Breathe out as you crunch.
+cue: Slow on the way back.
+
+## Assisted Dip (Machine) | Triceps | machine | strength | aka Machine Assisted Dip
+how: Kneel on the assisted dip pad and hold the bars with straight arms.
+how: Lower until your elbows are bent to about 90 degrees, then press back up.
+cue: More weight means more help.
+cue: Chest up, shoulders down.
+cue: Control the way down.
+
+## Standing Leg Curl (Machine) | Legs | machine | accessory | aka Machine Standing Single Leg Curl
+how: Stand in the machine with the pad behind your lower calf.
+how: Curl your heel up towards your bum, then lower slowly.
+cue: Hips stay still.
+cue: Squeeze at the top.
+cue: Swap legs and match reps.
+
+## Front Squat (Smith Machine) | Legs | machine | strength | aka Smith Machine Front Squat
+how: Rest the Smith bar across the front of your shoulders with your elbows high.
+how: Squat down with an upright torso, then drive back up.
+cue: Elbows stay up.
+cue: Feet slightly in front of the bar.
+cue: Full depth you control.
+
+## Bulgarian Split Squat (Smith Machine) | Legs | machine | strength | aka Smith Machine Bulgarian Split Squats
+how: Set the Smith bar on your upper back and place your back foot on a bench behind you.
+how: Lower straight down, then drive up through the front foot.
+cue: Most weight on the front foot.
+cue: Torso tall.
+cue: Lock the bar out safely between sets.
+
+## Deadlift (Smith Machine) | Back | machine | strength | aka Smith Machine Deadlift, Smith Machine Sumo Deadlift
+how: Set the Smith bar low and stand close to it, gripping just outside your legs.
+how: Push the floor away and stand tall, then lower under control.
+cue: Back flat.
+cue: Bar stays close.
+cue: Squeeze your glutes at the top.
+
+## Decline Bench Press (Smith Machine) | Chest | machine | strength | aka Smith Machine Decline Bench Press, Smith Machine Single Arm Decline Bench Press
+how: Lie on a decline bench under the Smith bar.
+how: Lower the bar to your lower chest, then press it back up.
+cue: Shoulder blades pinned.
+cue: Touch lightly, no bounce.
+cue: Use the safety stops.
+
+## Reverse Lunge (Smith Machine) | Legs | machine | strength | aka Smith Machine Reverse Lunge, Quad bias smith machine lunge
+how: Set the Smith bar on your upper back and step one foot back.
+how: Lower your back knee towards the floor, then drive up through the front foot.
+cue: Front heel stays down.
+cue: Torso tall.
+cue: Set your feet so the bar runs straight.
+
+## Shrug (Smith Machine) | Back | machine | accessory | aka Smith Machine Shrug, Smith Machine Single Arm Shrug
+how: Stand holding the Smith bar in front of your thighs with straight arms.
+how: Shrug your shoulders straight up, pause, then lower.
+cue: Straight up, no rolling.
+cue: Arms stay straight.
+cue: Pause at the top.
+
+## Upright Row (Smith Machine) | Shoulders | machine | accessory | aka Smith Machine Upright Row, Smith Machine Single Arm Upright Row
+how: Hold the Smith bar in front of your thighs with a shoulder width grip.
+how: Pull it up towards your chest with your elbows leading, then lower.
+cue: Elbows lead and stay above your hands.
+cue: Stop at chest height.
+cue: Light and controlled.
