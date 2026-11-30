@@ -11,7 +11,8 @@ export function baseName(name) {
 const SKIP = new Set(['with', 'and', 'the', 'to', 'of', 'on', 'a', 'single', 'arm', 'leg', 'alternating', 'seated', 'standing'])
 const words = (name) => baseName(name).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !SKIP.has(w))
 // Warm-up and cool-down moves are not a swap for a working exercise (and the reverse).
-const kind = (ex) => (['warmup', 'cooldown'].includes(ex?.category) ? ex.category : 'work')
+// Warm-ups, cool-downs, mobility, yoga and Pilates only swap with their own kind.
+const kind = (ex) => (['warmup', 'cooldown', 'mobility', 'yoga', 'pilates'].includes(ex?.category) ? ex.category : 'work')
 
 export function swapReason(from, to) {
   if (baseName(from.name) === baseName(to.name)) return 'Same movement, different kit'

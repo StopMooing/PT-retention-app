@@ -1,0 +1,316 @@
+## alias Barbell 21 > 21s (Barbell)
+## alias Barbell Banded Hip Thrust > Hip Thrust (Barbell)
+## alias Barbell Long Stance Hip Thrust > Hip Thrust (Barbell)
+## alias Barbell Close Grip Preacher Curl > Preacher Curl (Barbell)
+## alias Barbell Decline Bench Press Close Grip > Decline Bench Press (Barbell)
+## alias Barbell Decline Bench Press Wide Grip > Decline Bench Press (Barbell)
+## alias Barbell Incline Bench Close Grip > Incline Bench Press (Barbell)
+## alias Barbell Incline Bench Wide Grip > Incline Bench Press (Barbell)
+## alias Barbell Narrow Grip Bicep Curl > Bicep Curl (Barbell)
+## alias Barbell Wide Grip Bicep Curl > Bicep Curl (Barbell)
+## alias Barbell Overhead Push Press > Push Press (Barbell)
+## alias Barbell Seated Shoulder Press > Seated Overhead Press (Barbell)
+## alias Barbell Single Leg Hip Thrust > Single Leg Hip Thrust
+## alias Barbell Full Snatch > Snatch (Barbell)
+## alias Barbell Wide Grip Romanian Deadlift > Romanian Deadlift (Barbell)
+## alias Clean deadlift > Clean Pull (Barbell)
+## alias EZ Bar Upright Row > Upright Row (Barbell)
+## alias Mini Band Barbell Back Squat > Back Squat (Barbell)
+## alias Mini Band Barbell Front Squat > Front Squat (Barbell)
+## alias Nordic curl - Barbell modification > Nordic Curl
+## alias Pause Back Squat > Pause Back Squat (Barbell)
+## alias 2 second pause back squat > Pause Back Squat (Barbell)
+## alias Pause Hack Squat > Hack Squat (Machine)
+## alias Paused overhead squat > Overhead Squat (Barbell)
+## alias Tempo back squat > Back Squat (Barbell)
+## alias Tempo Back Squats > Back Squat (Barbell)
+## alias Volume back squat > Back Squat (Barbell)
+## alias 1 1/4 squats > Back Squat (Barbell)
+## alias 1 1/4 front squats > Front Squat (Barbell)
+
+## B Stance Hip Thrust (Barbell) | Glutes | barbell | strength | aka Barbell B Stance Hip Thrust, staggered hip thrust
+how: Set up as for a hip thrust, then walk one foot forward so only its heel touches the floor.
+how: Drive through the back foot to lift the bar until your hips are level, then lower.
+cue: Most of the work goes through the back leg.
+cue: Ribs down, chin tucked at the top.
+cue: Swap sides and match the reps.
+
+## Behind the Back Wrist Curl (Barbell) | Biceps | barbell | accessory | aka Barbell Behind Back Palm Up Wrist Curl
+how: Stand holding the bar behind your thighs, palms facing back.
+how: Let the bar roll down to your fingertips, then curl it up with your wrists.
+cue: Only your wrists and fingers move.
+cue: Slow on the way down.
+cue: Light weight, high reps.
+
+## Behind the Neck Press (Barbell) | Shoulders | barbell | strength | aka Barbell Behind the Neck Overhead Press
+how: Sit or stand with the bar resting on your upper back, hands a little wider than shoulders.
+how: Press the bar straight up overhead and lower it back behind your head to ear height.
+cue: Only use this if your shoulders are comfortable overhead.
+cue: Keep the bar over your ears.
+cue: Stop the bar at ear height on the way down.
+
+## Wide Grip Bench Press (Barbell) | Chest | barbell | strength | aka Barbell Bench Press Wide Grip
+how: Lie on the bench and grip the bar a hand width wider than your normal bench grip.
+how: Lower the bar to your mid chest and press it back up.
+cue: Shoulder blades squeezed together.
+cue: Feet planted, slight arch.
+cue: Shorter range, more chest.
+
+## Box Squat (Barbell) | Legs | barbell | strength | aka Barbell box squat
+how: Set a box behind you at about knee height and take the bar on your upper back.
+how: Sit back to the box, pause for a moment without relaxing, then drive up.
+cue: Sit back, shins close to vertical.
+cue: Stay tight on the box, no rocking.
+cue: Drive the floor away to stand.
+
+## Bulgarian Split Squat (Barbell) | Legs | barbell | strength | aka Barbell Bulgarian Split Squat
+how: With the bar on your upper back, place your back foot on a bench behind you.
+how: Lower straight down until your back knee nearly touches the floor, then stand.
+cue: Most of your weight on the front foot.
+cue: Torso tall, bar steady.
+cue: Set up with a lighter bar than you think.
+
+## Clean and Jerk (Barbell) | Full Body | barbell | power | aka Barbell Clean and Jerk, Barbell Hang Clean And Jerk, Barbell Hang Clean Split Jerk
+how: Clean the bar from the floor to the front of your shoulders.
+how: Dip, drive the bar overhead and split or push your feet under it, then stand tall.
+cue: Two lifts: own the catch before the jerk.
+cue: Dip straight down, not forward.
+cue: Lock your arms out fast overhead.
+
+## Clean High Pull (Barbell) | Full Body | barbell | power | aka Barbell Clean High Pull
+how: Pull the bar from the floor as for a clean.
+how: Extend hard through the hips and shrug, letting the bar rise to chest height with high elbows.
+cue: The hips do the work, the arms follow.
+cue: Elbows high and out.
+cue: Bar stays close to your body.
+
+## Curtsy Lunge (Barbell) | Glutes | barbell | strength | aka Barbell Curtsy Lunge
+how: With the bar on your upper back, step one foot behind and across the other.
+how: Lower until your front thigh is near parallel, then push back to standing.
+cue: Front knee tracks over the toes.
+cue: Hips stay square to the front.
+cue: Control the step back.
+
+## Deficit Split Squat (Barbell) | Legs | barbell | strength | aka Barbell Deficit Split Squat
+how: Stand in a split stance with your front foot on a low plate or step, bar on your back.
+how: Lower until your back knee nearly touches the floor, then drive up.
+cue: The step lets you sink deeper.
+cue: Front heel stays down.
+cue: Torso tall.
+
+## Glute Bridge (Barbell) | Glutes | barbell | strength | aka Barbell Floor Glute Bridge
+how: Lie on the floor with a padded bar over your hips and your knees bent.
+how: Drive through your heels to lift your hips until your body is straight from knees to shoulders, then lower.
+cue: Squeeze your glutes hard at the top.
+cue: Ribs down, no arching.
+cue: Pause for a second at the top.
+
+## Forward Lunge (Barbell) | Legs | barbell | strength | aka Barbell Forward Lunge
+how: With the bar on your upper back, take a big step forward.
+how: Lower until both knees are bent to about 90 degrees, then push back to the start.
+cue: Step far enough that your front heel stays down.
+cue: Torso upright.
+cue: Push off the front foot to come back.
+
+## Front Rack Step Up (Barbell) | Legs | barbell | strength | aka Barbell Front Rack Step Up
+how: Hold the bar across the front of your shoulders, elbows high.
+how: Step one foot onto a box and drive up through it until you stand tall, then step down.
+cue: Elbows stay high the whole time.
+cue: Don't push off the back foot.
+cue: Control the step down.
+
+## Front Rack Reverse Lunge (Barbell) | Legs | barbell | strength | aka Barbell Front Racked Reverse Lunge
+how: Hold the bar across the front of your shoulders, elbows high.
+how: Step one foot back, lower your back knee towards the floor, then drive back to standing.
+cue: Elbows high, chest up.
+cue: Front heel stays planted.
+cue: Step back far enough for a tall torso.
+
+## Front Rack Split Squat (Barbell) | Legs | barbell | strength | aka Barbell Front Racked Split Squat
+how: Hold the bar across the front of your shoulders and set a split stance.
+how: Lower your back knee towards the floor, then drive up without moving your feet.
+cue: Weight mostly on the front foot.
+cue: Elbows stay up.
+cue: Straight down, straight up.
+
+## Squat Clean (Barbell) | Full Body | barbell | power | aka Barbell Full Clean, full clean
+how: Pull the bar from the floor and extend hard through your hips.
+how: Pull yourself under the bar, catch it on your shoulders in a full squat, then stand up.
+cue: Patient off the floor, fast at the top.
+cue: Elbows whip through to the front.
+cue: Catch with your chest up.
+
+## Hang Snatch (Barbell) | Full Body | barbell | power | aka Barbell Hang Snatch, Hang snatch
+how: Hold the bar with a wide grip at mid thigh.
+how: Jump the bar up, pull under it and catch it overhead with locked arms, then stand.
+cue: Bar stays close to your body.
+cue: Punch up into the catch.
+cue: Light and fast before heavy.
+
+## High Pull (Barbell) | Shoulders | barbell | power | aka Barbell High Pull
+how: Hold the bar at mid thigh with a grip just outside your legs.
+how: Extend your hips and shrug, pulling the bar up to chest height with elbows high.
+cue: Hips first, then arms.
+cue: Elbows above the bar.
+cue: Lower under control.
+
+## Chest Supported Row (Barbell) | Back | barbell | strength | aka Barbell Incline Bench Pull, incline bench pull
+how: Lie face down on an incline bench with the bar hanging below you.
+how: Row the bar up towards the bench, squeezing your shoulder blades, then lower.
+cue: Chest stays on the pad.
+cue: Pull with your elbows.
+cue: Full stretch at the bottom.
+
+## Lateral Lunge (Barbell) | Legs | barbell | strength | aka Barbell Lateral Lunge
+how: With the bar on your upper back, take a wide step to the side.
+how: Sit back into the stepping leg with the other leg straight, then push back to the middle.
+cue: Hips back, chest up.
+cue: Both feet point forward.
+cue: Push off the bent leg to return.
+
+## Power Snatch (Barbell) | Full Body | barbell | power | aka Barbell Power Snatch
+how: Pull the bar from the floor with a wide grip and extend hard through your hips.
+how: Catch it overhead with locked arms in a quarter squat, then stand.
+cue: Bar close, all the way up.
+cue: Fast elbows, locked arms.
+cue: Land with your feet flat.
+
+## Rear Delt Row (Barbell) | Shoulders | barbell | accessory | aka Barbell Rear Delt Row
+how: Hinge forward with a wide overhand grip on the bar.
+how: Row the bar towards your upper chest with your elbows flared out, then lower.
+cue: Elbows wide, away from your body.
+cue: Squeeze the back of your shoulders.
+cue: Lighter than your normal row.
+
+## Behind the Back Shrug (Barbell) | Back | barbell | accessory | aka Barbell Rear Shrug
+how: Stand holding the bar behind your thighs, arms straight.
+how: Shrug your shoulders straight up, hold for a second, then lower.
+cue: Straight up, no rolling.
+cue: Arms stay straight.
+cue: Pause at the top.
+
+## Reverse Lunge (Barbell) | Legs | barbell | strength | aka Barbell Reverse Lunge
+how: With the bar on your upper back, step one foot back.
+how: Lower your back knee towards the floor, then drive through the front foot to stand.
+cue: Front heel stays down.
+cue: Torso tall, bar steady.
+cue: Step back under control.
+
+## Side Bend (Barbell) | Core | barbell | accessory | aka Barbell Side Bend
+how: Stand with the bar on your upper back, feet hip width.
+how: Bend straight to one side as far as is comfortable, then come back up and switch sides.
+cue: Move side to side, not forward.
+cue: Slow and controlled.
+cue: Keep it light.
+
+## Step Up (Barbell) | Legs | barbell | strength | aka Barbell Step Up
+how: With the bar on your upper back, place one foot on a box.
+how: Drive up through that foot until you stand tall, then step down under control.
+cue: Box at knee height or lower.
+cue: Push through the heel on the box.
+cue: No push off the bottom foot.
+
+## Standing Torso Twist (Barbell) | Core | barbell | accessory | aka Barbell Torso Twist
+how: Stand with an empty bar across your upper back, feet shoulder width.
+how: Turn your upper body from side to side, keeping your hips facing forward.
+cue: Slow, controlled turns.
+cue: Hips stay still.
+cue: Keep it light.
+
+## Snatch Grip Deadlift (Barbell) | Back | barbell | strength | aka Barbell Wide Grip Deadlift, wide grip deadlift, Snatch deadlift
+how: Set up for a deadlift with a wide snatch grip, which puts your hips lower.
+how: Push the floor away and stand tall with the bar, then lower it under control.
+cue: Chest up, back flat.
+cue: Bar stays against your legs.
+cue: Expect less weight than your normal deadlift.
+
+## Deficit Deadlift (Barbell) | Back | barbell | strength | aka Deficit deadlift, Plate Deficit Deadlift
+how: Stand on a low plate or platform so the bar starts lower than usual.
+how: Deadlift as normal: push the floor away and stand tall, then lower.
+cue: Only go as deep as you can keep a flat back.
+cue: Shins close to the bar.
+cue: Builds speed off the floor.
+
+## Overhead Tricep Extension (EZ Bar) | Triceps | barbell | accessory | aka Ez bar overhead extension
+how: Hold an EZ bar overhead with a narrow grip, arms straight.
+how: Lower the bar behind your head by bending your elbows, then straighten your arms.
+cue: Elbows point forward.
+cue: Full stretch at the bottom.
+cue: Ribs down.
+
+## Front Foot Elevated Split Squat (Barbell) | Legs | barbell | strength | aka Front foot elevated barbell split squat
+how: With the bar on your upper back, put your front foot on a low step in a split stance.
+how: Lower your back knee towards the floor, then drive up through the front foot.
+cue: Gets you deeper into the front leg.
+cue: Torso tall.
+cue: Front heel stays down.
+
+## Heels Elevated Back Squat (Barbell) | Legs | barbell | strength | aka Heel elevated back squat
+how: Stand with your heels on small plates or a wedge, bar on your upper back.
+how: Squat down with an upright torso, then drive back up.
+cue: More knee bend, more quads.
+cue: Chest up.
+cue: Knees travel forward over the toes.
+
+## Larsen Press (Barbell) | Chest | barbell | strength | aka Larsen press
+how: Lie on the bench with your legs straight out and off the floor.
+how: Lower the bar to your chest and press it back up without help from your legs.
+cue: Tight core, no rocking.
+cue: Lighter than your normal bench.
+cue: Shoulder blades pinned.
+
+## Pause Bench Press (Barbell) | Chest | barbell | strength | aka Pause bench press, paused bench press
+how: Bench press as normal, lowering the bar to your chest.
+how: Hold it still on your chest for a count of one to two, then press.
+cue: Stay tight during the pause.
+cue: No sinking or bouncing.
+cue: Press hard off the chest.
+
+## Pause Deadlift (Barbell) | Back | barbell | strength | aka Pause deadlift, 2 sec pause deadlift, paused deadlift
+how: Pull the bar from the floor and stop just below your knees.
+how: Hold for one to two seconds, then finish the lift and stand tall.
+cue: Hold your position in the pause.
+cue: Bar stays against your legs.
+cue: Lighter than your normal deadlift.
+
+## Push Jerk (Barbell) | Shoulders | barbell | power | aka Push jerk
+how: Hold the bar across the front of your shoulders.
+how: Dip, drive the bar up and push yourself under it with a small knee bend, then stand.
+cue: Dip straight down.
+cue: Punch the bar to locked arms.
+cue: Feet land a little wider.
+
+## Safety Bar Squat | Legs | barbell | strength | aka Safety Bar Squat, SSB squat, SSB pause squats
+how: Take the safety squat bar on your upper back and hold the handles in front.
+how: Squat down to depth, then drive back up.
+cue: Stay upright, the bar wants to tip you forward.
+cue: Push your upper back into the bar.
+cue: Easier on the shoulders.
+
+## Safety Bar Lunge | Legs | barbell | strength | aka SSB lunges, SSB lunge
+how: With the safety squat bar on your back, step one foot back.
+how: Lower your back knee towards the floor, then drive back to standing.
+cue: Handles let you stay balanced.
+cue: Torso tall.
+cue: Front heel stays down.
+
+## Spoto Press (Barbell) | Chest | barbell | strength | aka Spotto press
+how: Bench press, but stop the bar an inch above your chest.
+how: Hold it there for a second, then press back up.
+cue: Stop just above the chest.
+cue: Stay tight in the pause.
+cue: Builds strength off the bottom.
+
+## Trap Bar Jump | Legs | trap_bar | power | aka Trap bar jumps
+how: Stand in a light trap bar and hold the handles.
+how: Dip quickly and jump as high as you can, then land softly and reset.
+cue: Light weight, maximum speed.
+cue: Land soft with bent knees.
+cue: Reset before every rep.
+
+## Romanian Deadlift (Trap Bar) | Back | trap_bar | strength | aka Trap bar RDL, Trap bar stiff leg deadlift
+how: Stand in the trap bar holding the handles, knees slightly bent.
+how: Push your hips back to lower the bar to mid shin, then drive your hips forward to stand.
+cue: Hips back, not down.
+cue: Back flat the whole way.
+cue: Feel it in your hamstrings.

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2 } from 'lucide-react'
 import { supabase } from './supabase'
+import { fetchAllPages } from './lib/exerciseLibrary'
 import { PageTitle, Card, Button, Chip, Sheet, EmptyState, Field, Segmented, SectionLabel } from './ui'
 import { Loading, Toast, BackLink, Select, TextArea, Toggle } from './tools/kit'
 import { useToast } from './tools/useToast'
@@ -122,11 +123,13 @@ export default function ProgramBuilder({ user }) {
 
   // ── Fetch all exercises for the search ──
   const fetchAllExercises = useCallback(async () => {
-    const { data } = await supabase
+    const { data } = await fetchAllPages((from, to) => supabase
       .from('exercises')
       .select('id, name, muscle_group, equipment, category, is_global, exercise_aliases(alias)')
       .or(`is_global.eq.true,created_by.eq.${user.id}`)
       .order('name')
+      .order('id')
+      .range(from, to))
     if (data) setAllExercises(data)
   }, [user.id])
 

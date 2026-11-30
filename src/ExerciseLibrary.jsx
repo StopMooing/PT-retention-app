@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, ChevronRight, Pencil, Dumbbell, Trash2, Upload, Link2, PlayCircle } from 'lucide-react'
 import { supabase } from './supabase'
+import { fetchAllPages, matchesExercise } from './lib/exerciseLibrary'
+import { EQUIPMENT, CATEGORIES } from './lib/equipment'
 import { PageTitle, SectionLabel, Card, Button, Chip, Sheet, EmptyState, Field } from './ui'
 import { Loading, Toast, Select, TextArea, SearchBox, FilterChips } from './tools/kit'
 import { useToast } from './tools/useToast'
@@ -16,31 +18,8 @@ const MUSCLE_GROUPS = [
   'Legs', 'Glutes', 'Core', 'Cardio', 'Full Body', 'Other',
 ]
 
-const EQUIPMENT_OPTIONS = [
-  { value: 'barbell',    label: 'Barbell' },
-  { value: 'dumbbell',   label: 'Dumbbell' },
-  { value: 'cable',      label: 'Cable' },
-  { value: 'machine',    label: 'Machine' },
-  { value: 'bodyweight', label: 'Bodyweight' },
-  { value: 'band',       label: 'Band' },
-  { value: 'kettlebell', label: 'Kettlebell' },
-  { value: 'trx',        label: 'TRX' },
-  { value: 'sled',       label: 'Sled' },
-  { value: 'landmine',   label: 'Landmine' },
-  { value: 'trap_bar',   label: 'Trap bar' },
-  { value: 'functional', label: 'Functional' },
-  { value: 'plate',      label: 'Plate' },
-]
-
-const CATEGORY_OPTIONS = [
-  { value: 'strength',   label: 'Strength' },
-  { value: 'bodyweight', label: 'Bodyweight' },
-  { value: 'accessory',  label: 'Accessory' },
-  { value: 'power',      label: 'Power' },
-  { value: 'cardio',     label: 'Cardio' },
-  { value: 'warmup',     label: 'Warm-up' },
-  { value: 'cooldown',   label: 'Cool-down' },
-]
+const EQUIPMENT_OPTIONS = EQUIPMENT.map(([value, label]) => ({ value, label }))
+const CATEGORY_OPTIONS = CATEGORIES.map(([value, label]) => ({ value, label }))
 
 const EMPTY_EXERCISE_FORM = { name: '', muscle_group: 'Chest', equipment: '', category: 'strength', instructions: '' }
 
@@ -309,6 +288,7 @@ export default function ExerciseLibrary({ user }) {
   const [filter, setFilter] = useState('All')
   const [search, setSearch] = useState('')
   const [equipmentFilter, setEquipmentFilter] = useState('')
+  const [limit, setLimit] = useState(60) // rows shown; Show more adds the next 60
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(EMPTY_EXERCISE_FORM)
   const [saving, setSaving] = useState(false)
@@ -320,11 +300,13 @@ export default function ExerciseLibrary({ user }) {
   useEffect(() => { fetchMyVideoIds(user.id).then(setVideoIds) }, [user.id])
 
   const fetchExercises = useCallback(async () => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('exercises')
-      .select('*')
+      .select('*, exercise_aliases(alias)')
       .or(`is_global.eq.true,created_by.eq.${user.id}`)
       .order('name', { ascending: true })
+      .order('id')
+      .range(from, to))
     if (!error && data) setExercises(data)
     setLoading(false)
   }, [user.id])
@@ -334,7 +316,7 @@ export default function ExerciseLibrary({ user }) {
   const filtered = exercises
     .filter(e => filter === 'All' || e.muscle_group === filter)
     .filter(e => !equipmentFilter || e.equipment === equipmentFilter)
-    .filter(e => e.name.toLowerCase().includes(search.toLowerCase()))
+    .filter(e => matchesExercise(e, search))
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -384,13 +366,13 @@ export default function ExerciseLibrary({ user }) {
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row gap-3">
-          <SearchBox value={search} onChange={setSearch} placeholder="Search exercises" className="flex-1" />
-          <Select value={equipmentFilter} onChange={e => setEquipmentFilter(e.target.value)} aria-label="Equipment" className="sm:w-52">
+          <SearchBox value={search} onChange={(v) => { setSearch(v); setLimit(60) }} placeholder="Search exercises" className="flex-1" />
+          <Select value={equipmentFilter} onChange={e => { setEquipmentFilter(e.target.value); setLimit(60) }} aria-label="Equipment" className="sm:w-52">
             <option value="">Any equipment</option>
             {EQUIPMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
         </div>
-        <FilterChips options={muscleOptions} value={filter} onChange={setFilter} />
+        <FilterChips options={muscleOptions} value={filter} onChange={(v) => { setFilter(v); setLimit(60) }} />
       </div>
 
       {loading ? (
@@ -413,7 +395,7 @@ export default function ExerciseLibrary({ user }) {
           </SectionLabel>
           <Card padded={false} className="overflow-hidden">
             <ul className="divide-y divide-line md:grid md:grid-cols-2 md:divide-y-0">
-              {filtered.map(exercise => {
+              {filtered.slice(0, limit).map(exercise => {
                 const isOwn = !exercise.is_global && exercise.created_by === user.id
                 return (
                   <li key={exercise.id} className="md:border-b md:border-line md:odd:border-r">
@@ -438,6 +420,11 @@ export default function ExerciseLibrary({ user }) {
               })}
             </ul>
           </Card>
+          {filtered.length > limit && (
+            <Button variant="secondary" block className="mt-3" onClick={() => setLimit((n) => n + 60)}>
+              Show more ({filtered.length - limit} left)
+            </Button>
+          )}
         </div>
       )}
 

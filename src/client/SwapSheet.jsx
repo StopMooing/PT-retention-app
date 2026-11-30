@@ -7,7 +7,7 @@ import { SearchBox } from '../tools/kit'
 import { Loading } from './common'
 import { suggestSwaps, swapReason } from '../lib/swaps.js'
 import { equipmentLabel } from '../lib/equipment.js'
-import { loadExerciseLibrary, cachedExerciseLibrary } from '../lib/exerciseLibrary.js'
+import { loadExerciseLibrary, cachedExerciseLibrary, matchesExercise } from '../lib/exerciseLibrary.js'
 
 function Option({ ex, reason, onPick }) {
   return (
@@ -49,7 +49,7 @@ export default function SwapSheet({ open, from, exclude = [], onPick, onClose })
   const skip = new Set([from.id, ...exclude])
   const suggested = library ? suggestSwaps(from, library, { exclude }) : []
   const found = library && q
-    ? library.filter((ex) => !skip.has(ex.id) && (ex.name.toLowerCase().includes(q) || ex.exercise_aliases?.some((a) => a.alias.toLowerCase().includes(q)))).slice(0, 40)
+    ? library.filter((ex) => !skip.has(ex.id) && matchesExercise(ex, q)).slice(0, 40)
     : []
 
   return (

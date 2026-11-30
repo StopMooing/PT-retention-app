@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react'
 import { Sheet } from '../ui'
 import { Select, SearchBox, FilterChips } from '../tools/kit'
 import { EQUIPMENT } from '../lib/equipment.js'
+import { matchesExercise } from '../lib/exerciseLibrary.js'
 
 export default function ExercisePicker({ open, onClose, title = 'Add exercise', library, onPick, footer }) {
   const [search, setSearch] = useState('')
@@ -15,7 +16,7 @@ export default function ExercisePicker({ open, onClose, title = 'Add exercise', 
   const muscles = ['All', ...[...new Set(library.map((e) => e.muscle_group).filter(Boolean))].sort()]
   const q = search.trim().toLowerCase()
   const list = library.filter((ex) =>
-    (!q || ex.name.toLowerCase().includes(q) || ex.exercise_aliases?.some((a) => a.alias.toLowerCase().includes(q))) &&
+    matchesExercise(ex, q) &&
     (!equipment || ex.equipment === equipment) &&
     (!muscle || ex.muscle_group === muscle))
 
