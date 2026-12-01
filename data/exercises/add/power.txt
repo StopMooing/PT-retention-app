@@ -1,0 +1,46 @@
+## alias Lateral Skater Bound > Skater Jump
+## alias Skater Bound > Skater Jump
+## alias Pogo Jumps > Pogo Hop
+## alias Reverse Hyperextension > Reverse Hyper
+## alias Incline Bench Row > Chest Supported Row (Dumbbell)
+## alias Overhead DB Extension > Overhead Tricep Extension (Dumbbell)
+
+## Vertical Jump | Legs | bodyweight | power | aka Countermovement Jump, CMJ, Jump and Reach
+how: Stand with feet hip width apart, arms by your sides.
+how: Dip quickly into a quarter squat while swinging your arms back, then jump straight up as high as you can.
+how: Land softly through the balls of your feet with bent knees, reset, and repeat.
+cue: Fast dip, no pause at the bottom.
+cue: Swing the arms up hard.
+cue: Land quiet, knees over toes.
+
+## Jump Shrug (Barbell) | Full Body | barbell | power | aka Hang Jump Shrug, Jump Shrug from Hang
+how: Stand holding the bar at mid thigh with a clean grip, shoulders slightly over the bar.
+how: Dip at the hips and knees, then extend explosively as if to jump, shrugging the shoulders up hard.
+how: Let your feet leave the floor, land softly, reset the bar at the thighs and repeat. The arms stay straight.
+cue: Jump and shrug at the same moment.
+cue: Arms stay long, no pulling.
+cue: Light and fast, 30 to 45% of your clean.
+
+## Lateral Line Hop | Legs | bodyweight | power | aka Lateral Line Hops, Side to Side Line Hop, Lateral Hops
+how: Stand beside a line on the floor with your feet together.
+how: Hop sideways over the line and straight back, staying on the balls of your feet.
+how: Keep the hops small and quick for the set number each way.
+cue: Quick, light contacts.
+cue: Hips stay level.
+cue: Small hops, fast feet.
+
+## Rotational Scoop Toss (Medicine Ball) | Core | medicine_ball | power | aka Med Ball Rotational Scoop Toss, Scoop Toss, Rotational Scoop Throw
+how: Stand side on to a wall, about a metre away, holding the ball at your back hip.
+how: Load into your back hip, then turn your hips and shoulders through and scoop the ball into the wall.
+how: Catch it, reset, and repeat before switching sides.
+cue: Hips turn first, arms follow.
+cue: Pivot the back foot.
+cue: Throw at max speed.
+
+## Side Plank Hip Dip | Core | bodyweight | bodyweight | aka Side Plank Dips, Side Plank Hip Drop, Side Plank Hip Raise
+how: Set up in a side plank on one forearm, elbow under your shoulder, body in a straight line.
+how: Lower your hips towards the floor without touching, then lift them back up past straight.
+how: Do the set number, then switch sides.
+cue: Elbow under the shoulder.
+cue: Slow on the way down.
+cue: Squeeze the top for a beat.

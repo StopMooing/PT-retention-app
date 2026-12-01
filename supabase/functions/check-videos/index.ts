@@ -28,7 +28,38 @@ async function check(r: Row): Promise<{ ok: boolean | null; title?: string; chan
   }
 }
 
-Deno.serve(async () => {
+// Peek mode ({ peek: [ids], frames: true }): looks videos up without saving anything, for
+// choosing new library videos. Returns channel, title, whether it plays in the app, whether
+// it is a Short, and (frames) the middle preview frame as base64 so it can be looked at.
+async function peek(ids: string[], frames: boolean) {
+  return await Promise.all(ids.slice(0, 60).map(async (id) => {
+    const c = await check({ exercise_id: '', youtube_id: id, is_short: true })
+    let short: boolean | null = null
+    try {
+      const r = await fetch(`https://www.youtube.com/shorts/${id}`, { redirect: 'manual' })
+      short = r.status === 200
+    } catch { /* unknown */ }
+    let frame: string | null = null
+    if (frames) {
+      try {
+        const r = await fetch(`https://i.ytimg.com/vi/${id}/2.jpg`)
+        if (r.ok) {
+          const bytes = new Uint8Array(await r.arrayBuffer())
+          let bin = ''
+          for (const b of bytes) bin += String.fromCharCode(b)
+          frame = btoa(bin)
+        }
+      } catch { /* none */ }
+    }
+    return { id, ok: c.ok, channel: c.channel ?? null, title: c.title ?? null, short, frame }
+  }))
+}
+
+Deno.serve(async (req) => {
+  const body = await req.json().catch(() => ({}))
+  if (Array.isArray(body?.peek)) {
+    return new Response(JSON.stringify(await peek(body.peek.filter((x: unknown) => typeof x === 'string' && /^[A-Za-z0-9_-]{11}$/.test(x)), !!body.frames)), { headers: { 'Content-Type': 'application/json' } })
+  }
   const { data, error } = await db.from('exercise_library_videos').select('exercise_id, youtube_id, is_short').limit(5000)
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 })
   const rows = (data ?? []) as Row[]
