@@ -218,11 +218,22 @@ export default async function handler(req, res) {
   if (mode === 'nutrition') {
     system = NUTRITION_PROMPT
   } else {
-    // Fetched with the caller's own token, so row level security still applies.
-    const { data: lib, error: libError } = await auth.supabase
-      .from('exercises')
-      .select('name, muscle_group, category')
-    if (libError || !lib || lib.length === 0) {
+    // Fetched with the caller's own token, so row level security still applies (global
+    // exercises, plus the coach's own). Read in pages: one request returns at most 1,000
+    // rows, and the library is close to that.
+    const lib = []
+    let libError = null
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await auth.supabase
+        .from('exercises')
+        .select('name, muscle_group, category')
+        .order('name')
+        .range(from, from + 999)
+      if (error) { libError = error; break }
+      lib.push(...(data ?? []))
+      if (!data || data.length < 1000) break
+    }
+    if (libError || lib.length === 0) {
       console.error('Exercise library load failed:', libError)
       return res.status(503).json({ error: 'Could not load the exercise library' })
     }
