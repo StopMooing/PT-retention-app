@@ -952,6 +952,10 @@ export default function ClientProfile({ user }) {
             onOpenWorkout={openWorkout}
             onAutoSchedule={handleAutoSchedule}
             onOpenTab={setActiveTab}
+            habits={habits}
+            coachId={user?.id}
+            tv={tv}
+            onHabitAdded={(h) => setHabits((prev) => [...prev, h])}
           />
         )}
         {activeTab === 'training' && (

@@ -3,7 +3,7 @@
 // blocks folded away, then logged sessions and personal bests. The calendar lives on the
 // Calendar tab. All saving happens in ClientProfile.jsx.
 import { Fragment, useState, useEffect, lazy, Suspense } from 'react'
-import { ClipboardList, ChevronDown, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
+import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
 import { Button, Card, Chip, Segmented, Sheet, EmptyState, Field, Hero, Ring } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt, programWeekLine } from '../lib'
@@ -204,13 +204,59 @@ function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, 
 const PB_LABEL = { '1rm': 'Est. 1RM', best_set: 'Best set', volume: 'Volume', max_weight: 'Heaviest', estimated_1rm: 'Est. 1RM' }
 const PB_UNIT = { best_set: 'pts' }
 
-function History({ clientName = '', workoutLogs, scheduledWorkouts, workoutNames, personalBests, sessionSetLogs, loadSessionSets, onOpenWorkout }) {
+// The profile loads the newest LOADED sessions; an older month is read when it is opened.
+const LOADED = 200
+const monthKey = (log) => dayOf(log.logged_at).slice(0, 7)
+const monthLabel = (ym) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })
+const shiftYm = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
+
+// Sessions done, a month at a time (newest month first), with arrows to go back.
+function History({ client, clientName = '', workoutLogs, scheduledWorkouts, workoutNames, personalBests, sessionSetLogs, loadSessionSets, onOpenWorkout }) {
   const [openId, setOpenId] = useState(null)
   const [openEx, setOpenEx] = useState(null)
-  if (workoutLogs.length === 0) return <Card><EmptyState icon={Dumbbell} title="No sessions logged yet" body="Sessions show here once they are logged in the app or from the schedule." /></Card>
+  const latest = workoutLogs.length ? monthKey(workoutLogs[0]) : toLocalDateStr().slice(0, 7)
+  const [month, setMonth] = useState(latest)
+  const [first, setFirst] = useState(null) // the month of their very first logged session
+  const [older, setOlder] = useState({}) // { 'YYYY-MM': logs } read for months not loaded
+  const oldestLoaded = workoutLogs.length ? monthKey(workoutLogs[workoutLogs.length - 1]) : latest
+  const allLoaded = workoutLogs.length < LOADED
+  const needRead = !allLoaded && month <= oldestLoaded && !older[month]
+
+  useEffect(() => {
+    if (allLoaded) return
+    let live = true
+    supabase.from('workout_logs').select('logged_at').eq('client_id', client.id).order('logged_at', { ascending: true }).limit(1)
+      .then(({ data }) => { if (live && data?.[0]) setFirst(monthKey(data[0])) })
+    return () => { live = false }
+  }, [client.id, allLoaded])
+
+  useEffect(() => {
+    if (!needRead) return
+    let live = true
+    // Timestamps, so the local month's first instant is passed as a moment in time.
+    const from = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)
+    const to = new Date(from.getFullYear(), from.getMonth() + 1, 1)
+    supabase.from('workout_logs').select('*').eq('client_id', client.id).gte('logged_at', from.toISOString()).lt('logged_at', to.toISOString()).order('logged_at', { ascending: false })
+      .then(({ data, error }) => { if (error) console.error('Older sessions load error:', error); else if (live) setOlder((o) => ({ ...o, [month]: data ?? [] })) })
+    return () => { live = false }
+  }, [needRead, month, client.id])
+
+  if (workoutLogs.length === 0) return <Card><EmptyState icon={Dumbbell} title="No sessions logged yet" body="Sessions show here once they are logged in the app or from the calendar." /></Card>
+  const earliest = allLoaded ? oldestLoaded : first ?? oldestLoaded
+  const logs = older[month] ?? (needRead ? null : workoutLogs.filter((l) => monthKey(l) === month))
   return (
-    <Card padded={false} className="overflow-hidden divide-y divide-line">
-      {workoutLogs.map((log) => {
+    <Card padded={false} className="overflow-hidden">
+      <div className="flex items-center gap-1 px-4 py-3 border-b border-line">
+        <p className="flex-1 min-w-0">
+          <span className="block text-[17px] font-bold text-ink">{monthLabel(month)}</span>
+          <span className="block text-[13px] text-muted">{logs ? `${logs.length} ${logs.length === 1 ? 'session' : 'sessions'}` : 'Loading'}</span>
+        </p>
+        <button onClick={() => { setMonth((m) => shiftYm(m, -1)); setOpenId(null) }} disabled={month <= earliest} aria-label="Earlier month" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronLeft size={20} /></button>
+        <button onClick={() => { setMonth((m) => shiftYm(m, 1)); setOpenId(null) }} disabled={month >= latest} aria-label="Later month" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronRight size={20} /></button>
+      </div>
+      {logs && logs.length === 0 && <p className="text-[15px] text-muted px-4 py-4">No sessions logged in {monthLabel(month).split(' ')[0]}.</p>}
+      <div className="divide-y divide-line">
+      {(logs ?? []).map((log) => {
         const day = dayOf(log.logged_at)
         const sched = scheduledWorkouts.find((sw) => sw.id === log.scheduled_workout_id) ?? null
         const isOpen = openId === log.id
@@ -290,6 +336,7 @@ function History({ clientName = '', workoutLogs, scheduledWorkouts, workoutNames
           </div>
         )
       })}
+      </div>
     </Card>
   )
 }

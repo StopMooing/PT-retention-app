@@ -522,3 +522,12 @@ if (process.env.NEW_COACH) {
     if (p && jane) p.client_id = jane.id
   }
 }
+
+// Calendar adds (7 Dec): a recipe on Jane's log for today, and a habit starting in 3 days.
+{
+  const t = module.exports.tables
+  const jane = t.clients.find((c) => c.full_name === 'Jane Carter')
+  const recipe = (t.recipes || [])[0]
+  t.client_recipe_days = jane && recipe ? [{ id: id(), client_id: jane.id, recipe_id: recipe.id, day: day(0), meal_type: recipe.meal_type || 'lunch', created_by: COACH, created_at: ts(0) }] : []
+  if (jane) (t.habits ||= []).push({ id: id(), name: '10k steps', description: '', icon: '🏃', frequency: 'Daily', target_per_week: 7, client_id: jane.id, created_by: COACH, is_active: true, starts_on: day(3), created_at: ts(0) })
+}

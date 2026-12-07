@@ -21,7 +21,8 @@ import RecipesView from './RecipesView'
 import PlansView from './PlansView'
 import TodaysPlan from './TodaysPlan'
 import { recipeAsMeal, planDayType } from '../lib/recipes'
-import { fetchRecipes, fetchPlans, fetchPlanItems, fetchClientPlan, startPlan, stopPlan, planDay, closestPlan } from '../lib/mealLibrary'
+import { fetchRecipes, fetchPlans, fetchPlanItems, fetchClientPlan, startPlan, stopPlan, planDay, closestPlan, planStartDay } from '../lib/mealLibrary'
+import { RecipeThumb } from '../lib/RecipePhoto'
 
 const macroLine = (f) => `P ${Math.round(f.protein_g || 0)} · C ${Math.round(f.carbs_g || 0)} · F ${Math.round(f.fats_g || 0)}`
 const amount = (i) => (Number(i.grams) > 0 ? `${Math.round(i.grams)} g` : null)
@@ -239,7 +240,17 @@ export default function FoodTab({
     return () => { live = false }
   }, [client.id])
 
-  const needLibrary = (!!choice && !coachPlan) || view === 'plans' || view === 'recipes'
+  // Recipes the coach put on a day of this client's log (client_recipe_days), last 60 days on.
+  const [coachRecipes, setCoachRecipes] = useState([])
+  useEffect(() => {
+    let live = true
+    supabase.from('client_recipe_days').select('id, recipe_id, day, meal_type').eq('client_id', client.id).gte('day', addDays(today, -60)).order('created_at')
+      .then(({ data, error }) => { if (error) console.error('Coach recipes load error:', error); else if (live) setCoachRecipes(data ?? []) })
+    return () => { live = false }
+  }, [client.id, today])
+  const dayCoachRecipes = coachRecipes.filter((r) => r.day === date)
+
+  const needLibrary = (!!choice && !coachPlan) || view === 'plans' || view === 'recipes' || dayCoachRecipes.length > 0
   useEffect(() => {
     if (!needLibrary || library) return
     let live = true
@@ -265,7 +276,10 @@ export default function FoodTab({
   // One plan at a time: a plan from the coach wins over a library plan the client started.
   const myPlan = !coachPlan && choice && library ? library.plans.find((p) => p.id === choice.plan_id) : null
   const dayType = planDayType(date)
-  const myDay = myPlan && planItems && planItems[0]?.plan_id === myPlan.id ? planDay(planItems, library.recipes, dayType) : null
+  // A plan the coach set to start later shows from its start day.
+  const planStart = planStartDay(choice)
+  const planOn = !!myPlan && (!planStart || planStart <= date)
+  const myDay = planOn && planItems && planItems[0]?.plan_id === myPlan.id ? planDay(planItems, library.recipes, dayType) : null
   const meals = MEAL_ORDER.map((type) => ({ type, items: dayLogs.filter((f) => (MEAL_ORDER.includes(f.meal_type?.toLowerCase()) ? f.meal_type.toLowerCase() : 'other') === type) })).filter((m) => m.items.length > 0)
 
   // One tap removes it; the toast offers Undo for a few seconds, which puts the same
@@ -502,8 +516,37 @@ export default function FoodTab({
 
           <Button size="lg" block onClick={() => openAdd(null)}><Plus size={20} /> Log food</Button>
 
+          {myPlan && !planOn && planStart > today && (
+            <Card className="text-[15px] text-ink">Your meal plan, <span className="font-bold">{myPlan.name}</span>, starts {formatShortDate(planStart)}.</Card>
+          )}
+
+          {library && dayCoachRecipes.length > 0 && (
+            <Card padded={false} className="overflow-hidden">
+              <p className="px-4 pt-3.5 pb-2 text-[13px] font-semibold text-muted">From your coach for {date === today ? 'today' : 'this day'}</p>
+              <ul className="divide-y divide-line border-t border-line">
+                {dayCoachRecipes.map((row) => {
+                  const recipe = library.recipes.find((r) => r.id === row.recipe_id)
+                  if (!recipe) return null
+                  return (
+                    <li key={row.id}>
+                      <button onClick={() => setRecipeOpen({ recipe, servings: 1, meal: row.meal_type, planItemId: null })} className="w-full flex items-center gap-3 px-4 py-3 text-left">
+                        <RecipeThumb recipe={recipe} size={48} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] font-semibold text-muted">{capitalise(row.meal_type)}</span>
+                          <span className="block text-[15px] font-bold text-ink truncate">{recipe.name}</span>
+                          <span className="block text-[13px] text-muted tabular-nums">{Math.round(recipe.calories || 0).toLocaleString('en-AU')} kcal · P {Math.round(Number(recipe.protein_g) || 0)}g</span>
+                        </span>
+                        <ChevronRight size={16} className="text-faint shrink-0" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+          )}
+
           <TodaysPlan
-            plan={myPlan}
+            plan={planOn ? myPlan : null}
             day={myDay}
             dayType={dayType}
             isToday={date === today}

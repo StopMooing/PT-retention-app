@@ -1,4 +1,5 @@
 // Reading the recipe and on-demand meal plan library, and the plan a client has chosen.
+import { toLocalDateStr } from '../client/dates.js'
 // The library never changes while the app is open, so it is fetched once and kept.
 // Numbers for a plan day come from planDay() here, so the plan screens, today's plan on
 // the food log and what gets logged always agree.
@@ -43,17 +44,25 @@ export function fetchPlanItems(planId) {
   return itemsByPlan.get(planId)
 }
 
-// The client's chosen plan: { plan_id, started_at } or null.
+// The client's chosen plan: { plan_id, started_at, starts_on } or null. starts_on: the day
+// the plan begins in the client's app (null: from when it was chosen).
 export async function fetchClientPlan(clientId) {
-  const { data, error } = await supabase.from('client_meal_plans').select('plan_id, started_at').eq('client_id', clientId).maybeSingle()
+  const { data, error } = await supabase.from('client_meal_plans').select('plan_id, started_at, starts_on').eq('client_id', clientId).maybeSingle()
   if (error) throw error
   return data ?? null
 }
 
-export async function startPlan(clientId, planId) {
-  const row = { client_id: clientId, plan_id: planId, started_at: new Date().toISOString() }
+// startsOn: 'YYYY-MM-DD' when the coach picks a start day; null starts it straight away.
+export async function startPlan(clientId, planId, startsOn = null) {
+  const row = { client_id: clientId, plan_id: planId, started_at: new Date().toISOString(), starts_on: startsOn }
   const { error } = await supabase.from('client_meal_plans').upsert(row, { onConflict: 'client_id' })
-  return { choice: error ? null : { plan_id: planId, started_at: row.started_at }, error }
+  return { choice: error ? null : { plan_id: planId, started_at: row.started_at, starts_on: startsOn }, error }
+}
+
+// The first day a plan counts: its start day, else the day it was chosen.
+export function planStartDay(choice) {
+  if (!choice) return null
+  return choice.starts_on || toLocalDateStr(new Date(choice.started_at))
 }
 
 export async function stopPlan(clientId) {

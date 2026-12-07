@@ -1,17 +1,21 @@
 // The coach gives a client one of the ready-made meal plans (the same 36+ plans clients
 // can pick themselves in the app). Their Nutrition tab then shows the plan's meals each
-// day, ready to tick off. Optionally sets the client's daily targets to match.
+// day, ready to tick off, from the start day the coach picks (it shows on the Calendar).
+// Optionally sets the client's daily targets to match.
 import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Sheet, Button, Segmented } from '../../ui'
 import { fetchPlans, startPlan, stopPlan, closestPlan } from '../../lib/mealLibrary'
+import { toLocalDateStr, formatShortDate } from '../../client/dates.js'
 import { PLAN_FAMILIES, GOALS } from '../../lib/recipes'
 
 const SEXES = [{ value: 'female', label: 'Built for women' }, { value: 'male', label: 'Built for men' }]
 const GOAL_OPTIONS = Object.entries(GOALS).map(([value, g]) => ({ value, label: g.name }))
 
-export default function MealPlanPicker({ open, onClose, clientId, clientFirst, currentPlanId, calorieTarget, hasTargets, onPicked, onTargets }) {
+export default function MealPlanPicker({ open, onClose, clientId, clientFirst, currentPlanId, currentStart = null, startDay = null, calorieTarget, hasTargets, onPicked, onTargets }) {
+  const today = toLocalDateStr()
+  const [startsOn, setStartsOn] = useState(startDay || today)
   const [plans, setPlans] = useState(null)
   const [family, setFamily] = useState('balanced')
   const [sex, setSex] = useState('female')
@@ -40,7 +44,7 @@ export default function MealPlanPicker({ open, onClose, clientId, clientFirst, c
     if (!plan) return
     setSaving(true)
     setError(null)
-    const { choice, error: err } = await startPlan(clientId, plan.id)
+    const { choice, error: err } = await startPlan(clientId, plan.id, startsOn)
     if (err) { setSaving(false); setError("Couldn't save that plan. Try again."); return }
     if (matchTargets) {
       const t = { calorie_target: plan.avg_calories, protein_target_g: plan.avg_protein_g, carbs_target_g: plan.avg_carbs_g, fats_target_g: plan.avg_fats_g }
@@ -68,8 +72,8 @@ export default function MealPlanPicker({ open, onClose, clientId, clientFirst, c
       title={currentPlanId ? `Change ${clientFirst}'s meal plan` : `Give ${clientFirst} a meal plan`}
       footer={
         <div className="space-y-2">
-          <Button block size="lg" onClick={save} disabled={!plan || saving || plan?.id === currentPlanId && !matchTargets}>
-            {saving ? 'Saving' : plan?.id === currentPlanId ? 'Keep this plan' : `Give ${clientFirst} this plan`}
+          <Button block size="lg" onClick={save} disabled={!plan || !startsOn || saving || (plan?.id === currentPlanId && !matchTargets && startsOn === currentStart)}>
+            {saving ? 'Saving' : plan?.id === currentPlanId && startsOn === currentStart ? 'Keep this plan' : `Start it ${startsOn === today ? 'today' : formatShortDate(startsOn)}`}
           </Button>
           {currentPlanId && (
             <button onClick={remove} disabled={saving} className="w-full h-10 text-[14px] font-bold text-muted hover:text-ink">Remove their meal plan</button>
@@ -111,6 +115,12 @@ export default function MealPlanPicker({ open, onClose, clientId, clientFirst, c
               )}
             </div>
           )}
+
+          <label className="block">
+            <span className="block text-sm font-semibold text-ink mb-1.5">Starts</span>
+            <input type="date" value={startsOn} onChange={(e) => e.target.value && setStartsOn(e.target.value)} className="w-full h-12 px-4 rounded-[14px] border border-line-strong bg-surface text-ink outline-none focus:border-accent" />
+            {startsOn > today && <span className="block text-[13px] text-muted mt-1.5">{clientFirst} sees it in the app from {formatShortDate(startsOn)}.{currentPlanId ? ' Their current plan comes off now.' : ''}</span>}
+          </label>
 
           <button onClick={() => setMatchTargets((v) => !v)} className="w-full flex items-start gap-3 text-left" aria-pressed={matchTargets}>
             <span className={`mt-0.5 w-5 h-5 rounded-[6px] border-2 flex items-center justify-center shrink-0 ${matchTargets ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'}`}>

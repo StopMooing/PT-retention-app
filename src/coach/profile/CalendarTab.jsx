@@ -1,11 +1,12 @@
 // Calendar: everything on one client's month. Sessions (planned and done), check-ins (sent,
 // replied, next one due), weigh-ins, measurements and photos, food logged (a dot when the day's
-// calories hit the target) and check-in tasks coming up. Filter chips narrow it down. Tap a
-// session to open it, tap an empty day (or +) to add one, drag a session to move it (desktop).
+// calories hit the target), meal plan start, recipes the coach added, habits starting and
+// check-in tasks coming up. Filter chips narrow it down. Tap a session to open it, tap a day
+// (or +) to add a session, meal plan, recipe or habit there, drag a session to move it (desktop).
 // A month on bigger screens, a week at a time on a phone. Saving lives in ClientProfile.jsx.
 import { useEffect, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, closestCenter, useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, X, Check, Search, CalendarPlus, MessageSquare, Scale, Ruler, Camera, Utensils, ListChecks } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, X, Check, Search, CalendarPlus, MessageSquare, Scale, Ruler, Camera, Utensils, ListChecks, BookOpen, Repeat } from 'lucide-react'
 import { Button, Card, Chip, Sheet } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, firstName, dayNutrition } from '../lib'
@@ -16,12 +17,16 @@ import { programPlan, assignmentWeeks, assignmentEndDate, blockWeekOf, daysPerWe
 import { TASK_KINDS, taskStatus } from '../../lib/clientTasks'
 import { fetchTasks, fetchTaskEntries } from '../../lib/clientTasksData'
 import { monthOf, shiftMonth, monthWeeks, monthTitle, WEEKDAY_SHORT } from './monthGrid'
+import { fetchClientPlan, fetchPlans, fetchRecipes, planStartDay } from '../../lib/mealLibrary'
+import { AddChooser, RecipeDaySheet, HabitSheet } from './CalendarAdd'
+import MealPlanPicker from './MealPlanPicker'
 
 const FILTERS = [
   { key: 'training', label: 'Training' },
   { key: 'nutrition', label: 'Nutrition' },
   { key: 'checkins', label: 'Check-ins' },
   { key: 'body', label: 'Body' },
+  { key: 'habits', label: 'Habits' },
 ]
 const dayLabel = (ds, opts) => parseDay(ds).toLocaleDateString('en-AU', opts)
 
@@ -65,8 +70,9 @@ function EventLine({ ev, onOpenTab }) {
     </>
   )
   const cls = `w-full flex items-center gap-1 text-[11px] leading-4 text-left ${ev.strong ? 'font-bold text-ink' : 'text-muted'}`
-  return ev.tab
-    ? <button type="button" onClick={(e) => { e.stopPropagation(); onOpenTab(ev.tab) }} className={`${cls} hover:text-ink`}>{inner}</button>
+  const act = ev.onClick || (ev.tab ? () => onOpenTab(ev.tab) : null)
+  return act
+    ? <button type="button" onClick={(e) => { e.stopPropagation(); act() }} className={`${cls} hover:text-ink`}>{inner}</button>
     : <span className={cls} onClick={(e) => e.stopPropagation()}>{inner}</span>
 }
 
@@ -237,6 +243,7 @@ export default function CalendarTab(props) {
   const {
     client, programAssignment, programWorkouts, scheduledWorkouts, workoutLogs, checkins, weightLogs, progressPhotos, foodLogs, targets,
     allPrograms, allProgramWorkouts, workoutExercises, onScheduleWorkout, onRemoveScheduled, onMoveWorkout, onOpenWorkout, onAutoSchedule, onOpenTab,
+    habits, coachId, tv, onHabitAdded,
   } = props
   const today = toLocalDateStr()
   const [month, setMonth] = useState(() => monthOf(today))
@@ -247,6 +254,12 @@ export default function CalendarTab(props) {
   const [dragging, setDragging] = useState(null)
   const [notice, setNotice] = useState(null)
   const [extra, setExtra] = useState({ measurements: [], tasks: [], entries: {} })
+  const [chooseFor, setChooseFor] = useState(null) // the day the Add chooser is open for
+  const [planFor, setPlanFor] = useState(null)
+  const [recipeFor, setRecipeFor] = useState(null)
+  const [habitFor, setHabitFor] = useState(null)
+  const [food, setFood] = useState({ choice: null, planName: null, recipeDays: [], recipes: [] })
+  const [foodKey, setFoodKey] = useState(0)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
@@ -266,10 +279,24 @@ export default function CalendarTab(props) {
     return () => { live = false }
   }, [client.id])
 
+  // The meal plan (and its start day) and recipes put on days, for the Nutrition events.
+  useEffect(() => {
+    let live = true
+    ;(async () => {
+      const [choice, days] = await Promise.all([
+        fetchClientPlan(client.id).catch(() => null),
+        supabase.from('client_recipe_days').select('id, recipe_id, day, meal_type').eq('client_id', client.id).then((r) => r.data ?? []),
+      ])
+      const [plans, recipes] = await Promise.all([choice ? fetchPlans().catch(() => []) : [], days.length ? fetchRecipes().catch(() => []) : []])
+      if (live) setFood({ choice, planName: plans.find((p) => p.id === choice?.plan_id)?.name ?? null, recipeDays: days, recipes })
+    })()
+    return () => { live = false }
+  }, [client.id, foodKey])
+
   const doneLog = (sw) => workoutLogs.find((l) => l.scheduled_workout_id === sw.id && l.completed) ?? null
   const isDone = (sw) => !!doneLog(sw)
   const openSw = (sw) => onOpenWorkout(sw, doneLog(sw))
-  const canAdd = allProgramWorkouts.length > 0 || programWorkouts.length > 0
+  const canAdd = true
   const blockEnd = programAssignment ? assignmentEndDate(programAssignment, programWorkouts) : null
   const blockWeek = (ds) => (programAssignment && ds <= blockEnd ? blockWeekOf(programAssignment.start_date, ds) : null)
 
@@ -308,10 +335,36 @@ export default function CalendarTab(props) {
       if (progressPhotos.some((p) => (p.taken_date || dayOf(p.created_at)) === ds)) out.push({ icon: Camera, text: 'Photos' })
     }
     if (on.has('nutrition')) {
+      if (food.planName && planStartDay(food.choice) === ds) out.push({ icon: BookOpen, text: `Meal plan starts: ${food.planName}`, strong: true, tab: 'nutrition' })
+      for (const r of food.recipeDays) {
+        if (r.day !== ds) continue
+        const name = food.recipes.find((x) => x.id === r.recipe_id)?.name ?? 'Recipe'
+        out.push({ icon: Utensils, text: name, onClick: () => removeRecipeDay(r, name) })
+      }
       const n = dayNutrition(foodLogs, [], ds)
       if (n.food.length) out.push({ icon: Utensils, text: `${n.calories.toLocaleString('en-AU')} kcal`, dot: calorieBand(n.calories, targets?.calories) === 'hit', tab: 'nutrition' })
     }
+    if (on.has('habits')) {
+      for (const h of habits ?? []) {
+        if ((h.starts_on || dayOf(h.created_at)) === ds) out.push({ icon: Repeat, text: `Habit starts: ${h.name}` })
+      }
+    }
     return out
+  }
+  async function removeRecipeDay(r, name) {
+    if (!window.confirm(`Take ${name} off ${firstName(client.full_name)}'s food log for ${dayLabel(r.day, { weekday: 'short', day: 'numeric', month: 'short' })}?`)) return
+    const { data, error } = await supabase.from('client_recipe_days').delete().eq('id', r.id).select('id')
+    if (error || !data?.length) { setNotice("Couldn't take that recipe off. Try again."); return }
+    setFood((f) => ({ ...f, recipeDays: f.recipeDays.filter((x) => x.id !== r.id) }))
+  }
+  function pick(kind) {
+    const ds = chooseFor
+    setChooseFor(null)
+    if (kind === 'session') setAddDate(ds)
+    if (kind === 'plan') setPlanFor(ds)
+    if (kind === 'recipe') setRecipeFor(ds)
+    if (kind === 'habit') setHabitFor(ds)
+    if (kind === 'targets') onOpenTab('nutrition')
   }
   const sessionsFor = (ds) => (on.has('training') ? scheduledWorkouts.filter((sw) => sw.scheduled_date === ds) : [])
   const toggleFilter = (k) => setOn((prev) => { const next = new Set(prev); if (next.has(k)) next.delete(k); else next.add(k); return next.size ? next : prev })
@@ -356,7 +409,7 @@ export default function CalendarTab(props) {
                   key={ds} ds={ds} month={month} today={today}
                   blockWeek={i === 0 ? blockWeek(ds) : null}
                   sessions={sessionsFor(ds)} events={eventsFor(ds)} isDone={isDone} dragging={dragging}
-                  canAdd={canAdd} onAdd={setAddDate} onOpen={openSw} onRemove={removeSw} onOpenTab={onOpenTab}
+                  canAdd={canAdd} onAdd={setChooseFor} onOpen={openSw} onRemove={removeSw} onOpenTab={onOpenTab}
                 />
               ))}
             </div>
@@ -408,7 +461,7 @@ export default function CalendarTab(props) {
                   )}
                 </span>
                 {canAdd && (
-                  <button onClick={() => setAddDate(ds)} aria-label={`Add a session on ${dayLabel(ds, { weekday: 'long', day: 'numeric', month: 'long' })}`} className="w-10 h-10 self-center rounded-full flex items-center justify-center text-muted hover:bg-surface-2"><Plus size={18} /></button>
+                  <button onClick={() => setChooseFor(ds)} aria-label={`Add something on ${dayLabel(ds, { weekday: 'long', day: 'numeric', month: 'long' })}`} className="w-10 h-10 self-center rounded-full flex items-center justify-center text-muted hover:bg-surface-2"><Plus size={18} /></button>
                 )}
               </li>
             )
@@ -416,6 +469,39 @@ export default function CalendarTab(props) {
         </ul>
       </Card>
 
+      <AddChooser open={!!chooseFor} date={chooseFor} clientFirst={firstName(client.full_name)} onClose={() => setChooseFor(null)} onPick={pick} />
+      {planFor && (
+        <MealPlanPicker
+          open
+          onClose={() => setPlanFor(null)}
+          clientId={client.id}
+          clientFirst={firstName(client.full_name)}
+          currentPlanId={food.choice?.plan_id}
+          currentStart={food.choice?.starts_on ?? null}
+          startDay={planFor}
+          calorieTarget={targets?.calories || 0}
+          hasTargets={(targets?.calories || 0) > 0}
+          onPicked={() => setFoodKey((k) => k + 1)}
+          onTargets={(nt) => {
+            tv.setCalorieTarget(String(nt.calorie_target)); tv.setProteinTarget(String(nt.protein_target_g))
+            tv.setCarbsTarget(String(nt.carbs_target_g)); tv.setFatsTarget(String(nt.fats_target_g))
+          }}
+        />
+      )}
+      {recipeFor && (
+        <RecipeDaySheet
+          open date={recipeFor} clientId={client.id} clientFirst={firstName(client.full_name)}
+          onClose={() => setRecipeFor(null)}
+          onAdded={() => setFoodKey((k) => k + 1)}
+        />
+      )}
+      {habitFor && (
+        <HabitSheet
+          open date={habitFor} clientId={client.id} clientFirst={firstName(client.full_name)} coachId={coachId}
+          onClose={() => setHabitFor(null)}
+          onAdded={(h) => { onHabitAdded?.(h); setOn((prev) => new Set([...prev, 'habits'])) }}
+        />
+      )}
       <FindWorkoutSheet
         open={!!addDate}
         date={addDate}

@@ -7,7 +7,7 @@ import { Panel, UnitInput, Bar, LineChart } from './parts'
 import { dayNutrition, dayOf, daysSince, addDays, toLocalDateStr, formatDate, formatMl } from '../lib'
 import { mealItems } from '../../lib/meals'
 import { calorieBand } from '../../client/metrics'
-import { fetchClientPlan, fetchPlans, fetchPlanItems, fetchRecipes, planDay } from '../../lib/mealLibrary'
+import { fetchClientPlan, fetchPlans, fetchPlanItems, fetchRecipes, planDay, planStartDay } from '../../lib/mealLibrary'
 import { DAY_TYPES, planDayType, formatServes } from '../../lib/recipes'
 import RecipeSheet from '../../client/RecipeSheet'
 import MealPlanPicker from './MealPlanPicker'
@@ -328,7 +328,7 @@ export default function NutritionTab(props) {
         >
           {chosen && (
             <div className={mealPlan ? 'pb-3 mb-3 border-b border-line' : ''}>
-              <p className="text-[13px] font-semibold text-muted">Ready-made plan, started {formatDate(dayOf(chosen.started_at), { day: 'numeric', month: 'short' })}</p>
+              <p className="text-[13px] font-semibold text-muted">Ready-made plan, {planStartDay(chosen) > toLocalDateStr() ? 'starts' : 'started'} {formatDate(planStartDay(chosen), { day: 'numeric', month: 'short' })}</p>
               <p className="font-bold text-ink">{chosen.plan.name}</p>
               <p className="text-[13px] text-muted mt-0.5 tabular-nums">About {chosen.plan.avg_calories.toLocaleString('en-AU')} kcal a day · {chosen.plan.avg_protein_g} g protein · {chosen.plan.avg_carbs_g} g carbs · {chosen.plan.avg_fats_g} g fats</p>
               <PlanMeals planId={chosen.plan_id} foodLogs={foodLogs} clientFirst={props.clientFirst} />
@@ -360,6 +360,7 @@ export default function NutritionTab(props) {
           clientId={props.clientId}
           clientFirst={props.clientFirst}
           currentPlanId={chosen?.plan_id}
+          currentStart={chosen?.starts_on ?? null}
           calorieTarget={t.calories}
           hasTargets={t.calories > 0}
           onPicked={setChosen}

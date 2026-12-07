@@ -16,12 +16,14 @@ export default function HabitsCard({ client, showToast }) {
     if (!client?.id || !client.pt_id) return
     let cancelled = false
     ;(async () => {
-      const { data: h, error } = await supabase.from('habits').select('id, name, description, icon, frequency, target_per_week').eq('client_id', client.id).eq('is_active', true).order('created_at')
+      const { data: h, error } = await supabase.from('habits').select('id, name, description, icon, frequency, target_per_week, starts_on').eq('client_id', client.id).eq('is_active', true).order('created_at')
       if (error) { console.error('Habits load error:', error); return }
-      if (cancelled || !h?.length) return
+      // A habit the coach set to start later shows from its start day.
+      const started = (h ?? []).filter((x) => !x.starts_on || x.starts_on <= today)
+      if (cancelled || !started.length) return
       const { data: l } = await supabase.from('habit_logs').select('id, habit_id, completed_date, completed').eq('client_id', client.id).gte('completed_date', addDays(today, -6)) // this week's Monday is never further back
       if (cancelled) return
-      setHabits(h)
+      setHabits(started)
       setLogs(l ?? [])
     })()
     return () => { cancelled = true }
