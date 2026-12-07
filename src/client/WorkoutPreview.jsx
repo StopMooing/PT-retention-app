@@ -7,7 +7,7 @@ import ExerciseInfoSheet from './ExerciseInfoSheet'
 import { Overlay, BackHeader } from './common'
 import { estMinutes, totalSets } from './metrics'
 import { parseAiJson } from './foods'
-import { prescriptionText, supersets } from '../lib/setTargets.js'
+import { prescriptionText, supersets, exerciseLabels } from '../lib/setTargets.js'
 
 function StatsRow({ items }) {
   return (
@@ -22,11 +22,11 @@ function StatsRow({ items }) {
   )
 }
 
-function ExerciseRow({ idx, name, muscle, detail, notes, onInfo, superset }) {
+function ExerciseRow({ label, name, muscle, detail, notes, onInfo, superset }) {
   const Tag = onInfo ? 'button' : 'div'
   return (
     <Tag onClick={onInfo} className="w-full text-left flex items-start gap-3 px-4 py-3.5">
-      <span className="w-7 h-7 rounded-full bg-surface-2 text-muted text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">{idx + 1}</span>
+      <span className="w-7 h-7 rounded-full bg-surface-2 text-muted text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">{label}</span>
       <div className="flex-1 min-w-0">
         {superset?.first && <p className="text-[12px] font-bold text-accent mb-0.5">Superset {superset.letter} · back to back with the next</p>}
         <p className="text-[15px] font-bold text-ink inline-flex items-start gap-1.5">
@@ -47,7 +47,9 @@ export default function WorkoutPreview({ eyebrow, title, exercises = [], customC
   const list = customContent ? aiExercises ?? [] : exercises
   const muscles = customContent ? [] : [...new Set(exercises.map((ex) => ex.exercises?.muscle_group).filter(Boolean))]
   const [infoFor, setInfoFor] = useState(null)
-  const marks = supersets(list.map((ex, i) => ({ ...ex, id: ex.id ?? i })))
+  const keyed = list.map((ex, i) => ({ ...ex, id: ex.id ?? i }))
+  const marks = supersets(keyed)
+  const labels = exerciseLabels(keyed)
 
   return (
     <Overlay>
@@ -74,7 +76,7 @@ export default function WorkoutPreview({ eyebrow, title, exercises = [], customC
             {list.map((ex, i) => (
               <ExerciseRow
                 key={ex.id ?? i}
-                idx={i}
+                label={labels[ex.id ?? i]}
                 name={ex.exercises?.name || ex.name || 'Exercise'}
                 muscle={ex.exercises?.muscle_group}
                 detail={prescriptionText(ex)}

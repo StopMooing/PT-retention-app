@@ -12,7 +12,7 @@ import { Button, Card, Chip, Segmented } from '../ui'
 import { BackLink, ConfirmRemove } from '../tools/kit'
 import ExercisePicker from './ExercisePicker'
 import {
-  SET_TYPES, plannedSets, prescriptionText, setText, setLabels, summaryColumns, supersets, restLabel,
+  SET_TYPES, plannedSets, prescriptionText, setText, setLabels, summaryColumns, supersets, exerciseLabels, restLabel,
 } from '../lib/setTargets.js'
 import { estMinutes, totalSets } from '../client/metrics'
 
@@ -142,6 +142,7 @@ function OneLine({ sets, onCount, onChange, readOnly, name }) {
 /* What the client sees: the same lines and set rows as their logging screen. */
 export function ClientPreview({ rows, title }) {
   const marks = supersets(rows)
+  const exLabels = exerciseLabels(rows)
   if (!rows.length) {
     return <p className="text-[14px] text-muted px-4 py-6 text-center">Add an exercise to see the client's view.</p>
   }
@@ -151,7 +152,7 @@ export function ClientPreview({ rows, title }) {
         <p className="text-[15px] font-bold text-ink">{title}</p>
         <p className="text-[13px] text-muted">{plural(rows.length, 'exercise')} · {plural(totalSets(rows), 'set')} · about {estMinutes(rows)} min</p>
       </div>
-      {rows.map((ex, i) => {
+      {rows.map((ex) => {
         const sets = plannedSets(ex)
         const labels = setLabels(sets)
         const mark = marks[ex.id]
@@ -159,7 +160,7 @@ export function ClientPreview({ rows, title }) {
           <div key={ex.id} className="rounded-[18px] bg-surface border border-line overflow-hidden">
             <div className="px-3.5 pt-3 pb-2">
               {mark && <p className="text-[12px] font-bold text-accent">Superset {mark.letter}{mark.last ? ': rest after this one' : ': straight to the next'}</p>}
-              <p className="text-[15px] font-bold text-ink leading-snug">{i + 1}. {ex.exercises?.name ?? 'Exercise'}</p>
+              <p className="text-[15px] font-bold text-ink leading-snug">{exLabels[ex.id]}. {ex.exercises?.name ?? 'Exercise'}</p>
               {prescriptionText(ex) && <p className="text-[12px] text-muted mt-0.5">{prescriptionText(ex)}</p>}
               {ex.notes && <p className="text-[12px] text-muted italic mt-1">{ex.notes}</p>}
             </div>
@@ -193,6 +194,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
   const [view, setView] = useState('edit')
   const preview = asRows(items)
   const marks = supersets(preview)
+  const exLabels = exerciseLabels(preview)
 
   function change(fn) {
     setItems((prev) => fn(prev.map((it) => ({ ...it, sets: [...it.sets] }))))
@@ -281,7 +283,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
         const row = preview[i]
         const mark = marks[row.id]
         const labels = setLabels(it.sets.map((s) => ({ type: s.type })))
-        const badge = mark ? `${mark.letter}${preview.slice(0, i + 1).filter((r) => marks[r.id]?.letter === mark.letter).length}` : String(i + 1)
+        const badge = exLabels[row.id]
         return (
           <div key={it.key}>
             <Card padded={false} className={cx('overflow-hidden', mark && 'border-l-4')} style={mark ? { borderLeftColor: 'var(--accent)' } : undefined}>

@@ -6,14 +6,14 @@ import { supabase } from '../../supabase'
 import { Sheet, Button, Chip, SectionLabel, Field } from '../../ui'
 import { sessionFelt } from '../lib'
 import { estimated1RM } from '../../client/metrics'
-import { plannedSets, prescriptionText } from '../../lib/setTargets.js'
+import { plannedSets, prescriptionText, exerciseLabels } from '../../lib/setTargets.js'
 
 const numCls = 'w-20 h-10 px-2 rounded-[12px] border border-line-strong bg-surface text-ink text-center font-semibold tabular-nums outline-none focus:border-accent'
 
-function ExerciseLine({ idx, name, detail, note }) {
+function ExerciseLine({ label, name, detail, note }) {
   return (
     <div className="flex items-start gap-3 py-2.5">
-      <span className="w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center shrink-0">{idx + 1}</span>
+      <span className="w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center shrink-0">{label}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold text-ink leading-tight">{name}</p>
         <p className="text-[13px] text-muted mt-0.5">{detail}</p>
@@ -466,7 +466,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
                 {customParsed.exercises.map((ex, idx) => (
                   <ExerciseLine
                     key={idx}
-                    idx={idx}
+                    label={exerciseLabels(customParsed.exercises.map((x, i) => ({ ...x, id: i })))[idx]}
                     name={ex.name || 'Exercise'}
                     detail={prescriptionText(ex)}
                     note={ex.notes}
@@ -484,7 +484,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
             {exercises.map((ex, idx) => (
               <ExerciseLine
                 key={ex.id || idx}
-                idx={idx}
+                label={exerciseLabels(exercises.map((x, i) => ({ ...x, id: x.id ?? i })))[ex.id ?? idx]}
                 name={ex.exercise?.name || ex.exercises?.name || ex.name || 'Exercise'}
                 detail={prescriptionText(ex)}
               />

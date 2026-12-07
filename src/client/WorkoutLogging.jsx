@@ -14,7 +14,7 @@ import LoadHelperSheet from './LoadHelperSheet'
 import { Overlay, Loading } from './common'
 import { toLocalDateStr } from './dates'
 import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
-import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, blocks } from '../lib/setTargets.js'
+import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
 import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
 
@@ -513,6 +513,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   // The first set not ticked yet, so the screen can say what is next. A superset goes
   // round its exercises: set 1 of each, then set 2 of each.
   const superMarks = supersets(trackedExercises)
+  const exLabels = exerciseLabels(trackedExercises)
   let nextUp = null
   for (const block of blocks(loggableExercises)) {
     const most = Math.max(...block.map((ex) => setsOf(ex, setData[ex.id])))
@@ -837,7 +838,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
               <div key={rowKey} className="space-y-3">
               {isCurrent && (
                 <Hero>
-                  <button onClick={() => ex.exercises?.id && setInfoFor(ex.exercises)} className="text-left font-display text-[30px] leading-[1.05] inline-flex items-start gap-2" aria-label={`How to do ${ex.exercises?.name || 'this exercise'}`}>
+                  {exLabels[rowKey] && <span className="inline-flex h-7 min-w-7 px-2 mb-2 rounded-full bg-hero-chip text-[13px] font-bold items-center justify-center">{exLabels[rowKey]}</span>}
+                  <button onClick={() => ex.exercises?.id && setInfoFor(ex.exercises)} className="text-left font-display text-[30px] leading-[1.05] flex items-start gap-2" aria-label={`How to do ${ex.exercises?.name || 'this exercise'}`}>
                     <span>{ex.exercises?.name || 'Exercise'}</span>
                     {ex.exercises?.id && <Info size={20} className="shrink-0 mt-2 opacity-70" />}
                   </button>
@@ -851,7 +853,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
               <Card padded={false} className="overflow-hidden">
                 {!isCurrent && <div className="px-4 pt-3.5 pb-2.5 flex items-start gap-3">
                   <span className={cx('w-7 h-7 rounded-full text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5', exDone ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted')}>
-                    {exDone ? <Check size={15} strokeWidth={3} /> : superMarks[rowKey] ? `${superMarks[rowKey].letter}${trackedExercises.slice(0, idx + 1).filter((x) => superMarks[x.id]?.letter === superMarks[rowKey].letter).length}` : idx + 1}
+                    {exDone ? <Check size={15} strokeWidth={3} /> : exLabels[rowKey] ?? idx + 1}
                   </span>
                   <div className="flex-1 min-w-0">
                     <button onClick={() => ex.exercises?.id && setInfoFor(ex.exercises)} className="text-left text-[17px] font-bold text-ink leading-snug inline-flex items-start gap-1.5">

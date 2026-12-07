@@ -28,6 +28,14 @@ const list = [{ id: 'a', superset_group: 1 }, { id: 'b', superset_group: 1 }, { 
 const m = supersets(list)
 assert.deepEqual(Object.keys(m), ['a', 'b'])
 assert.equal(m.a.letter, 'A'); assert.ok(m.a.first && m.b.last)
+{
+  const { exerciseLabels } = await import('./setTargets.js')
+  // A on its own, B1 B2 superset, C, D, E1 E2: the user's example.
+  const s2 = [{ id: 1 }, { id: 2, superset_group: 1 }, { id: 3, superset_group: 1 }, { id: 4 }, { id: 5 }, { id: 6, superset_group: 2 }, { id: 7, superset_group: 2 }]
+  assert.deepEqual(Object.values(exerciseLabels(s2)), ['A', 'B1', 'B2', 'C', 'D', 'E1', 'E2'])
+  assert.equal(supersets(s2)[6].letter, 'E')
+  assert.deepEqual(Object.values(exerciseLabels(list)), ['A1', 'A2', 'B', 'C', 'D'])
+}
 assert.deepEqual(blocks(list).map((b) => b.map((x) => x.id).join('')), ['ab', 'c', 'd', 'e'])
 console.log('setTargets: all good')
 import { setLabels } from './setTargets.js'

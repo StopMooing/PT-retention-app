@@ -8,7 +8,7 @@ import { useToast } from './tools/useToast'
 import { toLocalDateStr } from './tools/dates'
 import StartPlanFields from './lib/StartPlanFields'
 import { programPlan, planWeeks, planEndDate, daysPerWeek, builtWeeks, defaultStartDate, defaultTrainingDays, planReady, PAST_START_NOTE } from './lib/schedule.js'
-import { prescriptionText, supersets } from './lib/setTargets.js'
+import { prescriptionText, supersets, exerciseLabels } from './lib/setTargets.js'
 import { estMinutes } from './client/metrics'
 import WorkoutEditor from './coach/WorkoutEditor'
 import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
@@ -932,6 +932,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
   const dayCard = (day) => {
     const list = exercisesByDay[day.id] ?? []
     const marks = supersets(list)
+    const labels = exerciseLabels(list)
     return (
       <Card key={day.id} padded={false} className="overflow-hidden">
         <div className="px-4 pt-4 pb-3 flex items-end justify-between gap-3">
@@ -950,12 +951,12 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
         </div>
         {list.length > 0 && (
           <ul className="divide-y divide-line border-t border-line">
-            {list.map((ex, index) => {
+            {list.map((ex) => {
               const mark = marks[ex.id]
               return (
                 <li key={ex.id} className="px-4 py-2.5 flex items-start gap-3">
                   <span className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${mark ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted'}`}>
-                    {mark ? `${mark.letter}${list.slice(0, index + 1).filter(x => marks[x.id]?.letter === mark.letter).length}` : index + 1}
+                    {labels[ex.id]}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold text-ink">{ex.exercises?.name || 'Exercise'}</span>

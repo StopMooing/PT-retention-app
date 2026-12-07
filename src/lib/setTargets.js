@@ -126,21 +126,39 @@ export function summaryColumns(sets) {
 
 // Supersets: exercises next to each other that share a superset_group. Returns
 // { [exerciseRowId]: { letter, first, last } } for exercises in a superset of 2 or more.
+// Letters run through the whole session, one per block (see exerciseLabels), so a
+// superset's letter matches its labels: A, then B1 and B2, then C.
 export function supersets(list) {
   const out = {}
-  let letter = 0
+  walkBlocks(list, (i, j, L) => {
+    if (j > i) for (let k = i; k <= j; k++) out[list[k].id] = { letter: L, first: k === i, last: k === j }
+  })
+  return out
+}
+
+// The label next to each exercise, the same on every screen: A, B1, B2, C, D, E1, E2...
+// One letter per block (an exercise on its own, or a superset), numbered inside a superset.
+export function exerciseLabels(list) {
+  const out = {}
+  walkBlocks(list, (i, j, L) => {
+    for (let k = i; k <= j; k++) out[list[k].id] = j > i ? `${L}${k - i + 1}` : L
+  })
+  return out
+}
+
+// Letters past Z go AA, AB... (sessions that long are rare).
+const letterAt = (n) => (n < 26 ? String.fromCharCode(65 + n) : letterAt(Math.floor(n / 26) - 1) + String.fromCharCode(65 + (n % 26)))
+
+function walkBlocks(list, fn) {
+  let n = 0
   let i = 0
   while (i < list.length) {
     const g = list[i].superset_group
     let j = i
     while (g != null && j + 1 < list.length && list[j + 1].superset_group === g) j++
-    if (j > i) {
-      const L = String.fromCharCode(65 + (letter++ % 26))
-      for (let k = i; k <= j; k++) out[list[k].id] = { letter: L, first: k === i, last: k === j }
-    }
+    fn(i, j, letterAt(n++))
     i = j + 1
   }
-  return out
 }
 
 // The exercises in blocks: a superset is one block, any other exercise is a block of its own.
