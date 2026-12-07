@@ -2,7 +2,7 @@
 // program) and the coach side (assign, change program, fill schedule) so both lay out a
 // program the same way. Weekdays are numbered Monday = 1 to Sunday = 7. Day logic only
 // through the local-day helpers in client/dates.js (never toISOString).
-import { toLocalDateStr, addDays, parseDay, dayMonth, mondayOf } from '../client/dates.js'
+import { toLocalDateStr, addDays, parseDay, dayMonth, mondayOf, daysBetween } from '../client/dates.js'
 
 // Weeks to plan when a program's name and description don't say how long it is.
 export const DEFAULT_WEEKS = 4
@@ -97,6 +97,30 @@ export function planEndDate(startDate, weeks) {
   return addDays(startDate, weeks * 7 - 1)
 }
 
+// Length choices when a block is set up (any other number can be typed).
+export const LENGTH_CHOICES = [4, 6, 8, 12]
+
+// A block's length in weeks: from its saved end date when it has one (blocks set up with a
+// start and a length), else from the program (planWeeks). Every screen that shows weeks or
+// an end date goes through these two, so they agree.
+export function assignmentWeeks(assignment, days) {
+  if (assignment?.start_date && assignment?.end_date) {
+    return Math.max(1, Math.ceil((daysBetween(assignment.start_date, assignment.end_date) + 1) / 7))
+  }
+  return planWeeks(assignment?.programs ?? null, days)
+}
+
+export function assignmentEndDate(assignment, days) {
+  if (!assignment?.start_date) return null
+  return assignment.end_date || planEndDate(assignment.start_date, assignmentWeeks(assignment, days))
+}
+
+// Which week of a block a day falls in (1 = the start week). null before the start.
+export function blockWeekOf(startDate, dateStr) {
+  if (!startDate || !dateStr || dateStr < startDate) return null
+  return Math.floor(daysBetween(startDate, dateStr) / 7) + 1
+}
+
 // The calendar plan: for `weeks` weeks from startDate, each date whose weekday is in
 // trainingDays gets that week's next workout in order (D1, D2, ...), so every week runs
 // its days in order. days: the program's workouts (with week_number and day_number).
@@ -105,14 +129,16 @@ export function programPlan({ days, weeks, startDate, trainingDays }) {
   if (!days?.length || !startDate || !weeks || !trainingDays?.length) return []
   const on = new Set(trainingDays)
   // Week by week: week w uses that week's workouts in order (a one-week program repeats
-  // week 1). A week with fewer workouts than training days leaves the extra days free.
+  // week 1, and a week past the last one built repeats the latest built week). A week with
+  // fewer workouts than training days leaves the extra days free.
   const byWeek = {}
   for (const d of days) (byWeek[d.week_number || 1] ||= []).push(d)
   for (const list of Object.values(byWeek)) list.sort((a, b) => (a.day_number ?? 0) - (b.day_number ?? 0))
   const multi = builtWeeks(days) > 1
   const out = []
   for (let w = 0; w < weeks; w++) {
-    const list = multi ? (byWeek[w + 1] ?? []) : byWeek[1] ?? days
+    let list = byWeek[1] ?? days
+    if (multi) for (let k = w + 1; k >= 1; k--) if (byWeek[k]) { list = byWeek[k]; break }
     let next = 0
     for (let i = 0; i < 7 && next < list.length; i++) {
       const date = addDays(startDate, w * 7 + i)

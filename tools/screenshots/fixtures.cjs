@@ -499,3 +499,26 @@ if (process.env.NEW_COACH) {
     if (ex) t.exercise_library_videos.push({ exercise_id: ex.id, youtube_id: yt, is_short: true, channel: 'Sample Channel', title: name, ok: true, added_at: ts(-5), checked_at: null })
   }
 }
+
+// Block dates and week-by-week sets (7 Dec): Jane's block runs 12 weeks with a saved end
+// date, and her first exercise of Lower A goes up 2.5 kg a week from week 5. OWN_BLOCK=1
+// makes Strength Foundations her own block (built for her), so Edit and Progress show.
+{
+  const t = module.exports.tables
+  const jane = t.clients.find((c) => c.full_name === 'Jane Carter')
+  const current = t.program_assignments.find((a) => a.client_id === jane?.id && a.is_active)
+  if (current) current.end_date = day(-28 + 12 * 7 - 1)
+  t.workout_exercise_week_sets = []
+  const lowerA = t.program_workouts.find((w) => w.program_id === program.id && w.name === 'Lower A')
+  const first = lowerA && t.workout_exercises.filter((x) => x.program_workout_id === lowerA.id).sort((a, b) => a.order_index - b.order_index)[0]
+  const base = first && (t.workout_exercise_sets || []).filter((x) => x.workout_exercise_id === first.id)
+  if (base?.length) {
+    for (let w = 5; w <= 8; w++) {
+      for (const st of base) t.workout_exercise_week_sets.push({ id: id(), workout_exercise_id: first.id, week_number: w, set_number: st.set_number, set_type: st.set_type, reps: st.reps, weight_kg: st.weight_kg == null || st.set_type === 'warmup' ? st.weight_kg : Number(st.weight_kg) + 2.5 * (w - 4), rpe: st.rpe ?? null, rest_seconds: st.rest_seconds ?? null })
+    }
+  }
+  if (process.env.OWN_BLOCK) {
+    const p = t.programs.find((x) => x.id === program.id)
+    if (p && jane) p.client_id = jane.id
+  }
+}

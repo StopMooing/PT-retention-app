@@ -163,6 +163,15 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
         db.workout_exercises = db.workout_exercises.filter((r) => r.program_workout_id !== p_day || keep.includes(r.id))
         return json(200, null)
       }
+      if (fn === 'save_week_sets') {
+        const num = (v) => (v === '' || v == null ? null : Number(v))
+        db.workout_exercise_week_sets ||= []
+        for (const it of b.p_items || []) {
+          db.workout_exercise_week_sets = db.workout_exercise_week_sets.filter((x) => !(x.workout_exercise_id === it.workout_exercise_id && x.week_number === it.week))
+          ;(it.rows || []).forEach((r, n) => db.workout_exercise_week_sets.push({ id: uid(), workout_exercise_id: it.workout_exercise_id, week_number: it.week, set_number: n + 1, set_type: r.set_type || 'normal', reps: r.reps || null, weight_kg: num(r.weight_kg), rpe: num(r.rpe), rest_seconds: num(r.rest_seconds) }))
+        }
+        return json(200, null)
+      }
       if (fn === 'copy_program_week') {
         const { p_program, p_from_week, p_kg = 0, p_reps = 0 } = b
         const days = db.program_workouts.filter((w) => w.program_id === p_program)

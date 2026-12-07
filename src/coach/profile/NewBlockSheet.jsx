@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button, Sheet, Field } from '../../ui'
 import { supabase } from '../../supabase'
-import StartPlanFields from '../../lib/StartPlanFields'
+import StartPlanFields, { LengthField } from '../../lib/StartPlanFields'
 import { toLocalDateStr, formatDate } from '../lib'
 import { defaultStartDate, defaultTrainingDays, trainingDaysFor, planReady, planWeeks, daysPerWeek, PAST_START_NOTE } from '../../lib/schedule.js'
 import { fetchIntake } from '../../lib/intake'
@@ -37,6 +37,7 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
   const [when, setWhen] = useState(current ? 'after' : 'now') // after | now
   const [startDate, setStartDate] = useState(current && nextBlockStart ? nextBlockStart : defaultStartDate(today))
   const [picked, setPicked] = useState(null) // training days the coach changed, for one source
+  const [length, setLength] = useState(null) // weeks the coach picked; null: the source's own length
   const [preferred, setPreferred] = useState(null)
   const [currentDays, setCurrentDays] = useState([])
   const [saving, setSaving] = useState(false)
@@ -57,6 +58,7 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
   const source = from === 'current' ? current : from === 'program' ? programs.find((p) => p.id === programId) ?? null : null
   const sourceDays = from === 'current' ? currentDays : source ? allProgramWorkouts.filter((pw) => pw.program_id === source.id) : []
   const dayCount = daysPerWeek(sourceDays)
+  const weeks = length ?? planWeeks(source, sourceDays)
 
   // Training days follow the source's days a week and the client's own days when they said,
   // until the coach changes them.
@@ -70,13 +72,13 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
     setStartDate(w === 'after' && nextBlockStart ? nextBlockStart : defaultStartDate(today))
   }
 
-  const ready = name.trim() && startDate && (from !== 'program' || source) && (!dayCount || planReady({ dayCount, startDate, trainingDays, minDate: null }))
+  const ready = name.trim() && startDate && weeks > 0 && (from !== 'program' || source) && (!dayCount || planReady({ dayCount, startDate, trainingDays, minDate: null }))
 
   async function create() {
     if (!ready || saving) return
     setSaving(true)
     setError(null)
-    const res = await onCreate({ name: name.trim(), sourceId: source?.id ?? null, when: current ? when : 'now', startDate, trainingDays })
+    const res = await onCreate({ name: name.trim(), sourceId: source?.id ?? null, when: current ? when : 'now', startDate, trainingDays, weeks })
     setSaving(false)
     if (!res?.ok) setError("Couldn't make the block. Try again.")
   }
@@ -120,13 +122,14 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
 
         {dayCount > 0 ? (
           <StartPlanFields
-            dayCount={dayCount} weeks={planWeeks(source, sourceDays)} startDate={startDate} onStartDate={setStartDate}
+            dayCount={dayCount} weeks={weeks} onWeeks={setLength} startDate={startDate} onStartDate={setStartDate}
             trainingDays={trainingDays} onTrainingDays={setTrainingDays} today={today} minDate={null} pastNote={PAST_START_NOTE}
           />
         ) : (
           <>
             <Field label="Start date" type="date" value={startDate} onChange={(e) => e.target.value && setStartDate(e.target.value)} />
-            <p className="text-[13px] text-muted -mt-3">Once it has workouts, Fill schedule puts them on {clientName}'s calendar.</p>
+            <LengthField weeks={weeks} onWeeks={setLength} startDate={startDate} />
+            <p className="text-[13px] text-muted -mt-2">Once it has workouts, Fill schedule on the Calendar puts them on {clientName}'s calendar.</p>
           </>
         )}
         {error && <p role="alert" className="text-[13px] font-semibold text-bad">{error}</p>}

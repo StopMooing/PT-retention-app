@@ -2,7 +2,7 @@
 // sessions, check-ins this week) is worked out here, so screens agree.
 
 import { logsForDate, foodTotals, checkinStatus } from '../client/metrics'
-import { planWeeks, planEndDate } from '../lib/schedule'
+import { assignmentWeeks, assignmentEndDate } from '../lib/schedule'
 
 // Day logic is always local time (Adelaide), never toISOString().
 export function toLocalDateStr(date = new Date()) {
@@ -250,20 +250,20 @@ export function checkinDaysLate(checkins, today = toLocalDateStr(), since = null
 export function programEnding({ assignment, days, today = toLocalDateStr() }) {
   if (!assignment?.start_date) return null
   const program = assignment.programs ?? null
-  const end = planEndDate(assignment.start_date, planWeeks(program, days))
+  const end = assignmentEndDate(assignment, days)
   const left = Math.round((new Date(end + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000)
   if (left > 7 || left < -14) return null
   return { end, left, name: program?.name ?? 'Their program' }
 }
 
 // Where a client is in their active program: "Week 3 of 6", "Starts Mon 7 Dec" or
-// "Finished 2 Dec". Weeks come from the program's days (planWeeks), as for programEnding.
+// "Finished 2 Dec". Weeks and end from the block (assignmentWeeks), as for programEnding.
 export function programWeekLine({ assignment, days, today = toLocalDateStr() }) {
   if (!assignment?.start_date) return null
-  const weeks = planWeeks(assignment.programs ?? null, days)
+  const weeks = assignmentWeeks(assignment, days)
   const start = assignment.start_date
   if (start > today) return `Starts ${formatDate(start, { weekday: 'short', day: 'numeric', month: 'short' })}`
-  const end = planEndDate(start, weeks)
+  const end = assignmentEndDate(assignment, days)
   if (end < today) return `Finished ${formatDate(end, { day: 'numeric', month: 'short' })}`
   const week = Math.floor((new Date(today + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 86400000)) + 1
   return `Week ${Math.min(week, weeks)} of ${weeks}`

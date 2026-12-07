@@ -74,7 +74,7 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) 
         <div className="min-w-0 flex-1">
           <p className="font-display text-[26px] leading-none">{planned ? 'This week' : 'Nothing scheduled this week'}</p>
           <p className="text-[14px] leading-snug text-hero-muted mt-1.5">{line}</p>
-          <button onClick={() => onOpenTab('training')} className="mt-3 h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Schedule</button>
+          <button onClick={() => onOpenTab('calendar')} className="mt-3 h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Calendar</button>
         </div>
       </Hero>
       {week.length > 0 && (

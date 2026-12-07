@@ -69,6 +69,25 @@ console.log('schedule.test.mjs: all checks passed')
   assert.deepEqual(p.map((r) => r.program_workout_id), ['a1', 'b1', 'a2', 'b2', 'a3', 'b3'])
   assert.deepEqual(p.map((r) => r.scheduled_date), ['2026-11-17', '2026-11-19', '2026-11-24', '2026-11-26', '2026-12-01', '2026-12-03'])
 }
+// A block longer than the weeks built repeats the latest built week.
+{
+  const wk = [{ id: 'a1', day_number: 1, week_number: 1 }, { id: 'a2', day_number: 1, week_number: 2 }]
+  const p = programPlan({ days: wk, weeks: 4, startDate: '2026-11-16', trainingDays: [1] })
+  assert.deepEqual(p.map((r) => r.program_workout_id), ['a1', 'a2', 'a2', 'a2'])
+}
+// Block length and end date: a saved end date wins; otherwise the program's length.
+{
+  const { assignmentWeeks, assignmentEndDate, blockWeekOf } = await import('./schedule.js')
+  assert.equal(assignmentWeeks({ start_date: '2026-12-07', end_date: '2027-01-31' }), 8)
+  assert.equal(assignmentEndDate({ start_date: '2026-12-07', end_date: '2027-01-31' }), '2027-01-31')
+  assert.equal(assignmentWeeks({ start_date: '2026-12-07', programs: { name: '6 week build' } }, [{ id: 'x' }]), 6)
+  assert.equal(assignmentEndDate({ start_date: '2026-12-07', programs: { name: '6 week build' } }, [{ id: 'x' }]), '2027-01-17')
+  assert.equal(assignmentEndDate(null), null)
+  assert.equal(blockWeekOf('2026-12-07', '2026-12-07'), 1)
+  assert.equal(blockWeekOf('2026-12-07', '2026-12-20'), 2)
+  assert.equal(blockWeekOf('2026-12-07', '2026-12-21'), 3)
+  assert.equal(blockWeekOf('2026-12-07', '2026-12-06'), null)
+}
 console.log('schedule.test.mjs: week-by-week checks passed')
 
 // The client's own days: exact match, an even spread, or the usual days when too few.

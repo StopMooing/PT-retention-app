@@ -33,3 +33,17 @@ console.log('setTargets: all good')
 import { setLabels } from './setTargets.js'
 assert.deepEqual(setLabels([{ type: 'warmup' }, { type: 'normal' }, { type: 'normal' }, { type: 'drop' }], 5), ['W', '1', '2', 'D', '3'])
 console.log('setLabels: all good')
+
+// A week with its own sets uses them; other weeks keep the usual sets.
+{
+  const { forWeek, plannedSets: ps } = await import('./setTargets.js')
+  const ex = {
+    workout_exercise_sets: [{ set_number: 1, set_type: 'normal', reps: '10', weight_kg: 50 }],
+    workout_exercise_week_sets: [{ week_number: 3, set_number: 1, set_type: 'normal', reps: '8', weight_kg: 55 }, { week_number: 3, set_number: 2, set_type: 'normal', reps: '8', weight_kg: 55 }],
+  }
+  assert.equal(ps(forWeek(ex, 3)).length, 2)
+  assert.equal(ps(forWeek(ex, 3))[0].weight_kg, 55)
+  assert.equal(ps(forWeek(ex, 2))[0].weight_kg, 50)
+  assert.equal(ps(forWeek(ex, null))[0].reps, '10')
+  console.log('setTargets: week sets ok')
+}

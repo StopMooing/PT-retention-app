@@ -45,6 +45,19 @@ export function plannedSets(ex) {
   }))
 }
 
+// One week of a block can have its own sets (the coach's Progress grid saves them in
+// workout_exercise_week_sets). forWeek gives the exercise with that week's sets in place of
+// its usual ones, so every screen below reads them through plannedSets unchanged. No rows
+// for that week (or no week): the exercise as it is.
+export function forWeek(ex, week) {
+  const rows = week ? ex?.workout_exercise_week_sets?.filter((r) => r.week_number === week) : null
+  return rows?.length ? { ...ex, workout_exercise_sets: rows } : ex
+}
+
+export function exercisesForWeek(list, week) {
+  return week ? (list ?? []).map((ex) => forWeek(ex, week)) : list
+}
+
 // True when the coach has written anything at all for this exercise.
 export function hasPrescription(ex) {
   return !!(ex?.workout_exercise_sets?.length || ex?.sets != null || clean(ex?.reps) || ex?.rest_seconds != null)

@@ -57,7 +57,7 @@ export function useCoachClients(user) {
     // the days) and what's lined up next.
     const programs = supabase
       .from('program_assignments')
-      .select('id, client_id, start_date, is_active, queued, programs(id, name, description)')
+      .select('id, client_id, start_date, end_date, is_active, queued, programs(id, name, description)')
       .in('client_id', clientIds)
       .or('is_active.eq.true,queued.eq.true')
       .then(async ({ data }) => {

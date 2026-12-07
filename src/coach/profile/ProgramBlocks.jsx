@@ -5,12 +5,12 @@
 // (programs.client_id) open in the builder. Reads program_assignments itself (refreshKey
 // reloads it after a change).
 import { useEffect, useState } from 'react'
-import { Layers, Plus, X, Pencil } from 'lucide-react'
+import { Layers, Plus, X, Pencil, ChevronDown } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Button, Chip } from '../../ui'
 import { Panel } from './parts'
 import { toLocalDateStr, dayOf, addDays, formatDate } from '../lib'
-import { planWeeks, planEndDate } from '../../lib/schedule.js'
+import { assignmentEndDate } from '../../lib/schedule.js'
 
 const fmt = (d) => formatDate(d, { day: 'numeric', month: 'short', year: '2-digit' })
 
@@ -21,7 +21,7 @@ function buildBlocks(rows, days, logs, today = toLocalDateStr()) {
     .sort((a, b) => (a.start_date < b.start_date ? -1 : a.start_date > b.start_date ? 1 : (a.created_at < b.created_at ? -1 : 1)))
   return shown.map((r, i) => {
     const own = days.filter((d) => d.program_id === r.program_id)
-    const planned = planEndDate(r.start_date, planWeeks(r.programs ?? null, own))
+    const planned = assignmentEndDate(r, own)
     const nextStart = shown[i + 1]?.start_date
     let end = planned
     if (!r.is_active && !r.queued) {
@@ -34,16 +34,19 @@ function buildBlocks(rows, days, logs, today = toLocalDateStr()) {
   })
 }
 
-export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue }) {
+// folded: the current block already shows above (Training tab banner), so only the one lined
+// up next shows until the coach opens the rest.
+export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue, folded = false }) {
   const [data, setData] = useState(null)
   const [showAll, setShowAll] = useState(false)
+  const [unfolded, setUnfolded] = useState(false)
   const [busy, setBusy] = useState(null)
 
   useEffect(() => {
     let live = true
     ;(async () => {
       const { data: rows } = await supabase.from('program_assignments')
-        .select('id, program_id, start_date, is_active, queued, ended_at, created_at, programs(name, description, client_id)')
+        .select('id, program_id, start_date, end_date, is_active, queued, ended_at, created_at, programs(name, description, client_id)')
         .eq('client_id', client.id)
       const ids = [...new Set((rows ?? []).map((r) => r.program_id).filter(Boolean))]
       const [{ data: days }, { data: logs }] = await Promise.all([
@@ -61,7 +64,9 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
   // The client's break, shown among the blocks where it falls.
   const pause = client.paused_at ? { start: dayOf(client.paused_at), end: client.pause_until || null } : null
   const list = [...blocks].reverse() // newest first
-  const shown = showAll ? list : list.slice(0, 4)
+  const closed = folded && !unfolded
+  const shown = closed ? list.filter((b) => b.state === 'next') : showAll ? list : list.slice(0, 4)
+  const others = list.filter((b) => b.state !== 'next').length
 
   return (
     <Panel
@@ -69,6 +74,11 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
       icon={Layers}
       action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock(blocks.length)}><Plus size={16} /> New block</Button>}
     >
+      {closed && others > 0 && (
+        <button onClick={() => setUnfolded(true)} className={`w-full flex items-center justify-between gap-2 text-[14px] font-semibold text-ink ${shown.length ? 'mb-1' : ''}`}>
+          All blocks ({others}){pause ? ' and break' : ''} <ChevronDown size={18} className="text-faint" />
+        </button>
+      )}
       {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No blocks yet. Build {client.full_name.split(' ')[0]}'s first one with New block.</p>}
       <ol className="relative">
         {shown.map((b) => (
@@ -97,7 +107,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
             )}
           </li>
         ))}
-        {pause && (
+        {pause && !closed && (
           <li className="flex items-start gap-3 py-2.5 border-t border-line">
             <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-surface-2 border border-line-strong" />
             <span className="flex-1 min-w-0">
@@ -107,11 +117,12 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
           </li>
         )}
       </ol>
-      {list.length > 4 && (
+      {!closed && list.length > 4 && (
         <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] font-semibold text-ink underline underline-offset-2">
           {showAll ? 'Show fewer' : `Show all ${list.length}`}
         </button>
       )}
+      {folded && unfolded && <button onClick={() => setUnfolded(false)} className="mt-1 text-[13px] font-semibold text-muted underline underline-offset-2">Fold away</button>}
       {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current block. Start the next one with New block.</p>}
     </Panel>
   )

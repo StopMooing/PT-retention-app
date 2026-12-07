@@ -2,7 +2,7 @@
 // than one screen, it is worked out here so the screens always agree.
 import { toLocalDateStr, mondayOf, addDays, weekDays, daysBetween, weekdayName, parseDay } from './dates'
 import { parseAiJson } from './foods'
-import { programWeeks, planWeeks, daysPerWeek, planSessionCount, planEndDate } from '../lib/schedule.js'
+import { programWeeks, daysPerWeek, planSessionCount, assignmentWeeks, assignmentEndDate } from '../lib/schedule.js'
 import { plannedSets } from '../lib/setTargets.js'
 
 // "1 exercise", "3 exercises".
@@ -258,6 +258,14 @@ export function foodTotals(logs) {
   return { kcal: sum('calories'), protein: sum('protein_g'), carbs: sum('carbs_g'), fats: sum('fats_g') }
 }
 
+// A day's calories against the target: 'hit' within 10% either way, else 'under' or 'over'.
+// null with no target or nothing logged. The Nutrition tab and the Calendar both use this.
+export function calorieBand(kcal, target) {
+  if (!target || !kcal) return null
+  if (kcal >= target * 0.9 && kcal <= target * 1.1) return 'hit'
+  return kcal < target * 0.9 ? 'under' : 'over'
+}
+
 // The coach's meal plan wins: its daily calories (or, if the coach left those blank, what its
 // foods add up to) are the target, so the plan and the target always agree. Null when the
 // plan has no calories at all.
@@ -402,7 +410,7 @@ export { programWeeks }
 // days. upcoming: the start date is still ahead (week is null until then).
 export function programProgress({ assignment, programWorkouts, workoutLogs, today = toLocalDateStr() }) {
   const perWeek = daysPerWeek(programWorkouts)
-  const weeks = planWeeks(assignment?.programs, programWorkouts)
+  const weeks = assignmentWeeks(assignment, programWorkouts)
   const start = assignment?.start_date || null
   const upcoming = !!start && start > today
   const ids = new Set((programWorkouts ?? []).map((pw) => pw.id))
@@ -410,7 +418,7 @@ export function programProgress({ assignment, programWorkouts, workoutLogs, toda
   const rawWeek = start && !upcoming ? Math.floor(daysBetween(start, today) / 7) + 1 : null
   const done = (workoutLogs ?? []).filter((l) => ids.has(l.program_workout_id) && l.logged_at && since(toLocalDateStr(new Date(l.logged_at)))).length
   const total = planSessionCount(perWeek, weeks)
-  const end = start ? planEndDate(start, weeks) : null
+  const end = start ? assignmentEndDate(assignment, programWorkouts) : null
   return { perWeek, weeks, week: rawWeek ? Math.min(rawWeek, weeks) : null, upcoming, done: total ? Math.min(done, total) : done, total, start, end }
 }
 

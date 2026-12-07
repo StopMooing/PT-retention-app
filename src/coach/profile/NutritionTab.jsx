@@ -6,6 +6,7 @@ import { Button, Ring, Segmented, Chip } from '../../ui'
 import { Panel, UnitInput, Bar, LineChart } from './parts'
 import { dayNutrition, dayOf, daysSince, addDays, toLocalDateStr, formatDate, formatMl } from '../lib'
 import { mealItems } from '../../lib/meals'
+import { calorieBand } from '../../client/metrics'
 import { fetchClientPlan, fetchPlans, fetchPlanItems, fetchRecipes, planDay } from '../../lib/mealLibrary'
 import { DAY_TYPES, planDayType, formatServes } from '../../lib/recipes'
 import RecipeSheet from '../../client/RecipeSheet'
@@ -25,11 +26,7 @@ const MACROS = [
 ]
 const MEAL_ORDER = ['breakfast', 'lunch', 'dinner', 'snack', 'other']
 
-function band(cal, target) {
-  if (!target || !cal) return null
-  if (cal >= target * 0.9 && cal <= target * 1.1) return 'hit'
-  return cal < target * 0.9 ? 'under' : 'over'
-}
+const band = calorieBand
 
 // The ready-made meal plan the client is on (picked by them in the app, or by the coach).
 function useChosenPlan(clientId) {

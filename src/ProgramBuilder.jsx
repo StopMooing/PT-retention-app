@@ -7,7 +7,7 @@ import { Loading, Toast, BackLink, Select, TextArea, Toggle } from './tools/kit'
 import { useToast } from './tools/useToast'
 import { toLocalDateStr } from './tools/dates'
 import StartPlanFields from './lib/StartPlanFields'
-import { programPlan, planWeeks, daysPerWeek, builtWeeks, defaultStartDate, defaultTrainingDays, planReady, PAST_START_NOTE } from './lib/schedule.js'
+import { programPlan, planWeeks, planEndDate, daysPerWeek, builtWeeks, defaultStartDate, defaultTrainingDays, planReady, PAST_START_NOTE } from './lib/schedule.js'
 import { prescriptionText, supersets } from './lib/setTargets.js'
 import { estMinutes } from './client/metrics'
 import WorkoutEditor from './coach/WorkoutEditor'
@@ -97,6 +97,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
   const [assignCurrent, setAssignCurrent] = useState(null)
   // Local date, not UTC: toISOString() gives yesterday's date before 9:30am in Adelaide
   const [assignStartDate, setAssignStartDate] = useState(() => defaultStartDate(toLocalDateStr()))
+  const [assignWeeks, setAssignWeeks] = useState(null) // null: the program's own length
   const [assignDays, setAssignDays] = useState([])
   const [assignLoading, setAssignLoading] = useState(false)
   const [assignError, setAssignError] = useState('')
@@ -210,6 +211,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     setAssignClientId('')
     setAssignCurrent(null)
     setAssignStartDate(defaultStartDate(toLocalDateStr()))
+    setAssignWeeks(null)
     setAssignDays(defaultTrainingDays(daysPerWeek(workoutDays)))
     setSheet('assign')
   }
@@ -241,6 +243,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
         return
       }
     }
+    const blockWeeks = assignWeeks || planWeeks(selectedProgram, workoutDays)
     // The client gets their own copy, so changing it for them never touches this one.
     const { id: copyId } = await copyForClient(selectedProgram.id, assignClientId)
     const { data: copyDays } = copyId ? await supabase.from('program_workouts').select('*').eq('program_id', copyId) : { data: null }
@@ -249,6 +252,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
       client_id:   assignClientId,
       assigned_by: authUser.id,
       start_date:  assignStartDate,
+      end_date:    planEndDate(assignStartDate, blockWeeks),
       is_active:   true,
     }) : { error: true }
     if (error) {
@@ -259,7 +263,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
       return
     }
     const days = (copyDays ?? []).sort(byWeekDay)
-    const plan = programPlan({ days, weeks: planWeeks(selectedProgram, days), startDate: assignStartDate, trainingDays: assignDays })
+    const plan = programPlan({ days, weeks: blockWeeks, startDate: assignStartDate, trainingDays: assignDays })
     const { error: planError } = await insertPlannedSessions({ clientId: assignClientId, createdBy: authUser.id, plan })
     // A failed clear is only logged (inside clearUpcoming); the new program is already on.
     for (const programId of new Set((previous ?? []).map(a => a.program_id))) {
@@ -694,7 +698,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
   )
 
   const assignReady = workoutDays.length > 0
-    ? planReady({ dayCount: daysPerWeek(workoutDays), startDate: assignStartDate, trainingDays: assignDays, minDate: null })
+    ? planReady({ dayCount: daysPerWeek(workoutDays), startDate: assignStartDate, trainingDays: assignDays, minDate: null }) && (assignWeeks ?? 1) > 0
     : !!assignStartDate
   const assignSheet = (
     <Sheet
@@ -722,7 +726,8 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
         {workoutDays.length > 0 ? (
           <StartPlanFields
             dayCount={daysPerWeek(workoutDays)}
-            weeks={planWeeks(selectedProgram, workoutDays)}
+            weeks={assignWeeks ?? planWeeks(selectedProgram, workoutDays)}
+            onWeeks={setAssignWeeks}
             startDate={assignStartDate}
             onStartDate={setAssignStartDate}
             trainingDays={assignDays}
@@ -1055,27 +1060,21 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
         <>
           {!single && (
             <div className="flex flex-col gap-2">
-              <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Weeks">
-                {Array.from({ length: weeks }, (_, i) => i + 1).map(w => (
-                  <button
-                    key={w} role="tab" aria-selected={w === shownWeek} onClick={() => setWeek(w)}
-                    className={`h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${w === shownWeek ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted hover:text-ink'}`}
-                  >
-                    Week {w}
-                  </button>
-                ))}
-                {!readOnly && (
-                  <button
-                    onClick={() => { setProgression('same'); setSheet('week') }}
-                    className="h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 border border-dashed border-line-strong text-ink hover:bg-surface-2 inline-flex items-center gap-1.5"
-                  >
-                    <Plus size={16} /> Add week
-                  </button>
-                )}
-              </div>
+              {weeks > 1 && (
+                <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Weeks">
+                  {Array.from({ length: weeks }, (_, i) => i + 1).map(w => (
+                    <button
+                      key={w} role="tab" aria-selected={w === shownWeek} onClick={() => setWeek(w)}
+                      className={`h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${w === shownWeek ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted hover:text-ink'}`}
+                    >
+                      Week {w}
+                    </button>
+                  ))}
+                </div>
+              )}
               <p className="text-[13px] text-muted">
                 {weeks === 1
-                  ? `This week repeats for all ${plural(planWeeks(selectedProgram, workoutDays), 'week')} on the client's calendar.${readOnly ? '' : ' Add a week to change sets, weights or reps week by week.'}`
+                  ? `These sessions repeat every week of the block.${readOnly ? '' : " To change sets or weights week by week, use Progress on a session in the client's Training tab."}`
                   : `Week ${shownWeek} of ${weeks}. Clients do each week once, in order.`}
               </p>
             </div>

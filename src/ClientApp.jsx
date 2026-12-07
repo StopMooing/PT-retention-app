@@ -25,6 +25,8 @@ import ProgressTab from './client/ProgressTab'
 import MessagesTab from './client/MessagesTab'
 import ProfileSheet from './client/ProfileSheet'
 import ResourcesPage from './client/ResourcesPage'
+import { exercisesForWeek } from './lib/setTargets.js'
+import { blockWeekOf } from './lib/schedule.js'
 
 const EMPTY = []
 
@@ -249,6 +251,14 @@ export default function ClientApp() {
     () => ({ ...onDemand.exercises, ...allProgramExercises, ...workoutExercises }),
     [onDemand.exercises, allProgramExercises, workoutExercises],
   )
+  // A session's exercises with that week of the block's sets (the coach can change sets week
+  // by week). Kept stable while the session is open.
+  const assignStart = assignment?.start_date ?? null
+  const weekExercises = (sw) => (sw ? exercisesForWeek(exerciseMap[sw.program_workout_id] ?? EMPTY, blockWeekOf(assignStart, sw.scheduled_date)) : EMPTY)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const loggingExercises = useMemo(() => weekExercises(loggingWorkout), [loggingWorkout, exerciseMap, assignStart])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const previewExercises = useMemo(() => weekExercises(previewWorkout), [previewWorkout, exerciseMap, assignStart])
 
   const clientId = client?.id
   // After the client starts or stops a program.
@@ -435,7 +445,7 @@ export default function ClientApp() {
       <WorkoutLogging
         scheduledWorkout={loggingWorkout}
         existingLog={loggingWorkout._existingLog ?? null}
-        exercises={exerciseMap[loggingWorkout.program_workout_id] ?? EMPTY}
+        exercises={loggingExercises}
         client={client}
         onBack={(opts) => leaveWorkout(loggingWorkout, opts)}
         onComplete={handleWorkoutDone}
@@ -446,7 +456,7 @@ export default function ClientApp() {
       <WorkoutPreview
         eyebrow={previewWorkout.scheduled_date ? formatDateLabel(previewWorkout.scheduled_date) : ''}
         title={workoutName(previewWorkout)}
-        exercises={exerciseMap[previewWorkout.program_workout_id] ?? EMPTY}
+        exercises={previewExercises}
         customContent={previewWorkout._isCustom || !previewWorkout.program_workout_id ? (previewWorkout._customWorkout?.content || previewWorkout.saved_workouts?.content || '') : null}
         onBack={() => setPreviewWorkout(null)}
         footer={<Button size="lg" block onClick={() => { beginSession(previewWorkout); setPreviewWorkout(null) }}><Dumbbell size={20} /> Start workout</Button>}

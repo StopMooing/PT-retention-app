@@ -2,7 +2,7 @@
 // Same scheduled_workouts shape the coach's calendar reads (program_workout_id or
 // custom_workout_id, created_by = the client's own user id).
 import { supabase } from '../supabase'
-import { programPlan, planWeeks } from '../lib/schedule.js'
+import { programPlan, planWeeks, planEndDate } from '../lib/schedule.js'
 import { insertPlannedSessions, clearUpcoming } from '../lib/planWrites'
 
 // Stop a program the client started themselves. Its sessions from today on that haven't
@@ -39,7 +39,7 @@ export async function startProgram({ client, program, current, startDate, traini
   }
   const { data: created, error } = await supabase
     .from('program_assignments')
-    .insert({ client_id: client.id, program_id: program.id, assigned_by: client.user_id, start_date: startDate, is_active: true })
+    .insert({ client_id: client.id, program_id: program.id, assigned_by: client.user_id, start_date: startDate, end_date: planEndDate(startDate, planWeeks(program)), is_active: true })
     .select('id')
     .single()
   if (error) {

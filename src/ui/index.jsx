@@ -198,8 +198,8 @@ export function Avatar({ name = '', src, size = 40, className }) {
 }
 
 /* Bottom sheet on phones, centred dialog on wider screens. actions: optional buttons in
-   the header, before the close button. */
-export function Sheet({ open, onClose, title, children, footer, actions }) {
+   the header, before the close button. wide: a wider dialog on bigger screens (grids). */
+export function Sheet({ open, onClose, title, children, footer, actions, wide = false }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
@@ -219,7 +219,7 @@ export function Sheet({ open, onClose, title, children, footer, actions }) {
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full sm:max-w-md max-h-[90vh] flex flex-col bg-surface rounded-t-[24px] sm:rounded-[24px] border border-line shadow-xl animate-[sheet-up_340ms_cubic-bezier(.2,.8,.2,1)] sm:animate-[sheet-pop_260ms_cubic-bezier(.2,.8,.2,1)]"
+        className={`relative w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90vh] flex flex-col bg-surface rounded-t-[24px] sm:rounded-[24px] border border-line shadow-xl animate-[sheet-up_340ms_cubic-bezier(.2,.8,.2,1)] sm:animate-[sheet-pop_260ms_cubic-bezier(.2,.8,.2,1)]`}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
