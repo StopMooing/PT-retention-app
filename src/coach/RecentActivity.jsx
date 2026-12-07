@@ -10,7 +10,7 @@ import { Card } from '../ui'
 import { firstName, messageTime, sessionFelt } from './lib'
 
 const DAYS = 7
-const SHOW = 5
+const SHOW = 8
 
 export default function RecentActivity({ clients, checkins, personalBests, onOpen }) {
   const [rows, setRows] = useState(null)

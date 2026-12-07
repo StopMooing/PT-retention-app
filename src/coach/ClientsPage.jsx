@@ -17,7 +17,7 @@ import { fetchAllPages } from '../lib/exerciseLibrary'
 import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
-const PER_PAGE = 25
+const PER_PAGE = 5
 // Worst first when sorting by status.
 const STATUS_ORDER = { 'At Risk': 0, Drifting: 1, New: 2, Engaged: 3, Paused: 4 }
 
