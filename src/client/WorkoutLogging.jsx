@@ -4,9 +4,9 @@
 // session updates it in place. AI workouts have their exercise names matched with
 // resolve_exercise_ids. Ticked sets are kept as a draft on the phone until saved.
 import { useState, useEffect, useMemo } from 'react'
-import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator } from 'lucide-react'
+import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator, Weight } from 'lucide-react'
 import { supabase } from '../supabase'
-import { Button, Card, Chip, Sheet, Hero, Ring } from '../ui'
+import { Button, Card, Chip, Sheet, Hero } from '../ui'
 import { ShareSheet } from './ShareStory'
 import ExerciseInfoSheet from './ExerciseInfoSheet'
 import SwapSheet from './SwapSheet'
@@ -16,6 +16,9 @@ import { toLocalDateStr } from './dates'
 import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
 import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
+import { sessionRecords, liftedLike } from '../lib/sessionRecords.js'
+import { effortWord } from '../lib/effort.js'
+import { fetchAllPages } from '../lib/exerciseLibrary.js'
 import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
 
 const EMPTY = []
@@ -90,10 +93,8 @@ function clearDraft(swId) {
 
 /* ---------- Finished screen ---------- */
 
-const FEEL = ['Easy', 'Steady', 'Solid', 'Hard', 'All out']
-
-/* "How did that feel?" Saves a 1 to 5 rating and an optional note onto the session that
-   was just saved. Skip-able: leaving without it changes nothing. */
+/* "How hard was that?" A 1 to 10 slider (session RPE) and an optional note, saved onto the
+   session that was just saved. Skip-able: leaving without it changes nothing. */
 function SessionFeel({ logId, coachName, hasCoach }) {
   const [rating, setRating] = useState(0)
   const [note, setNote] = useState('')
@@ -105,9 +106,9 @@ function SessionFeel({ logId, coachName, hasCoach }) {
     setState('saving')
     const { error } = await supabase
       .from('workout_logs')
-      .update({ session_rating: rating || null, notes: note.trim().slice(0, 1000) || null })
+      .update({ session_rpe: rating || null, notes: note.trim().slice(0, 1000) || null })
       .eq('id', logId)
-    if (error) console.error('Session rating error:', error)
+    if (error) console.error('Session effort error:', error)
     setState(error ? 'error' : 'saved')
   }
 
@@ -121,24 +122,23 @@ function SessionFeel({ logId, coachName, hasCoach }) {
   }
   return (
     <div>
-      <p className="text-[15px] font-semibold text-ink">How did that feel?</p>
-      <div className="grid grid-cols-5 gap-1.5 mt-2.5" role="radiogroup" aria-label="How did that feel?">
-        {FEEL.map((label, i) => {
-          const n = i + 1
-          const on = rating === n
-          return (
-            <button
-              key={label}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setRating(on ? 0 : n)}
-              className={cx('h-11 rounded-[14px] border text-[13px] font-semibold whitespace-nowrap transition-colors', on ? 'bg-ink text-bg border-ink' : 'border-line-strong text-ink hover:bg-surface-2')}
-            >
-              {label}
-            </button>
-          )
-        })}
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor="session-effort" className="text-[15px] font-semibold text-ink">How hard was that?</label>
+        <p className="text-[15px] font-bold text-ink tabular-nums" aria-hidden="true">
+          {rating ? <>{rating}<span className="text-muted font-semibold">/10</span> <span className="font-semibold">{effortWord(rating)}</span></> : <span className="text-muted font-semibold">Slide to rate</span>}
+        </p>
+      </div>
+      <input
+        id="session-effort"
+        type="range" min={1} max={10} step={1}
+        value={rating || 5}
+        aria-valuetext={rating ? `${rating} out of 10, ${effortWord(rating)}` : 'Not rated yet'}
+        onChange={(e) => setRating(Number(e.target.value))}
+        onPointerDown={(e) => !rating && setRating(Number(e.currentTarget.value))}
+        className={cx('effort-slider w-full mt-3', !rating && 'opacity-60')}
+      />
+      <div className="flex justify-between text-[12px] font-semibold text-muted mt-1 px-0.5" aria-hidden="true">
+        <span>1 Easy</span><span>5 Solid</span><span>10 All out</span>
       </div>
       {(rating > 0 || note) && (
         <textarea
@@ -147,7 +147,7 @@ function SessionFeel({ logId, coachName, hasCoach }) {
           placeholder={hasCoach ? `Anything for ${who}? Optional.` : 'Any notes? Optional.'}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="mt-2.5 w-full rounded-[14px] border border-line-strong bg-surface text-ink placeholder:text-faint px-4 py-3 outline-none focus:border-accent resize-none"
+          className="mt-3 w-full rounded-[14px] border border-line-strong bg-surface text-ink placeholder:text-faint px-4 py-3 outline-none focus:border-accent resize-none"
         />
       )}
       {state === 'error' && <p role="alert" className="text-[13px] font-semibold text-bad mt-2">Couldn't save that. Your session is still saved.</p>}
@@ -160,30 +160,83 @@ function SessionFeel({ logId, coachName, hasCoach }) {
   )
 }
 
-// "6,240" kg reads better as "6.2t" once it passes a tonne.
-function fmtLifted(kg) {
-  const v = Math.round(kg)
-  return v >= 1000 ? { value: `${(v / 1000).toFixed(1).replace(/\.0$/, '')}t`, label: 'lifted' } : { value: v.toLocaleString('en-AU'), label: 'kg lifted' }
+const kgText = (kg) => `${Math.round(kg).toLocaleString('en-AU')} kg`
+
+// Tap to reveal the session's total, counting up, with what it weighs about the same as.
+function LiftedReveal({ totalVolume, seed }) {
+  const [shown, setShown] = useState(null) // null until tapped, then the number counting up
+  const like = liftedLike(totalVolume, seed)
+  function reveal() {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (still) { setShown(totalVolume); return }
+    const start = performance.now()
+    const step = (t) => {
+      const p = Math.min(1, (t - start) / 1100)
+      setShown(totalVolume * (1 - Math.pow(1 - p, 3)))
+      if (p < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+  if (shown === null) {
+    return (
+      <button type="button" onClick={reveal} className="w-full text-left">
+        <Hero className="flex items-center gap-4">
+          <span className="w-12 h-12 rounded-full bg-hero-chip flex items-center justify-center shrink-0"><Weight size={22} /></span>
+          <span className="min-w-0">
+            <span className="block font-display text-[26px] leading-tight">Tap to see what you lifted</span>
+            <span className="block text-[14px] text-hero-muted mt-0.5">Every set added up.</span>
+          </span>
+        </Hero>
+      </button>
+    )
+  }
+  return (
+    <Hero aria-live="polite">
+      <p className="text-[14px] text-hero-muted">You lifted</p>
+      <p className="font-display text-[clamp(44px,13vw,60px)] leading-none tabular-nums mt-1">{kgText(shown)}</p>
+      {like && <p className="text-[16px] font-semibold mt-2">{like}</p>}
+    </Hero>
+  )
 }
 
-function weekLine(week, streak) {
-  const left = week.scheduled - week.done
-  const streakBit = streak > 1 ? `That makes ${streak} weeks in a row. ` : ''
-  if (week.scheduled > 0 && left > 0) return `${streakBit}${left === 1 ? 'One more' : `${left} more`} this week and the week is yours.`
-  return `${streakBit}The ring stays open, there is always next week.`
+function RecordCard({ rec }) {
+  const [main, ...more] = rec.lines
+  return (
+    <section className="rounded-[24px] bg-tan text-on-tan px-4 py-4">
+      <div className="flex items-center gap-3.5">
+        <Trophy size={28} className="shrink-0" />
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-semibold opacity-80">{main.label}</p>
+          <p className="text-[16px] font-bold truncate">{rec.exerciseName}</p>
+          <p className="text-[13px] font-semibold opacity-80 tabular-nums">Up from {main.previous.toLocaleString('en-AU')} {main.unit}</p>
+        </div>
+        <p className="font-display text-[32px] leading-none tabular-nums shrink-0">
+          {main.value.toLocaleString('en-AU')}<span className="text-[16px]"> {main.unit}</span>
+        </p>
+      </div>
+      {more.length > 0 && (
+        <ul className="mt-3 pt-3 border-t border-current/15 space-y-1">
+          {more.map((l) => (
+            <li key={l.kind} className="flex justify-between gap-3 text-[14px] font-semibold tabular-nums">
+              <span className="opacity-80">{l.label}</span>
+              <span>{l.value.toLocaleString('en-AU')} {l.unit} <span className="opacity-70">(was {l.previous.toLocaleString('en-AU')})</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }
 
-export function WorkoutComplete({ workoutName, stats, week, streak = 0, onDone, coachName, hasCoach }) {
-  const { newPBs = [], totalVolume = 0, setsCompleted = 0, exerciseCount = 0, logId = null } = stats || {}
+export function WorkoutComplete({ workoutName, stats, onDone, coachName, hasCoach }) {
+  const { records = [], firsts = [], totalVolume = 0, setsCompleted = 0, exerciseCount = 0, logId = null } = stats || {}
   const [sharing, setSharing] = useState(null)
-  const lifted = totalVolume > 0 ? fmtLifted(totalVolume) : null
   const tiles = [
-    { label: setsCompleted === 1 ? 'set ticked' : 'sets ticked', value: setsCompleted },
-    { label: exerciseCount === 1 ? 'exercise' : 'exercises', value: exerciseCount },
-    lifted,
-  ].filter(Boolean)
-  const wk = week && week.scheduled > 0 ? week : null
-  const firstPB = newPBs[0]
+    { label: exerciseCount === 1 ? 'movement' : 'movements', value: exerciseCount },
+    { label: setsCompleted === 1 ? 'set completed' : 'sets completed', value: setsCompleted },
+  ]
+  const first = records[0]
+  const sharePB = first ? { exerciseName: first.exerciseName, value: first.lines[0].value, unit: first.lines[0].unit, previous: first.lines[0].previous } : null
   return (
     <Overlay z="z-50">
       <div className="flex-1 overflow-y-auto px-5 pt-14 pb-6 space-y-5">
@@ -192,46 +245,32 @@ export function WorkoutComplete({ workoutName, stats, week, streak = 0, onDone, 
           <h1 className="font-display text-[clamp(56px,17vw,76px)] leading-[0.86] tracking-[-1px] text-ink mt-2">Done.<br />Not finished.</h1>
         </div>
 
-        <Hero className="flex items-center gap-4">
-          <Ring value={wk ? wk.done / wk.scheduled : 1} size={84} stroke={10} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)" />
-          <div className="min-w-0">
-            <p className="font-display text-[26px] leading-tight">{wk ? `${wk.done} of ${wk.scheduled} this week` : 'Another one in the bank'}</p>
-            <p className="text-[14px] leading-snug text-hero-muted mt-0.5">{weekLine(wk || { scheduled: 0, done: 0 }, streak)}</p>
-          </div>
-        </Hero>
-
-        <div className={`grid gap-3 ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className="grid grid-cols-2 gap-3">
           {tiles.map((t) => (
             <div key={t.label} className="border-l-2 border-line-strong pl-3">
-              <p className="font-display text-[30px] leading-none text-ink tabular-nums">{t.value}</p>
-              <p className="text-[13px] text-muted mt-1">{t.label}</p>
+              <p className="font-display text-[34px] leading-none text-ink tabular-nums">{t.value}</p>
+              <p className="text-[14px] text-muted mt-1">{t.label}</p>
             </div>
           ))}
         </div>
 
-        {newPBs.map((pb, i) => {
-          return (
-            <section key={i} className="flex items-center gap-3.5 rounded-[24px] bg-tan text-on-tan px-4 py-4">
-              <Trophy size={28} className="shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold opacity-80">{pb.type === '1rm' ? 'New best estimated 1RM' : pb.type === 'volume' ? 'New best volume on this lift' : pb.type === 'best_set' ? 'New best set' : 'New personal best'}</p>
-                <p className="text-[16px] font-bold truncate">{pb.exerciseName}</p>
-                {pb.previous > 0 && <p className="text-[13px] font-semibold opacity-80 tabular-nums">Up from {pb.previous} {pb.unit}</p>}
-              </div>
-              <p className="font-display text-[32px] leading-none tabular-nums shrink-0">
-                {pb.value}<span className="text-[16px]"> {pb.unit}</span>
-              </p>
-            </section>
-          )
-        })}
+        {totalVolume > 0 && <LiftedReveal totalVolume={totalVolume} seed={logId || workoutName} />}
+
+        {records.map((rec) => <RecordCard key={rec.exerciseId} rec={rec} />)}
+
+        {firsts.length > 0 && (
+          <p className="text-[14px] text-muted leading-snug">
+            First time logged: {firsts.join(', ')}. That's your starting point to beat next time.
+          </p>
+        )}
 
         <SessionFeel logId={logId} coachName={coachName} hasCoach={hasCoach} />
       </div>
       <div className="shrink-0 px-5 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] space-y-2.5">
-        {firstPB && (
-          <Button size="lg" block onClick={() => setSharing(firstPB)}><Share2 size={18} /> Share to my story</Button>
+        {sharePB && (
+          <Button size="lg" block onClick={() => setSharing(sharePB)}><Share2 size={18} /> Share to my story</Button>
         )}
-        <Button size="lg" block variant={firstPB ? 'secondary' : 'primary'} onClick={onDone}>Back to home</Button>
+        <Button size="lg" block variant={sharePB ? 'secondary' : 'primary'} onClick={onDone}>Back to home</Button>
       </div>
       <ShareSheet pb={sharing} onClose={() => setSharing(null)} />
     </Overlay>
@@ -271,6 +310,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
 
   const isEditing = !!existingLog?.id
   const [setData, setSetData] = useState(() => (isEditing ? {} : readDraft(scheduledWorkout.id) || {}))
+  const [needReps, setNeedReps] = useState(null) // "rowKey-set" of a set that needs its reps typed
   const [completing, setCompleting] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -498,8 +538,17 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }
     if (current.reps === undefined || current.reps === '') {
       const r = pureNumber(target.reps) ? target.reps : prevSet?.reps || null
+      // A target with no number in it ("Max", "AMRAP") and nothing from last time: the reps
+      // have to be typed, or the set would save as 0 reps.
+      const timed = /^\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(String(target.reps ?? ''))
+      if (!r && !timed && !/\d/.test(String(target.reps ?? ''))) {
+        setNeedReps(`${rowKey}-${setNumber}`)
+        document.querySelector(`[data-reps="${rowKey}-${setNumber}"]`)?.focus()
+        return
+      }
       if (r) updateSet(rowKey, setNumber, 'reps', String(r))
     }
+    setNeedReps(null)
     updateSet(rowKey, setNumber, 'done', true)
     const mark = superMarks[ex.id]
     const rest = mark && !mark.last ? 0 : target.rest_seconds ?? ex.rest_seconds
@@ -674,6 +723,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     const currentBests = !isEditing && liftIds.length
       ? supabase.from('personal_bests').select('exercise_id, pb_type, value').eq('client_id', client.id).in('exercise_id', liftIds).then((r) => r)
       : null
+    // Every earlier set of these lifts, read before this session is saved, for the records.
+    const earlierSets = !isEditing && liftIds.length
+      ? fetchAllPages((from, to) => supabase.from('workout_set_logs').select('exercise_id, weight_kg, reps_completed, workout_log_id')
+        .eq('client_id', client.id).in('exercise_id', liftIds).order('id').range(from, to))
+      : null
     const base = { client_id: client.id, scheduled_workout_id: scheduledWorkout.id }
     let logId = existingLog?.id ?? null
 
@@ -726,23 +780,30 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }
 
     // Saved. Personal bests are extra: a problem there is logged, never blocks the session.
-    let newPBs = []
+    // The stored bests (personal_bests) are kept up to date for the PB lists; what the
+    // finished screen celebrates comes from the logged sets themselves (sessionRecords).
+    let records = { records: [], firsts: [] }
     try {
       if (isEditing) await reconcilePBsForExercises(byExercise.map((e) => e.exerciseId))
-      else if (currentBests) newPBs = await updatePBs(byExercise, currentBests)
+      else {
+        if (currentBests) await updatePBs(byExercise, currentBests)
+        const { data: earlier, error: earlierErr } = await earlierSets
+        if (earlierErr) console.error('Earlier sets read error:', earlierErr)
+        else records = sessionRecords(byExercise, earlier)
+      }
     } catch (e) {
       console.error('Personal bests error:', e)
     }
     clearDraft(scheduledWorkout.id)
     setCompleting(false)
-    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { newPBs, totalVolume, setsCompleted: setRows.length, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId })
+    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: records.records, firsts: records.firsts, totalVolume, setsCompleted: setRows.length, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId })
   }
 
   // AI workout whose plan could not be read: log it as done without sets.
   async function handleCompleteCustom() {
     // Already logged: nothing more to save, and never a second log for the same session.
     if (isEditing) {
-      onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { newPBs: [], totalVolume: 0, setsCompleted: 0, exerciseCount: 0, workoutName, edited: true, logId: existingLog.id })
+      onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: [], firsts: [], totalVolume: 0, setsCompleted: 0, exerciseCount: 0, workoutName, edited: true, logId: existingLog.id })
       return
     }
     setCompleting(true)
@@ -758,7 +819,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }
     clearDraft(scheduledWorkout.id)
     setCompleting(false)
-    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { newPBs: [], totalVolume: 0, setsCompleted: 0, exerciseCount: 0, workoutName, logId: log.id })
+    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: [], firsts: [], totalVolume: 0, setsCompleted: 0, exerciseCount: 0, workoutName, logId: log.id })
   }
 
   const exDoneOf = (ex) => loggable(ex) && Array.from({ length: setsOf(ex, setData[ex.id]) }, (_, i) => setData[ex.id]?.[i + 1]?.done).every(Boolean)
@@ -907,7 +968,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         className={inputCls(isDone)}
                       />
                       <input
-                        type="text" inputMode="numeric" aria-label={`Set ${setNum} reps`}
+                        type="text" inputMode="numeric" aria-label={`Set ${setNum} reps`} data-reps={`${rowKey}-${setNum}`}
                         placeholder={target.reps || (prevSet?.reps ? `${prevSet.reps}` : '')}
                         value={setInfo.reps || ''}
                         onChange={(e) => { const v = e.target.value; if (v === '' || (parseInt(v, 10) >= 0 && parseInt(v, 10) <= 100)) updateSet(rowKey, setNum, 'reps', v) }}
@@ -924,6 +985,9 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                       >
                         <Check size={18} strokeWidth={3} />
                       </button>
+                      {needReps === `${rowKey}-${setNum}` && !isDone && (
+                        <p role="alert" className="col-span-5 text-right text-[13px] font-semibold text-warn -mt-0.5">Type how many reps you did, then tick.</p>
+                      )}
                     </div>
                   )
                 })}

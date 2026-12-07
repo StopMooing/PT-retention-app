@@ -24,7 +24,7 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
     const since = new Date(Date.now() - DAYS * 86400000).toISOString()
     Promise.all([
       supabase.from('workout_logs')
-        .select('id, client_id, completed_at, logged_at, session_rating, scheduled_workout_id, program_workouts(name), scheduled_workouts(saved_workouts(name))')
+        .select('id, client_id, completed_at, logged_at, session_rating, session_rpe, scheduled_workout_id, program_workouts(name), scheduled_workouts(saved_workouts(name))')
         .in('client_id', ids).eq('completed', true).gte('logged_at', since)
         .order('logged_at', { ascending: false }).limit(60)
         .then((r) => r.data ?? []),
@@ -53,7 +53,7 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
       out.push({
         id: `s-${l.id}`, client: byId[l.client_id], at: l.completed_at || l.logged_at, icon: pbs ? Trophy : Dumbbell, win: pbs > 0,
         title: `finished ${name}`,
-        body: [sessionFelt(l.session_rating), pbs === 1 ? '1 new personal best' : pbs > 1 ? `${pbs} new personal bests` : ''].filter(Boolean).join(' · '),
+        body: [sessionFelt(l), pbs === 1 ? '1 new personal best' : pbs > 1 ? `${pbs} new personal bests` : ''].filter(Boolean).join(' · '),
       })
     }
     for (const c of checkins ?? []) {

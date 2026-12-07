@@ -3,6 +3,7 @@
 // came back, breaks, progress photos and the coach's notes. buildTimeline is plain data in,
 // plain data out; TimelineTab draws it. formatDay turns a YYYY-MM-DD into words.
 import { dailyLine, checkinNote } from '../lib/messages.js'
+import { effortLine } from '../lib/effort.js'
 
 const KG = (w) => `${Number(w).toFixed(1).replace(/\.0$/, '')} kg`
 const CUT = (t, n = 140) => (t && t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t || '')
@@ -11,7 +12,6 @@ const KIND_LINE = {
   missed: 'about missed sessions', quiet: 'after a quiet week', away: 'after time away', checkin: 'about their check-in',
   program: 'about their next block', followup: 'to follow up', welcome: 'to welcome them back', general: '',
 }
-const RATING = { 1: 'Easy', 2: 'Steady', 3: 'Solid', 4: 'Hard', 5: 'All out' }
 
 // Each event: { at (ISO time or YYYY-MM-DD), group, type, title, body }.
 // group is what the filter chips use: training, checkins, messages, body, coach.
@@ -31,7 +31,7 @@ export function buildTimeline({
     out.push({
       at: l.completed_at || l.logged_at, group: 'training', type: 'session',
       title: `Finished ${name}`,
-      body: [l.session_rating ? `Felt ${RATING[l.session_rating] ?? ''}` : '', ...sw.map((s) => `Swapped ${s.from} for ${s.to}`)].filter(Boolean).join('. '),
+      body: [effortLine(l), ...sw.map((s) => `Swapped ${s.from} for ${s.to}`)].filter(Boolean).join('. '),
     })
   }
 

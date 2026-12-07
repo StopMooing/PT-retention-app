@@ -279,9 +279,9 @@ function History({ client, clientName = '', workoutLogs, scheduledWorkouts, work
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink truncate">{sched?._displayName ?? workoutNames?.[log.program_workout_id] ?? 'Workout'}</span>
                 <span className="block text-[13px] text-muted">{formatDate(log.logged_at, { weekday: 'short', day: 'numeric', month: 'short' })} · {relativeDay(log.logged_at)}{log.completed ? '' : ' · Not finished'}</span>
-                {(log.session_rating || note) && (
+                {(log.session_rating || log.session_rpe || note) && (
                   <span className="flex items-center gap-2 mt-1 min-w-0">
-                    {log.session_rating ? <Chip>{sessionFelt(log.session_rating)}</Chip> : null}
+                    {sessionFelt(log) ? <Chip>{sessionFelt(log)}</Chip> : null}
                     {note && !isOpen && <span className="text-[13px] text-ink truncate">"{note}"</span>}
                   </span>
                 )}

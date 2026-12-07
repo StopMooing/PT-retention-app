@@ -3,6 +3,7 @@
 
 import { logsForDate, foodTotals, checkinStatus } from '../client/metrics'
 import { assignmentWeeks, assignmentEndDate } from '../lib/schedule'
+import { effortLine } from '../lib/effort'
 
 // Day logic is always local time (Adelaide), never toISOString().
 export function toLocalDateStr(date = new Date()) {
@@ -425,8 +426,8 @@ export function feelingFlag(daily, today = toLocalDateStr()) {
   return null
 }
 
-/* ---------- Session rating (workout_logs.session_rating, 1 to 5) ---------- */
-const RATING_LABEL = { 1: 'Easy', 2: 'Steady', 3: 'Solid', 4: 'Hard', 5: 'All out' } // same words as the client's completion screen
-export function sessionFelt(rating) {
-  return rating ? `Felt: ${RATING_LABEL[rating] ?? ''} ${rating}/5` : ''
+/* ---------- How hard a session felt (1 to 10, lib/effort.js) ---------- */
+// Takes the session log (session_rpe, or an older session_rating 1 to 5).
+export function sessionFelt(log) {
+  return effortLine(log)
 }

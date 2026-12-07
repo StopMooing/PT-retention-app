@@ -366,7 +366,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
       <p className="text-[13px] text-muted -mt-1">{dateLabel}</p>
       <div className="flex flex-wrap items-center gap-2 mt-2.5">
         {completedLog && <Chip tone="accent"><CheckCircle2 size={13} /> Completed</Chip>}
-        {completedLog?.session_rating ? <Chip>{sessionFelt(completedLog.session_rating)}</Chip> : null}
+        {sessionFelt(completedLog) ? <Chip>{sessionFelt(completedLog)}</Chip> : null}
         {loggingMode && <Chip tone="solid">Logging live</Chip>}
         {estMinutes > 0 && <Chip><Clock size={13} /> About {estMinutes} min</Chip>}
         {exercises.length > 0 && <Chip><Dumbbell size={13} /> {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'}</Chip>}

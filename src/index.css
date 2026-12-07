@@ -299,3 +299,12 @@ html[data-demo] body {
   @keyframes need-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 }
+
+/* Session effort slider (finished screen): a thick track with a big thumb, in the mode's
+   own colours. */
+.effort-slider { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
+.effort-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 999px; }
+.effort-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: var(--line-strong); }
+.effort-slider::-moz-range-track { height: 10px; border-radius: 999px; background: var(--line-strong); }
+.effort-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 999px; background: var(--accent); border: 3px solid var(--tan); }
+.effort-slider::-moz-range-thumb { width: 26px; height: 26px; border-radius: 999px; background: var(--accent); border: 3px solid var(--tan); }
