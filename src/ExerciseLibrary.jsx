@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, ChevronRight, Pencil, Dumbbell, Trash2, Upload, Link2, PlayCircle } from 'lucide-react'
 import { supabase } from './supabase'
-import { fetchAllPages, matchesExercise } from './lib/exerciseLibrary'
+import { fetchAllPages, searchExercises } from './lib/exerciseLibrary'
 import { EQUIPMENT, CATEGORIES } from './lib/equipment'
 import { PageTitle, SectionLabel, Card, Button, Chip, Sheet, EmptyState, Field } from './ui'
 import { Loading, Toast, Select, TextArea, SearchBox, FilterChips } from './tools/kit'
@@ -327,11 +327,10 @@ export default function ExerciseLibrary({ user }) {
 
   useEffect(() => { fetchExercises() }, [fetchExercises])
 
-  const filtered = exercises
+  const filtered = searchExercises(exercises
     .filter(e => filter === 'All' || e.muscle_group === filter)
     .filter(e => !equipmentFilter || e.equipment === equipmentFilter)
-    .filter(e => matchesExercise(e, search))
-    .filter(e => !noVideo || !hasVideo(e.id))
+    .filter(e => !noVideo || !hasVideo(e.id)), search)
 
   async function handleSubmit(e) {
     e.preventDefault()

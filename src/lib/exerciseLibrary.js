@@ -30,11 +30,5 @@ export async function loadExerciseLibrary() {
 }
 export const cachedExerciseLibrary = () => cache
 
-// Search by words in any order, across the name and other names: "barbell bench" finds
-// "Bench Press (Barbell)", "db curl" finds an exercise with the other name "DB curl".
-export function matchesExercise(ex, query) {
-  const words = String(query ?? '').toLowerCase().split(/[\s()/,-]+/).filter(Boolean)
-  if (!words.length) return true
-  const texts = [ex.name, ...(ex.exercise_aliases ?? []).map((a) => a.alias)].map((t) => String(t ?? '').toLowerCase())
-  return texts.some((t) => words.every((w) => t.includes(w)))
-}
+// Search lives in exerciseSearch.js (closest match first); kept here for older imports.
+export { matchesExercise, searchExercises } from './exerciseSearch.js'
