@@ -2,7 +2,7 @@
 // the open thread side by side; on a phone the thread opens full screen with a back button.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, MessageSquare, Search, UserRound } from 'lucide-react'
+import { ChevronLeft, MessageSquare, Search, UserRound, Send, ChevronRight } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { fetchLatestActivity, fetchUnreadCounts } from '../../lib/messages'
 import { PageTitle, Card, Avatar, EmptyState, Mark, SectionLabel } from '../../ui'
@@ -112,12 +112,14 @@ export default function MessagesPage({ user }) {
   const q = search.trim().toLowerCase()
   const threads = clients
     .filter((c) => latest[c.id])
-    .sort((a, b) => (latest[a.id].created_at < latest[b.id].created_at ? 1 : -1))
+    // Unread first, then newest.
+    .sort((a, b) => (((unread[b.id] || 0) > 0) - ((unread[a.id] || 0) > 0)) || (latest[a.id].created_at < latest[b.id].created_at ? 1 : -1))
   const shown = q ? threads.filter((c) => c.full_name?.toLowerCase().includes(q)) : threads
   // Searching also finds clients with no messages yet, so the coach can start one.
   // Only clients who have joined: the others can't receive messages yet.
   const fresh = q ? clients.filter((c) => !latest[c.id] && c.user_id && c.full_name?.toLowerCase().includes(q)) : []
   const open = clients.find((c) => c.id === clientId) ?? null
+  const notOnApp = clients.filter((c) => !c.user_id).length
   const openThread = (id) => navigate(`/messages/${id}`)
 
   if (loading) {
@@ -140,6 +142,16 @@ export default function MessagesPage({ user }) {
           className="w-full h-11 pl-11 pr-4 rounded-full border border-line-strong bg-surface text-ink text-base md:text-[15px] placeholder:text-faint outline-none focus:border-accent transition-colors"
         />
       </label>
+      {notOnApp > 0 && !q && (
+        // Clients without an account can't message yet: say so once, with a way to invite them.
+        <button type="button" onClick={() => navigate('/clients')} className="mt-3 w-full flex items-center gap-3 px-4 py-3 rounded-[16px] bg-surface-2 text-left hover:opacity-90">
+          <Send size={16} className="text-muted shrink-0" />
+          <span className="min-w-0 flex-1 text-[13px] text-muted">
+            <span className="font-bold text-ink">{notOnApp} {notOnApp === 1 ? "client isn't" : "clients aren't"} on the app yet</span>, so they can't message you. Send their invite from Clients.
+          </span>
+          <ChevronRight size={16} className="text-faint shrink-0" />
+        </button>
+      )}
       <div className="mt-3 md:flex-1 md:min-h-0 md:overflow-y-auto md:-mx-1 md:px-1">
         {threads.length === 0 && !q ? (
           <Card>

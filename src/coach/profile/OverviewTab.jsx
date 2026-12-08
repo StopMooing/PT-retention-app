@@ -1,7 +1,7 @@
 // Overview: the latest check-in and reply first, then this week, habits and notes. Beside it,
 // who they are (goal, injuries, starting answers, tasks) and how they are tracking.
 import { Fragment, useState } from 'react'
-import { MessageSquare, Scale, Utensils, Plus, ChevronRight, Check, AlertCircle, Activity, Dumbbell } from 'lucide-react'
+import { MessageSquare, Scale, Utensils, Plus, ChevronRight, Check, AlertCircle, Activity, Dumbbell, CalendarDays, Smartphone } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
 import { Panel, CheckinCard, LineChart, UnitInput, Bar } from './parts'
 import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
@@ -11,6 +11,8 @@ import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
 import HabitsPanel from './HabitsPanel'
 import { GoalPanel, InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
+import { InviteButton } from '../clientParts'
+import { useLoggedExercises, isGenericName, sessionLabel } from './sessionLabels'
 
 const PERIODS = [
   { value: '14', label: '2 wks' },
@@ -18,7 +20,26 @@ const PERIODS = [
   { value: '90', label: '90 days' },
 ]
 
+// A client who hasn't set up the app yet: one card saying so, with their invite link, in
+// place of the empty check-in, daily check-in and food cards.
+function NotOnApp({ client }) {
+  const name = firstName(client.full_name)
+  return (
+    <Card className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <span className="flex items-center gap-3 flex-1 min-w-0">
+        <span className="w-11 h-11 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0"><Smartphone size={20} /></span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-bold text-ink">{name} isn't on the app yet</span>
+          <span className="block text-[13px] text-muted">Once they set up their account, their check-ins, food and how they're feeling show here.</span>
+        </span>
+      </span>
+      <InviteButton client={client} />
+    </Card>
+  )
+}
+
 function LatestCheckin({ checkins, client, reply }) {
+  if (checkins.length === 0 && !client.user_id) return <NotOnApp client={client} />
   if (checkins.length === 0) {
     return (
       <Card>
@@ -67,16 +88,28 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) 
 
   return (
     <div className="space-y-3 lg:space-y-4">
+      {planned === 0 ? (
+        // Nothing booked: a plain line, not an empty 0/0 ring.
+        <Card className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-[14px] bg-surface-2 text-muted flex items-center justify-center shrink-0"><CalendarDays size={20} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold text-ink">Nothing booked this week</span>
+            <span className="block text-[13px] text-muted">{[extra > 0 ? `${extra} unscheduled ${extra === 1 ? 'session' : 'sessions'} done.` : null, `${month} ${month === 1 ? 'session' : 'sessions'} this month.`].filter(Boolean).join(' ')}</span>
+          </span>
+          <Button size="sm" variant="secondary" onClick={() => onOpenTab('calendar')}>Fill the calendar</Button>
+        </Card>
+      ) : (
       <Hero className="flex items-center gap-5">
         <Ring value={planned ? done / planned : 0} size={112} stroke={12} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)">
           <span className="font-display text-[36px] leading-none tabular-nums">{done}<span className="text-[18px] text-hero-muted">/{planned}</span></span>
         </Ring>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[26px] leading-none">{planned ? 'This week' : 'Nothing scheduled this week'}</p>
+          <p className="font-display text-[26px] leading-none">This week</p>
           <p className="text-[14px] leading-snug text-hero-muted mt-1.5">{line}</p>
           <button onClick={() => onOpenTab('calendar')} className="mt-3 h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Calendar</button>
         </div>
       </Hero>
+      )}
       {week.length > 0 && (
         <Card padded={false} className="overflow-hidden">
           <ul className="divide-y divide-line">
@@ -112,6 +145,8 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) 
 // The last few finished sessions, newest first, so the coach sees what was actually done.
 function RecentSessions({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) {
   const done = workoutLogs.filter((l) => l.completed && l.logged_at).sort((a, b) => (a.logged_at < b.logged_at ? 1 : -1)).slice(0, 4)
+  const swOf = (log) => scheduledWorkouts.find((x) => x.id === log.scheduled_workout_id) ?? null
+  const logged = useLoggedExercises(done.filter((l) => isGenericName(swOf(l)?._displayName)).map((l) => l.id))
   if (done.length === 0) return null
   return (
     <Panel title="Recent sessions" icon={Dumbbell} padded={false} action={<Button variant="ghost" size="sm" onClick={() => onOpenTab('training')}>All</Button>}>
@@ -124,7 +159,7 @@ function RecentSessions({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenT
               <button onClick={() => sw && onOpenWorkout(sw, log)} disabled={!sw} className="w-full flex items-center gap-3 px-4 min-h-[56px] text-left hover:bg-surface-2 disabled:hover:bg-transparent transition-colors">
                 <span className="w-9 h-9 rounded-full bg-accent text-on-accent flex items-center justify-center shrink-0"><Check size={18} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink truncate">{sw?._displayName ?? 'Session'}</span>
+                  <span className="block font-semibold text-ink truncate">{sessionLabel(sw?._displayName ?? 'Session', log.id, logged)}</span>
                   <span className="block text-[13px] text-muted">{relativeDay(dayOf(log.logged_at))}{vol > 0 ? ` · ${vol.toLocaleString('en-AU')} kg moved` : ''}</span>
                 </span>
                 {sw && <ChevronRight size={18} className="text-faint shrink-0" />}
@@ -145,7 +180,9 @@ export function Weight({ weightLogs, onLogWeight }) {
 
   // Same series as the client's Progress tab: one weigh-in per day, 7-day rolling average.
   const from = addDays(toLocalDateStr(), -parseInt(period))
-  const shown = weightSeries(weightLogs).filter((p) => p.date >= from)
+  const series = weightSeries(weightLogs)
+  const shown = series.filter((p) => p.date >= from)
+  const last = series[series.length - 1] ?? null
   const shownAvg = shown.map((p) => p.avg)
   const latestAvg = shownAvg[shownAvg.length - 1]
   const change = shownAvg.length > 1 ? Math.round((shownAvg[shownAvg.length - 1] - shownAvg[0]) * 10) / 10 : null
@@ -171,7 +208,14 @@ export function Weight({ weightLogs, onLogWeight }) {
         </div>
       )}
       {shown.length === 0 ? (
-        <p className="text-[15px] text-muted py-4">No weigh-ins in this period.</p>
+        last ? (
+          <div className="py-2">
+            <p className="font-display text-[32px] leading-none text-ink tabular-nums">{last.weight}<span className="font-sans text-sm font-semibold text-muted ml-1">kg</span></p>
+            <p className="text-[13px] text-muted mt-1">Last weighed {formatDate(last.date, { day: 'numeric', month: 'short', year: 'numeric' })}. Nothing in this period.</p>
+          </div>
+        ) : (
+          <p className="text-[15px] text-muted py-4">No weigh-ins yet.</p>
+        )
       ) : (
         <>
           <div className="flex items-end justify-between gap-3 mb-3">
@@ -326,10 +370,10 @@ export default function OverviewTab(props) {
         <InjuriesPanel {...props} />
         <StartingAnswers clientId={props.client.id} />
         <CheckinTasks client={props.client} coachId={props.client.pt_id} />
-        <Feeling {...props} />
+        {(props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} />}
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />
-        <FoodToday {...props} />
+        {(props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
       </div>
     </div>
   )

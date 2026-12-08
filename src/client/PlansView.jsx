@@ -117,15 +117,18 @@ export default function PlansView({ plans, recipes, choice, startSex, startGoal,
 
       {note && <p className="text-[15px] text-muted px-1">{note}</p>}
 
+      {audience === 'coach' ? (
+        // Coaches get the sizing in one line; clients keep the fuller card.
+        <p className="text-[13px] text-muted px-1 @3xl:max-w-[760px]">Sized for {ref.label}, training 3 to 5 days a week. Clients change the serves to suit.</p>
+      ) : (
       <Card className="@3xl:max-w-[760px]">
         <p className="text-[17px] font-bold text-ink">Built for the average Australian</p>
         <p className="text-[15px] text-muted mt-1">
-          {audience === 'coach'
-            ? `These plans are sized for ${ref.label}, training 3 to 5 days a week (ABS National Health Survey). Clients who are bigger or smaller change the serves on any meal.`
-            : `These plans are sized for ${ref.label}, training 3 to 5 days a week (ABS National Health Survey). If you are bigger or smaller, change the serves on any meal.`}
+          {`These plans are sized for ${ref.label}, training 3 to 5 days a week (ABS National Health Survey). If you are bigger or smaller, change the serves on any meal.`}
         </p>
         <p className="text-[13px] text-muted mt-2">Mon, Wed and Fri share the same meals, so do Tue, Thu and Sat. Sunday is its own day.</p>
       </Card>
+      )}
 
       <Segmented value={sex} onChange={setSex} options={SEX} className="@3xl:max-w-[760px]" />
       <Segmented value={goal} onChange={setGoal} options={GOAL_OPTIONS} className="@3xl:max-w-[760px]" />

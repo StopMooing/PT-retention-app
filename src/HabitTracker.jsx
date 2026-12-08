@@ -286,6 +286,9 @@ export default function HabitTracker() {
 
   // ─── Client list (left on desktop, its own screen on a phone) ───
 
+  // Only clients who have habits; the rest are one line under the list.
+  const withHabits = clients.filter((c) => (clientHabitCounts[c.id] || 0) > 0 || c.id === selectedClient?.id)
+
   const clientList = (
     <div className={`${selectedClient ? 'hidden md:flex' : 'flex'} flex-col gap-3 min-w-0`}>
       {totalActiveHabits > 0 && (
@@ -307,10 +310,14 @@ export default function HabitTracker() {
         <Card>
           <EmptyState icon={Users} title="No clients yet" body="Add a client from the dashboard, then give them a habit or two." />
         </Card>
-      ) : (
+      ) : withHabits.length === 0 ? (
+        <Card>
+          <EmptyState icon={Users} title="No habits set yet" body="Give a client a habit or two and their progress shows here each day." action={<Button onClick={openAddHabit}><Plus size={18} /> New habit</Button>} />
+        </Card>
+      ) : (<>
         <Card padded={false} className="overflow-hidden">
           <ul className="divide-y divide-line">
-            {clients.map(client => {
+            {withHabits.map(client => {
               const habitCount = clientHabitCounts[client.id] || 0
               const completedToday = clientCompletedToday[client.id] || 0
               const isSelected = selectedClient?.id === client.id
@@ -338,7 +345,13 @@ export default function HabitTracker() {
             })}
           </ul>
         </Card>
-      )}
+        {clients.length > withHabits.length && (
+          <p className="text-[13px] text-muted px-1">
+            {clients.length - withHabits.length} {clients.length - withHabits.length === 1 ? 'client has' : 'clients have'} no habits yet.{' '}
+            <button type="button" onClick={openAddHabit} className="font-bold text-ink underline underline-offset-2">Add one</button>
+          </p>
+        )}
+      </>)}
     </div>
   )
 

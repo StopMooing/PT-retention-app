@@ -994,6 +994,7 @@ export default function ClientProfile({ user }) {
           <NutritionTab
             clientFirst={client.full_name.split(' ')[0]}
             clientId={client.id}
+            onApp={!!client.user_id}
             foodLogs={foodLogs}
             waterLogs={waterLogs}
             tv={tv}

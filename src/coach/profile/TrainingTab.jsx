@@ -12,13 +12,14 @@ import { prescriptionText, exercisesForWeek } from '../../lib/setTargets.js'
 import { estMinutes } from '../../client/metrics'
 import {
   defaultStartDate, defaultTrainingDays, trainingDaysFor, planReady, planWeeks, daysPerWeek, requiredDays, isoWeekday,
-  assignmentWeeks, assignmentEndDate, blockWeekOf, PAST_START_NOTE,
+  assignmentWeeks, assignmentEndDate, blockWeekOf, builtWeekFor, PAST_START_NOTE,
 } from '../../lib/schedule.js'
 import { fetchIntake } from '../../lib/intake'
 import ProgramBlocks from './ProgramBlocks'
 import NewBlockSheet from './NewBlockSheet'
 import ScheduleSessionSheet from './ScheduleSessionSheet'
 import ProgressSheet from './ProgressSheet'
+import { useLoggedExercises, isGenericName, sessionLabel } from './sessionLabels'
 
 // The program builder, opened inside the Training tab for one of the client's own blocks.
 const ProgramBuilder = lazy(() => import('../../ProgramBuilder'))
@@ -241,9 +242,15 @@ function History({ client, clientName = '', workoutLogs, scheduledWorkouts, work
     return () => { live = false }
   }, [needRead, month, client.id])
 
+  // Generic one-off names ("Workout of the day") get what was done added.
+  const monthLogs = older[month] ?? workoutLogs.filter((l) => monthKey(l) === month)
+  const nameOf = (l) => scheduledWorkouts.find((sw) => sw.id === l.scheduled_workout_id)?._displayName ?? workoutNames?.[l.program_workout_id]
+  const logged = useLoggedExercises(monthLogs.filter((l) => isGenericName(nameOf(l))).map((l) => l.id))
+
   if (workoutLogs.length === 0) return <Card><EmptyState icon={Dumbbell} title="No sessions logged yet" body="Sessions show here once they are logged in the app or from the calendar." /></Card>
   const earliest = allLoaded ? oldestLoaded : first ?? oldestLoaded
   const logs = older[month] ?? (needRead ? null : workoutLogs.filter((l) => monthKey(l) === month))
+
   return (
     <Card padded={false} className="overflow-hidden">
       <div className="flex items-center gap-1 px-4 py-3 border-b border-line">
@@ -277,7 +284,7 @@ function History({ client, clientName = '', workoutLogs, scheduledWorkouts, work
                 {log.completed ? <Check size={18} /> : <Dumbbell size={16} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink truncate">{sched?._displayName ?? workoutNames?.[log.program_workout_id] ?? 'Workout'}</span>
+                <span className="block font-semibold text-ink truncate">{sessionLabel(sched?._displayName ?? workoutNames?.[log.program_workout_id], log.id, logged)}</span>
                 <span className="block text-[13px] text-muted">{formatDate(log.logged_at, { weekday: 'short', day: 'numeric', month: 'short' })} · {relativeDay(log.logged_at)}{log.completed ? '' : ' · Not finished'}</span>
                 {(log.session_rating || log.session_rpe || note) && (
                   <span className="flex items-center gap-2 mt-1 min-w-0">
@@ -410,13 +417,11 @@ function BlockBanner({ client, assignment, days, onEdit, onChange }) {
   )
 }
 
-// The sessions a week of the block runs: that week's own when the program was built week by
-// week (the latest built week at or before it), else the one week that repeats.
+// The sessions a week of the block runs: its built week (builtWeekFor: one week repeats,
+// weeks 1 to 3 rotate, weeks 1 and 5 run 1 until week 5).
 function sessionsFor(days, week) {
-  const sorted = [...(days ?? [])].sort(byWeekDay)
-  const built = [...new Set(sorted.map((d) => d.week_number || 1))].filter((w) => w <= Math.max(week || 1, 1))
-  const use = built.length ? Math.max(...built) : 1
-  return sorted.filter((d) => (d.week_number || 1) === use)
+  const use = builtWeekFor(days, week || 1)
+  return [...(days ?? [])].sort(byWeekDay).filter((d) => (d.week_number || 1) === use)
 }
 
 function SessionCard({ pw, exercises, open, onToggle, next, onSchedule, onProgress, onEdit }) {
@@ -654,6 +659,7 @@ export default function TrainingTab(props) {
           sessionName={progressFor.name || `Day ${progressFor.day_number}`}
           exercises={workoutExercises[progressFor.id] ?? []}
           weeks={weeks}
+          runsIn={(w) => builtWeekFor(programWorkouts, w) === (progressFor.week_number || 1)}
           currentWeek={shownWeek}
           onSaved={() => props.onRefreshExercises([progressFor.id])}
         />

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Target, Droplets, CalendarCheck, TrendingUp, Utensils, BookOpen, Pencil, X, Check, ChevronRight } from 'lucide-react'
-import { Button, Ring, Segmented, Chip } from '../../ui'
+import { Button, Ring, Segmented, Chip, Card } from '../../ui'
 import { Panel, UnitInput, Bar, LineChart } from './parts'
 import { dayNutrition, dayOf, daysSince, addDays, toLocalDateStr, formatDate, formatMl } from '../lib'
 import { mealItems } from '../../lib/meals'
@@ -318,9 +318,9 @@ export default function NutritionTab(props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4 items-start">
       <div className="space-y-3 lg:space-y-4 min-w-0">
-        <Today foodLogs={foodLogs} waterLogs={waterLogs} t={t} />
+        {(props.onApp || foodLogs.length > 0) && <Today foodLogs={foodLogs} waterLogs={waterLogs} t={t} />}
         <Targets tv={tv} onSave={props.onSaveTargets} onCancel={props.onCancelTargets} saving={props.savingTargets} />
-        <Water waterLogs={waterLogs} waterTarget={tv.waterTarget} onLogWater={props.onLogWater} onDeleteWater={props.onDeleteWater} savingWater={props.savingWater} />
+        {(props.onApp || waterLogs.length > 0) && <Water waterLogs={waterLogs} waterTarget={tv.waterTarget} onLogWater={props.onLogWater} onDeleteWater={props.onDeleteWater} savingWater={props.savingWater} />}
         <Panel
           title="Meal plan"
           icon={BookOpen}
@@ -371,6 +371,10 @@ export default function NutritionTab(props) {
         />
       </div>
 
+      {/* Not on the app and nothing logged: one line instead of three empty cards. */}
+      {!props.onApp && foodLogs.length === 0 ? (
+        <Card className="text-[15px] text-muted">{props.clientFirst} isn't on the app yet. Their food log, calories and how often they hit their target show here once they join.</Card>
+      ) : (
       <div className="space-y-3 lg:space-y-4 min-w-0">
         <Panel title="Last 7 days" icon={CalendarCheck} action={t.calories > 0 && <Chip tone={hit7 >= 5 ? 'accent' : 'neutral'}>{hit7} of 7 on target</Chip>}>
           {t.calories === 0 ? (
@@ -467,6 +471,7 @@ export default function NutritionTab(props) {
           )}
         </Panel>
       </div>
+      )}
     </div>
   )
 }

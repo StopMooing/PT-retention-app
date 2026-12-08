@@ -146,7 +146,7 @@ export default function ClientsPage({ user }) {
   const [filter, setFilter] = useState(location.state?.filter || 'All')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
-  const [sort, setSort] = useState({ key: 'name', dir: 1 })
+  const [sort, setSort] = useState({ key: 'need', dir: 1 }) // who needs you first
   const [page, setPage] = useState(0)
   const [showAdd, setShowAdd] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -163,7 +163,10 @@ export default function ClientsPage({ user }) {
     .filter((c) => !q || c.full_name?.toLowerCase().includes(q) || c.goal?.toLowerCase().includes(q))
   const col = v.cols.find((x) => x.key === sort.key && x.sort)
   const byName = (a, b) => (a.full_name || '').localeCompare(b.full_name || '')
+  // Default order: at risk, then drifting, new, engaged; within each, most recently active first.
+  const byNeed = (a, b) => ((STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)) || (b.lastActive || '').localeCompare(a.lastActive || '') || byName(a, b)
   const list = [...base].sort((a, b) => {
+    if (sort.key === 'need') return byNeed(a, b)
     if (!col) return byName(a, b) * sort.dir
     const x = col.sort(a)
     const y = col.sort(b)
@@ -228,7 +231,7 @@ export default function ClientsPage({ user }) {
           {Object.entries(views).map(([k, x]) => (
             <button
               key={k} role="tab" aria-selected={view === k}
-              onClick={() => { setView(k); if (!x.cols.some((c) => c.key === sort.key)) setSort({ key: 'name', dir: 1 }) }}
+              onClick={() => { setView(k); if (!x.cols.some((c) => c.key === sort.key)) setSort({ key: 'need', dir: 1 }) }}
               className={cx('h-10 px-4 rounded-full text-[14px] font-bold whitespace-nowrap transition-colors', view === k ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:text-ink')}
             >{x.label}</button>
           ))}
@@ -250,10 +253,10 @@ export default function ClientsPage({ user }) {
               onChange={(val) => { setFilter(val); setPage(0) }}
               options={[
                 { value: 'All', label: 'All' },
-                { value: 'Engaged', label: 'Engaged' },
-                { value: 'Drifting', label: 'Drifting' },
                 { value: 'At Risk', label: 'At risk' },
+                { value: 'Drifting', label: 'Drifting' },
                 { value: 'New', label: 'New' },
+                { value: 'Engaged', label: 'Engaged' },
                 ...(active.some((c) => c.paused) ? [{ value: 'Paused', label: 'Paused' }] : []),
               ]}
             /></div>
@@ -298,9 +301,9 @@ export default function ClientsPage({ user }) {
                               <MessageCircle size={12} strokeWidth={2.5} />{c.unreadMessages}
                             </span>
                           )}
-                          {c.archived_at ? <Chip className="md:hidden">Archived</Chip> : <Chip tone={STATUS[c.status].tone} className="md:hidden">{STATUS[c.status].label}</Chip>}
+                          {c.archived_at ? <Chip className="md:hidden">Archived</Chip> : c.status !== 'Engaged' && <Chip tone={STATUS[c.status].tone} className="md:hidden">{STATUS[c.status].label}</Chip>}
                         </span>
-                        <span className="block text-[13px] text-muted truncate">{c.goal || 'No goal set'}</span>
+                        {c.goal && <span className="block text-[13px] text-muted truncate">{c.goal}</span>}
                         <span className="md:hidden block text-[13px] text-muted">
                           {c.archived_at ? `Archived ${relativeDay(c.archived_at).toLowerCase()}` : c.paused ? (c.pause_until ? `On a break until ${formatDate(c.pause_until, { day: 'numeric', month: 'short' })}` : 'On a break') : v.line(c)}
                         </span>

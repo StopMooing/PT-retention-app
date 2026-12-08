@@ -93,12 +93,12 @@ export default function MealLibrary({ clients, showToast, view = 'plans' }) {
           {view === 'plans' ? (
             <>
               <span className="block text-[15px] font-bold text-ink">{data.plans.length} ready-made meal plans</span>
-              <span className="block text-[14px] text-muted mt-0.5">{styles} styles, each for men and women and for cutting, maintenance or bulking. Open one to see every day's meals, then give it to a client. It shows in their app straight away, ready to tick off. Clients without a coach can pick these themselves.</span>
+              <span className="block text-[13px] text-muted mt-0.5">{styles} styles for men and women: cutting, maintenance or bulking. Open one, then give it to a client.</span>
             </>
           ) : (
             <>
               <span className="block text-[15px] font-bold text-ink">{dishes} recipes</span>
-              <span className="block text-[14px] text-muted mt-0.5">Every recipe in the meal plans, with ingredients, method, macros and tips. Clients see the same recipes in their app and can log any of them in one tap.</span>
+              <span className="block text-[13px] text-muted mt-0.5">Every recipe in the plans. Clients can log any of them in one tap.</span>
             </>
           )}
         </span>

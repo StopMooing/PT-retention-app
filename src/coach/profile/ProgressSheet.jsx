@@ -27,10 +27,12 @@ function cellText(rows) {
   return [`${main.length} × ${repText}`, kgText].filter(Boolean).join(' · ')
 }
 
-export default function ProgressSheet({ open, onClose, session, sessionName, exercises, weeks, currentWeek, onSaved }) {
+export default function ProgressSheet({ open, onClose, session, sessionName, exercises, weeks, currentWeek, onSaved, runsIn = () => true }) {
+  // Only the weeks this session runs (a rotation's session runs every third week, say).
+  const weekList = Array.from({ length: weeks }, (_, i) => i + 1).filter(runsIn)
   const list = [...(exercises ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
   const [edits, setEdits] = useState({}) // { 'weId:week': rows | null (back to usual) }
-  const [sel, setSel] = useState(() => (list[0] ? { weId: list[0].id, w: Math.min(Math.max(currentWeek || 1, 1), weeks) } : null))
+  const [sel, setSel] = useState(() => (list[0] ? { weId: list[0].id, w: weekList.find((w) => w >= (currentWeek || 1)) ?? weekList[0] ?? 1 } : null))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
@@ -50,16 +52,17 @@ export default function ProgressSheet({ open, onClose, session, sessionName, exe
   const selRows = selEx ? rowsFor(selEx, sel.w) : []
   const setSelRows = (rows) => put({ [keyOf(sel.weId, sel.w)]: rows })
   const editRow = (i, field, value) => setSelRows(selRows.map((r, j) => (j === i ? { ...r, [field]: value } : r)))
-  const later = Array.from({ length: weeks - (sel?.w ?? weeks) }, (_, i) => sel.w + 1 + i)
+  const later = sel ? weekList.filter((w) => w > sel.w) : []
   const hasKg = selRows.some((r) => r.type !== 'warmup' && kgOf(r.weight_kg) != null)
 
   function copyOn() {
     put(Object.fromEntries(later.map((w) => [keyOf(sel.weId, w), selRows.map((r) => ({ ...r }))])))
   }
   function stepOn() {
-    put(Object.fromEntries(later.map((w) => [
+    // One step each time the session comes round (every week, or every third week in a rotation).
+    put(Object.fromEntries(later.map((w, i) => [
       keyOf(sel.weId, w),
-      selRows.map((r) => (r.type === 'warmup' || kgOf(r.weight_kg) == null ? { ...r } : { ...r, weight_kg: Math.round((kgOf(r.weight_kg) + STEP_KG * (w - sel.w)) * 100) / 100 })),
+      selRows.map((r) => (r.type === 'warmup' || kgOf(r.weight_kg) == null ? { ...r } : { ...r, weight_kg: Math.round((kgOf(r.weight_kg) + STEP_KG * (i + 1)) * 100) / 100 })),
     ])))
   }
 
@@ -105,7 +108,7 @@ export default function ProgressSheet({ open, onClose, session, sessionName, exe
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 bg-surface text-left font-semibold text-muted pr-3 pb-2 min-w-[140px]">Exercise</th>
-                  {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => (
+                  {weekList.map((w) => (
                     <th key={w} className={`px-1 pb-2 font-semibold min-w-[112px] text-left ${w === currentWeek ? 'text-ink' : 'text-muted'}`}>
                       Week {w}{w === currentWeek ? ', now' : ''}
                     </th>
@@ -118,7 +121,7 @@ export default function ProgressSheet({ open, onClose, session, sessionName, exe
                     <th scope="row" className="sticky left-0 z-10 bg-surface text-left font-semibold text-ink pr-3 py-1 align-middle max-w-[180px]">
                       <span className="block truncate">{ex.exercises?.name || 'Exercise'}</span>
                     </th>
-                    {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => {
+                    {weekList.map((w) => {
                       const on = sel?.weId === ex.id && sel?.w === w
                       const mine = changed(ex, w)
                       return (
@@ -185,7 +188,7 @@ export default function ProgressSheet({ open, onClose, session, sessionName, exe
                 {later.length > 0 && (
                   <>
                     <Button variant="secondary" size="sm" onClick={copyOn}><Copy size={16} /> Copy to the next weeks</Button>
-                    <Button variant="secondary" size="sm" disabled={!hasKg} onClick={stepOn}><TrendingUp size={16} /> +{STEP_KG} kg each week</Button>
+                    <Button variant="secondary" size="sm" disabled={!hasKg} onClick={stepOn}><TrendingUp size={16} /> +{STEP_KG} kg {weekList.length === weeks ? 'each week' : 'each time'}</Button>
                   </>
                 )}
               </div>

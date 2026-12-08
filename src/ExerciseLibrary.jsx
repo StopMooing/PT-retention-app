@@ -385,16 +385,20 @@ export default function ExerciseLibrary({ user }) {
             <option value="">Any equipment</option>
             {EQUIPMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </Select>
+        </div>
+        {/* "No video yet" is a filter like the muscle chips, not the page's main action. */}
+        <div className="flex items-start gap-2 min-w-0">
           <button
             type="button"
             aria-pressed={noVideo}
             onClick={() => { setNoVideo(!noVideo); setLimit(60) }}
-            className={`h-11 px-4 rounded-full text-[14px] font-bold whitespace-nowrap inline-flex items-center justify-center gap-2 border transition-colors ${noVideo ? 'bg-accent text-on-accent border-transparent' : 'bg-surface text-ink border-line-strong hover:bg-surface-2'}`}
+            className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-bold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors ${noVideo ? 'bg-accent text-on-accent border-accent' : 'bg-surface text-muted border-line hover:text-ink'}`}
           >
-            <PlayCircle size={17} /> No video yet
+            <PlayCircle size={15} /> No video
           </button>
+          <span className="w-px h-6 mt-1.5 bg-line shrink-0" aria-hidden="true" />
+          <FilterChips className="flex-1 min-w-0" options={muscleOptions} value={filter} onChange={(v) => { setFilter(v); setLimit(60) }} />
         </div>
-        <FilterChips options={muscleOptions} value={filter} onChange={(v) => { setFilter(v); setLimit(60) }} />
       </div>
 
       {loading ? (

@@ -70,6 +70,18 @@ export function builtWeeks(days) {
   return Math.max(1, ...(days ?? []).map((d) => d.week_number || 1))
 }
 
+// Which built week a week of the block runs. Weeks built as 1, 2, 3 with no gaps are a
+// rotation that repeats (week 4 runs week 1 again). Weeks with gaps, like 1 and 5 for
+// "weeks 1-4, then weeks 5-8", run the latest built week at or before it. Before any
+// built week (or none built): week 1.
+export function builtWeekFor(days, week) {
+  const built = [...new Set((days ?? []).map((d) => d.week_number || 1))].sort((a, b) => a - b)
+  if (built.length <= 1) return built[0] ?? 1
+  const w = Math.max(1, week || 1)
+  if (built.every((b, i) => b === i + 1)) return ((w - 1) % built.length) + 1
+  return [...built].reverse().find((b) => b <= w) ?? built[0]
+}
+
 // Workouts a week: the most any one week has (all of them for a one-week program).
 export function daysPerWeek(days) {
   const counts = {}
@@ -128,17 +140,15 @@ export function blockWeekOf(startDate, dateStr) {
 export function programPlan({ days, weeks, startDate, trainingDays }) {
   if (!days?.length || !startDate || !weeks || !trainingDays?.length) return []
   const on = new Set(trainingDays)
-  // Week by week: week w uses that week's workouts in order (a one-week program repeats
-  // week 1, and a week past the last one built repeats the latest built week). A week with
-  // fewer workouts than training days leaves the extra days free.
+  // Week by week: week w uses its built week's workouts in order (builtWeekFor: a one-week
+  // program repeats week 1, weeks 1 to 3 repeat as a rotation, weeks 1 and 5 run 1 until
+  // week 5). A week with fewer workouts than training days leaves the extra days free.
   const byWeek = {}
   for (const d of days) (byWeek[d.week_number || 1] ||= []).push(d)
   for (const list of Object.values(byWeek)) list.sort((a, b) => (a.day_number ?? 0) - (b.day_number ?? 0))
-  const multi = builtWeeks(days) > 1
   const out = []
   for (let w = 0; w < weeks; w++) {
-    let list = byWeek[1] ?? days
-    if (multi) for (let k = w + 1; k >= 1; k--) if (byWeek[k]) { list = byWeek[k]; break }
+    const list = byWeek[builtWeekFor(days, w + 1)] ?? days
     let next = 0
     for (let i = 0; i < 7 && next < list.length; i++) {
       const date = addDays(startDate, w * 7 + i)
