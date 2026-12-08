@@ -178,7 +178,10 @@ export default function CoachShell({ user }) {
       <div className="flex-1 min-w-0 flex flex-col">
         <StatusBarCover />
         <main className="flex-1 min-h-0 overflow-y-auto max-md:pb-[var(--tabbar-space)]">
-          <div className="mx-auto w-full max-w-[1200px] h-full px-4 md:px-6 pt-[max(env(safe-area-inset-top),20px)] md:pt-8 pb-6">
+          {/* min-h-full, not h-full: a page taller than the screen has to grow this box, or
+              the bottom padding above sits at screen height and the tab bar covers the end
+              of the page. Messages fills the screen exactly, so it keeps h-full. */}
+          <div className={`mx-auto w-full max-w-[1200px] ${pathname.startsWith('/messages') ? 'h-full' : 'min-h-full'} px-4 md:px-6 pt-[max(env(safe-area-inset-top),20px)] md:pt-8 pb-6`}>
             {inLibrary && <LibrarySwitch pathname={pathname} navigate={navigate} />}
             <Outlet context={{ openSettings: () => setSettingsOpen(true) }} />
           </div>
