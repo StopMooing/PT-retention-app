@@ -2,7 +2,7 @@
 // The full client list is its own page (ClientsPage.jsx); both read useCoachClients.
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy, ChevronRight } from 'lucide-react'
+import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
 import { STATUS, relativeDay, checkinsThisWeek, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
@@ -60,19 +60,29 @@ const HEALTH = [
   { value: 'New', label: 'New', bar: 'bg-faint' },
 ]
 
-function ClientHealth({ clients, onPick }) {
+// The week in one card: sessions in the last 7 days and how many clients did them, where
+// everyone sits (the health bar, tap a part to open Clients filtered to it), check-ins this
+// week, and the three who trained most. Each number shows once on the page.
+function YourWeek({ clients, checkinCount, onPick, onOpen }) {
   const total = clients.length
   if (total === 0) return null
+  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
+  const sessions = rows.reduce((sum, r) => sum + r.n, 0)
   // Every status is always listed (0 included), so the card reads the same for every coach.
   const counts = HEALTH.map((h) => ({ ...h, n: clients.filter((c) => c.status === h.value).length }))
   const parts = counts.filter((h) => h.n > 0)
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[15px] font-bold text-ink">Client health</p>
+        <p className="text-[15px] font-bold text-ink">Your week</p>
         <p className="text-[13px] text-muted">Last 7 days</p>
       </div>
-      <div className="flex h-3 rounded-full overflow-hidden gap-1 mt-3" role="img" aria-label={counts.map((h) => `${h.n} ${h.label.toLowerCase()}`).join(', ')}>
+      <p className="mt-2">
+        <span className="font-display text-[40px] leading-none text-ink tabular-nums">{sessions}</span>{' '}
+        <span className="text-[14px] text-muted">{sessions === 1 ? 'session' : 'sessions'} by {rows.length} of {total} clients</span>
+      </p>
+
+      <div className="flex h-3 rounded-full overflow-hidden gap-1 mt-4" role="img" aria-label={counts.map((h) => `${h.n} ${h.label.toLowerCase()}`).join(', ')}>
         {parts.map((h) => <div key={h.value} className={`${h.bar} rounded-full`} style={{ flexGrow: h.n }} />)}
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-x-4 gap-y-2 mt-3">
@@ -83,37 +93,24 @@ function ClientHealth({ clients, onPick }) {
           </button>
         ))}
       </div>
-    </Card>
-  )
-}
 
-// This week's sessions across every client, and who has trained the most: people worth a
-// well done. Fills the right column so the page reads as one piece next to Needs you.
-function ShowingUp({ clients, onOpen }) {
-  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
-  const total = rows.reduce((s, r) => s + r.n, 0)
-  if (clients.length === 0) return null
-  return (
-    <Card>
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[15px] font-bold text-ink">Showing up</p>
-        <p className="text-[13px] text-muted">Last 7 days</p>
-      </div>
-      <p className="mt-2"><span className="font-display text-[36px] leading-none text-ink tabular-nums">{total}</span> <span className="text-[14px] text-muted">{total === 1 ? 'session' : 'sessions'} by {rows.length} of {clients.length} clients</span></p>
-      {rows.length > 0 ? (
-        <ul className="mt-3 border-t border-line">
+      <p className="flex items-center gap-2 text-[14px] text-ink mt-4 pt-3 border-t border-line">
+        <ClipboardList size={16} className="text-muted shrink-0" />
+        <span><span className="font-bold tabular-nums">{checkinCount}</span> {checkinCount === 1 ? 'check-in' : 'check-ins'} this week</span>
+      </p>
+
+      {rows.length > 0 && (
+        <ul className="mt-3 pt-1 border-t border-line">
           {rows.slice(0, 3).map(({ c, n }) => (
             <li key={c.id}>
               <button onClick={() => onOpen(c)} className="w-full flex items-center gap-2.5 py-2 text-left hover:opacity-80">
                 <Avatar name={c.full_name} src={c.profile_photo_url} size={28} />
                 <span className="flex-1 min-w-0 text-[14px] font-semibold text-ink truncate">{c.full_name}</span>
-                <span className="inline-flex items-center gap-1 text-[13px] font-bold text-ink tabular-nums"><Flame size={14} className="text-accent" />{n}</span>
+                <span className="inline-flex items-center gap-1 text-[13px] font-bold text-ink tabular-nums" aria-label={`${n} sessions`}><Flame size={14} className="text-accent" />{n}</span>
               </button>
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-[13px] text-muted mt-2">Sessions show here as clients finish them, with the most consistent first.</p>
       )}
     </Card>
   )
@@ -126,7 +123,6 @@ function KeepingClients({ clients, reachOuts }) {
   const rows = [
     r.keptOf > 0 && { label: 'Kept this month', value: `${r.kept} of ${r.keptOf}` },
     r.stayMonths >= 0.5 && { label: 'Average stay', value: `${r.stayMonths < 10 ? r.stayMonths.toFixed(1) : Math.round(r.stayMonths)} months` },
-    r.reached > 0 && { label: 'Came back after you reached out', value: `${r.cameBack} of ${r.reached}` },
   ].filter(Boolean)
   if (rows.length === 0) return null
   return (
@@ -140,7 +136,6 @@ function KeepingClients({ clients, reachOuts }) {
           </div>
         ))}
       </dl>
-      {r.reached === 0 && <p className="text-[13px] text-muted mt-1">Reach outs you send are counted here, and who came back after them.</p>}
     </Card>
   )
 }
@@ -400,7 +395,10 @@ export default function Dashboard({ user }) {
 
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[14px] font-semibold text-muted">{new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-[14px] font-semibold text-muted whitespace-nowrap">
+            <span className="sm:hidden">{new Date().toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span className="max-sm:hidden">{new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          </p>
           <h1 className="font-display text-[clamp(34px,8vw,44px)] leading-none text-ink mt-1">{greeting()}{coachFirst ? `, ${coachFirst}` : ''}.</h1>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -465,36 +463,16 @@ export default function Dashboard({ user }) {
             </>
           )}
         </Hero>
+        {/* On a phone the week comes straight after Needs you; on a computer it sits in the
+            right column. */}
+        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsThisWeek(checkins)} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />
+        <div className="lg:hidden"><KeepingClients clients={enriched} reachOuts={reachOuts} /></div>
         </div>
 
-        {/* Summary, then client health under it */}
-        <div className="flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
-        <Card className="!py-2 !px-5 grid grid-cols-4 lg:grid-cols-1 gap-x-3">
-          {[
-            { label: 'Clients', value: active.length },
-            // Share of current clients showing up: the number a retention business lives by.
-            // Clients on a break are left out until they're back.
-            ...(counted.length > 0 ? [{ label: 'Engaged', value: `${Math.round((counted.filter((c) => c.status === 'Engaged').length / counted.length) * 100)}%` }] : []),
-            { label: 'Check-ins this week', short: 'This week', value: checkinsThisWeek(checkins) },
-            // Sessions done in the last 7 days across current clients (same count as each profile).
-            { label: 'Sessions in 7 days', short: 'Sessions', value: active.reduce((n, c) => n + (c.sessions || 0), 0) },
-          ].map((s, i) => (
-            <div key={s.label} className={`py-2.5 lg:flex lg:items-baseline lg:justify-between ${i > 0 ? 'lg:border-t lg:border-line' : ''}`}>
-              <p className="text-[13px] lg:text-[14px] font-semibold text-muted truncate">
-                {s.short ? <><span className="lg:hidden">{s.short}</span><span className="max-lg:hidden">{s.label}</span></> : s.label}
-              </p>
-              <p className="font-display text-[30px] lg:text-[36px] leading-none tabular-nums text-ink mt-1 lg:mt-0">{s.value}</p>
-            </div>
-          ))}
-        </Card>
-        <ClientHealth clients={counted} onPick={(v) => navigate('/clients', { state: { filter: v } })} />
-        <ShowingUp clients={counted} onOpen={(c) => navigate(`/clients/${c.id}`)} />
+        <div className="max-lg:hidden flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
+        <YourWeek clients={counted} checkinCount={checkinsThisWeek(checkins)} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} />
         <KeepingClients clients={enriched} reachOuts={reachOuts} />
-        <Card as="button" onClick={() => navigate('/clients')} className="w-full flex items-center justify-between gap-3 text-left">
-          <span className="text-[15px] font-bold text-ink">All {active.length} clients</span>
-          <ChevronRight size={18} className="text-faint" />
-        </Card>
         </div>
       </div>
 
