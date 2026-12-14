@@ -1,13 +1,15 @@
-// About the client, shown on Overview: goal, injuries, private coach notes and progress photos.
-import { useState } from 'react'
+// About the client: their goal (one line under their name in the profile header), injuries,
+// private coach notes and progress photos (Overview).
+import { useEffect, useState } from 'react'
 import { Flag, AlertCircle, FileText, Camera, Plus, Pencil, Columns2 } from 'lucide-react'
 import PhotoCompare from '../../lib/PhotoCompare'
 import { Button, PhotoViewer } from '../../ui'
 import { usePhotoUrls } from '../../lib/photos'
 import { Panel, TextArea } from './parts'
 import { formatDate, relativeDay, firstName } from '../lib'
+import { fetchIntake } from '../../lib/intake'
 
-export function EditableText({ title, icon, value, placeholder, emptyText, onSave, className }) {
+export function EditableText({ title, icon, value, note = null, placeholder, emptyText, onSave, className }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value)
   const [saving, setSaving] = useState(false)
@@ -43,7 +45,10 @@ export function EditableText({ title, icon, value, placeholder, emptyText, onSav
           </div>
         </>
       ) : value ? (
-        <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{value}</p>
+        <>
+          <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap">{value}</p>
+          {note && <p className="text-[13px] text-muted mt-1">{note}</p>}
+        </>
       ) : (
         <p className="text-[15px] text-muted">{emptyText}</p>
       )}
@@ -51,14 +56,66 @@ export function EditableText({ title, icon, value, placeholder, emptyText, onSav
   )
 }
 
-export function GoalPanel({ clientGoal, onSaveGoal }) {
-  return <EditableText title="Goal" icon={Flag} value={clientGoal} placeholder="For example, lose 10 kg by summer" emptyText="No goal set yet." onSave={onSaveGoal} />
+// The goal, once, under the client's name in the profile header: tap the pencil to change it.
+export function GoalLine({ clientGoal, onSaveGoal }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  async function save() {
+    setSaving(true)
+    setError(null)
+    const err = await onSaveGoal(draft.trim())
+    setSaving(false)
+    if (err) setError(err)
+    else setEditing(false)
+  }
+  if (editing) {
+    return (
+      <div className="mt-1.5 max-w-[520px]">
+        <input
+          autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={140} aria-label="Goal"
+          onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false) }}
+          placeholder="For example, lose 10 kg by summer"
+          className="w-full h-10 px-3 rounded-[12px] border border-line-strong bg-surface text-ink text-[15px] outline-none focus:border-accent"
+        />
+        {error && <p className="text-[13px] text-bad mt-1">{error}</p>}
+        <div className="flex gap-2 mt-2">
+          <Button size="sm" onClick={save} disabled={saving}>{saving ? 'Saving' : 'Save goal'}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <button type="button" onClick={() => { setDraft(clientGoal ?? ''); setEditing(true) }} className="group mt-1.5 inline-flex items-center gap-1.5 text-left text-[15px] text-muted hover:text-ink">
+      <Flag size={14} className="shrink-0" />
+      {clientGoal ? clientGoal : <span className="underline underline-offset-2">Add a goal</span>}
+      <Pencil size={13} className="shrink-0 opacity-60 group-hover:opacity-100" aria-label="Change goal" />
+    </button>
+  )
 }
 
-// Injuries stand out in amber once something is recorded.
-export function InjuriesPanel({ clientLimitations, onSaveLimitations }) {
+// Injuries stand out in amber once something is recorded. Until the coach writes their own,
+// what the client wrote about injuries in their starting answers shows here, so the card
+// never says "nothing" while the client told us otherwise.
+export function InjuriesPanel({ client, clientLimitations, onSaveLimitations }) {
+  const [fromIntake, setFromIntake] = useState('')
+  useEffect(() => {
+    if (clientLimitations?.trim() || !client?.id) return
+    let live = true
+    fetchIntake(client.id).then(({ data }) => { if (live) setFromIntake(data?.injuries?.trim() || '') })
+    return () => { live = false }
+  }, [client?.id, clientLimitations])
+  const own = clientLimitations?.trim()
+  const shown = own || fromIntake
   return (
-    <EditableText className={clientLimitations?.trim() ? '!bg-warn-soft !border-transparent' : undefined} title="Injuries and limitations" icon={AlertCircle} value={clientLimitations} placeholder="For example, left knee, avoid deep squats" emptyText="Nothing recorded." onSave={onSaveLimitations} />
+    <EditableText
+      className={shown ? '!bg-warn-soft !border-transparent' : undefined}
+      title="Injuries and limitations" icon={AlertCircle} value={shown}
+      note={!own && fromIntake ? 'From their starting answers.' : null}
+      placeholder="For example, left knee, avoid deep squats" emptyText="Nothing recorded." onSave={onSaveLimitations}
+    />
   )
 }
 

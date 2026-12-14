@@ -11,9 +11,10 @@ import StartPlanFields, { LengthField } from '../../lib/StartPlanFields'
 import { prescriptionText, exercisesForWeek } from '../../lib/setTargets.js'
 import { estMinutes } from '../../client/metrics'
 import {
-  defaultTrainingDays, planReady, daysPerWeek, requiredDays, isoWeekday,
+  defaultTrainingDays, trainingDaysFor, planReady, daysPerWeek, requiredDays, isoWeekday,
   assignmentWeeks, assignmentEndDate, blockWeekOf, builtWeekFor, PAST_START_NOTE,
 } from '../../lib/schedule.js'
+import { fetchIntake } from '../../lib/intake'
 import ProgramBlocks from './ProgramBlocks'
 import NewBlockSheet from './NewBlockSheet'
 import ScheduleSessionSheet from './ScheduleSessionSheet'
@@ -355,14 +356,16 @@ function SessionCard({ pw, exercises, open, onToggle, next, onSchedule, onProgre
 
 // Edit the current block: its start, length and training days. Upcoming sessions are laid
 // out again on those days; done ones stay. Also where the block comes off.
-function EditBlockSheet({ open, onClose, clientName, assignment, days, scheduledWorkouts, onSave, onRemove }) {
+function EditBlockSheet({ open, onClose, clientName, assignment, days, scheduledWorkouts, onSave, onRemove, suggestDays = null }) {
   const today = toLocalDateStr()
   const n = daysPerWeek(days)
   const need = requiredDays(n)
   const [startDate, setStartDate] = useState(assignment.start_date)
   const [weeks, setWeeks] = useState(() => assignmentWeeks(assignment, days))
-  // Start from the weekdays the block's upcoming sessions are on, when that fits.
+  // Start from the days the client said they can train (when asked to move sessions there),
+  // else the weekdays the program's upcoming sessions are on, when that fits.
   const [trainingDays, setTrainingDays] = useState(() => {
+    if (suggestDays?.length) return trainingDaysFor(n, suggestDays)
     const ids = new Set(days.map((d) => d.id))
     const wd = [...new Set(scheduledWorkouts.filter((sw) => ids.has(sw.program_workout_id) && sw.scheduled_date >= today).map((sw) => isoWeekday(sw.scheduled_date)))].sort((a, b) => a - b)
     return wd.length === need ? wd : defaultTrainingDays(n)
@@ -406,13 +409,20 @@ export default function TrainingTab(props) {
   const [openSession, setOpenSession] = useState(null)
   const [scheduleFor, setScheduleFor] = useState(null) // a session whose Schedule sheet is open
   const [progressFor, setProgressFor] = useState(null) // a session whose Progress sheet is open
-  const [editOpen, setEditOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false) // false | true | 'theirDays' (preset to the days they can train)
+  const [canTrain, setCanTrain] = useState(null) // weekdays (1 Mon .. 7 Sun) from their starting answers
   const [newBlock, setNewBlock] = useState(null) // { from } while the New program sheet is open
   const [editingBlockId, setEditingBlockId] = useState(null)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [notice, setNotice] = useState(null)
   const [editingSpan, setEditingSpan] = useState(null) // { programId, start, end } of the program open in the builder
+
+  useEffect(() => {
+    let live = true
+    fetchIntake(client.id).then(({ data }) => { if (live) setCanTrain(data?.training_days?.length ? data.training_days : null) })
+    return () => { live = false }
+  }, [client.id])
 
   // The dates of the program open in the builder, when it is the client's current or next one.
   useEffect(() => {
@@ -475,6 +485,13 @@ export default function TrainingTab(props) {
   const weeks = programAssignment ? assignmentWeeks(programAssignment, programWorkouts) : 0
   const sessions = programAssignment ? sessionsFor(programWorkouts, week) : []
   const blockEnd = programAssignment ? assignmentEndDate(programAssignment, programWorkouts) : null
+  // Upcoming sessions of this program on days the client said they can't train.
+  const dayIds = new Set(programWorkouts.map((d) => d.id))
+  const offDays = canTrain && programAssignment
+    ? [...new Set(scheduledWorkouts.filter((sw) => dayIds.has(sw.program_workout_id) && sw.scheduled_date >= today && !canTrain.includes(isoWeekday(sw.scheduled_date))).map((sw) => isoWeekday(sw.scheduled_date)))].sort((a, b) => a - b)
+    : []
+  const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const andList = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]
   const doneIds = new Set(workoutLogs.filter((l) => l.completed && l.scheduled_workout_id).map((l) => l.scheduled_workout_id))
   const isDone = (sw) => doneIds.has(sw.id)
   const nextFor = (pw) => scheduledWorkouts.filter((sw) => sw.program_workout_id === pw.id && sw.scheduled_date >= today && !isDone(sw)).map((sw) => sw.scheduled_date).sort()[0] ?? null
@@ -501,6 +518,15 @@ export default function TrainingTab(props) {
         </Card>
       )}
       {notice && <p role="status" className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">{notice}</p>}
+      {offDays.length > 0 && (
+        <Card className="flex flex-col sm:flex-row sm:items-center gap-3 !bg-warn-soft !border-transparent">
+          <p className="flex-1 min-w-0 text-[14px] text-ink">
+            <span className="font-bold">Some sessions are on {andList(offDays.map((d) => WD[d - 1]))}.</span>{' '}
+            {name} said they can train {andList(canTrain.map((d) => WD[d - 1]))}.
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => setEditOpen('theirDays')}>Move to their days</Button>
+        </Card>
+      )}
 
       {sessions.length > 0 && (
         <div className="grid gap-3 lg:grid-cols-2 items-start">
@@ -551,6 +577,7 @@ export default function TrainingTab(props) {
           assignment={programAssignment}
           days={programWorkouts}
           scheduledWorkouts={scheduledWorkouts}
+          suggestDays={editOpen === 'theirDays' ? canTrain : null}
           onSave={async (f) => {
             const res = await props.onUpdateBlock(f)
             if (res?.ok) setNotice(res.scheduleFailed ? "The dates are saved, but the sessions didn't all go on the calendar. Use Fill the calendar on the Calendar tab." : null)

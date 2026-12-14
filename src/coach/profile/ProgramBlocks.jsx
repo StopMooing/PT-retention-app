@@ -75,7 +75,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
   return (
     <section className="space-y-3 lg:space-y-4" aria-label="Programs">
       <SectionLabel action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock()}><Plus size={16} /> New program</Button>}>
-        Programs
+        {client.full_name.split(' ')[0]}'s programs
       </SectionLabel>
 
       {next.map((b) => (

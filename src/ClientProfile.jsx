@@ -28,6 +28,7 @@ import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
 import { liftBests } from './lib/exerciseLoad.js'
 import { InviteButton } from './coach/clientParts'
+import { GoalLine } from './coach/profile/AboutPanels'
 
 // Six tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
 // Overview; messages open from the Message button over whichever tab is showing. The
@@ -759,9 +760,9 @@ export default function ClientProfile({ user }) {
               <h1 className="font-display text-[32px] md:text-[40px] leading-none text-ink">{client.full_name}</h1>
               <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>
             </div>
-            {clientGoal && <p className="text-[15px] text-muted mt-1.5">{clientGoal}</p>}
+            <GoalLine clientGoal={clientGoal} onSaveGoal={handleSaveGoal} />
             <p className="text-[13px] text-muted mt-0.5">
-              {checkins.length ? `Checked in ${relativeDay(checkins[0].submitted_at).toLowerCase()}` : 'No check-ins yet'}
+              {checkins.length ? `Weekly check-in ${relativeDay(checkins[0].submitted_at).toLowerCase()}` : 'No weekly check-ins yet'}
               {' · '}{week} {week === 1 ? 'session' : 'sessions'} in 7 days
               {programAssignment?.programs?.name ? ` · ${programAssignment.programs.name}` : ''}
               {programAssignment?.programs?.name && startedByClient(programAssignment, client) ? `, started by ${firstName(client.full_name)} (on demand)` : ''}

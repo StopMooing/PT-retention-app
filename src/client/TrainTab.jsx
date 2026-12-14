@@ -219,7 +219,7 @@ function ProgramHero({ assignment, progress, coachProgram, onOpen }) {
   const current = finished ? weeks + 1 : progress.week || 0
   return (
     <Hero as="button" onClick={onOpen} className="w-full text-left !py-[18px]">
-      <p className="text-[13px] font-semibold text-hero-muted">{coachProgram ? 'Set by your coach' : 'Started by you'}</p>
+      <p className="text-[13px] font-semibold text-hero-muted flex items-center justify-between gap-2">{coachProgram ? 'Set by your coach' : 'Started by you'}<span className="inline-flex items-center gap-0.5">All its days <ChevronRight size={15} /></span></p>
       <p className="font-display text-[28px] leading-none mt-0.5">{assignment.programs?.name}</p>
       {weeks > 0 && (
         <div className="mt-3.5 grid gap-1" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
@@ -643,29 +643,30 @@ export default function TrainTab({
               <p className="text-[15px] text-muted px-1">A rest week.</p>
             )}
             {canAdd && (
-              <Button variant="secondary" block onClick={openPicker}><Plus size={18} /> Add a workout</Button>
+              <Button variant="secondary" block onClick={openPicker}><Plus size={18} /> Add a session</Button>
             )}
           </div>
 
-          {coachWorkoutItems.length > 0 && (
+          {/* One way in: Add a session holds your coach's extra workouts, on demand, saved and
+              AI. Only a week you can't add to any more lists them here to start straight away. */}
+          {!canAdd && coachWorkoutItems.length > 0 && (
             <section>
               <SectionLabel>Extra workouts from your coach</SectionLabel>
               <ItemList items={coachWorkoutItems} onOpen={setPreviewItem} />
             </section>
           )}
-          {onDemandItems.length > 0 && (
+          {!canAdd && onDemandItems.length > 0 && (
             <section>
               <SectionLabel>On demand</SectionLabel>
               <ItemList items={onDemandItems} onOpen={setPreviewItem} />
             </section>
           )}
-          {savedItems.length > 0 && (
+          {!canAdd && savedItems.length > 0 && (
             <section>
               <SectionLabel>Saved</SectionLabel>
               <ItemList items={savedItems} onOpen={setPreviewItem} />
             </section>
           )}
-          <Button variant="secondary" size="lg" block onClick={onBuildWorkout} className="!bg-transparent"><Sparkles size={18} /> Build a workout with AI</Button>
         </div>
       )}
 
@@ -851,6 +852,7 @@ export default function TrainTab({
               </div>
             ))}
             {sheetError && <p role="alert" className="text-[13px] font-semibold text-bad">{sheetError}</p>}
+            <Button variant="soft" block onClick={() => { setPickerOpen(false); onBuildWorkout() }}><Sparkles size={16} /> Or build one with AI</Button>
           </div>
         )}
       </Sheet>

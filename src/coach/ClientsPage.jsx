@@ -94,7 +94,7 @@ function buildViews({ extras }) {
         { key: 'status', label: 'Status', w: '112px', cell: (c) => (c.archived_at ? <Chip>Archived</Chip> : <Chip tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Chip>), sort: (c) => STATUS_ORDER[c.status] ?? 9 },
         { key: 'active', label: 'Last active', w: '112px', cell: (c) => (c.lastActive ? relativeDay(c.lastActive) : muted('Not yet')), sort: (c) => c.lastActive || '' },
         { key: 'program', label: 'Program', w: 'minmax(0,1fr)', cell: (c) => { const p = program(c); return p ? <span className="block min-w-0"><span className="block truncate">{p.name}</span>{p.line && <span className="block text-[12px] text-muted">{p.line}</span>}</span> : muted('None') }, sort: (c) => program(c)?.name || '' },
-        { key: 'checkin', label: 'Last check-in', w: '112px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
+        { key: 'checkin', label: 'Weekly check-in', w: '112px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
         { key: 'invite', label: '', w: '230px', cell: (c) => <InviteButton client={c} /> },
       ],
       line: (c) => [c.lastActive ? `Active ${relativeDay(c.lastActive).toLowerCase()}` : 'Not active yet', program(c)?.line].filter(Boolean).join(' · '),
@@ -129,7 +129,7 @@ function buildViews({ extras }) {
     checkins: {
       label: 'Check-ins',
       cols: [
-        { key: 'checkin', label: 'Last check-in', w: '120px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
+        { key: 'checkin', label: 'Weekly check-in', w: '120px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
         { key: 'training', label: 'Training (avg)', w: '120px', cell: (c) => { const s = scores(c).training; return s == null ? muted('-') : `${s}/5` }, sort: (c) => scores(c).training ?? -1 },
         { key: 'energy', label: 'Energy (avg)', w: '120px', cell: (c) => { const s = scores(c).energy; return s == null ? muted('-') : `${s}/5` }, sort: (c) => scores(c).energy ?? -1 },
         { key: 'daily', label: 'Daily check-ins (7)', w: 'minmax(0,1fr)', cell: (c) => { const n = new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size; return n ? `${n} of 7` : muted('None') }, sort: (c) => new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size },

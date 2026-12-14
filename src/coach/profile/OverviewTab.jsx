@@ -1,18 +1,20 @@
-// Overview: the latest check-in and reply first, then this week, habits and notes. Beside it,
-// who they are (goal, injuries, starting answers, tasks) and how they are tracking.
+// Overview: a short summary that points into the other tabs, with no full copies of them. The
+// weekly check-in as one line (reply on Check-ins), this week as a ring with the last session,
+// habits and notes. Beside it, who they are (injuries, starting answers, tasks), a one-line
+// daily check-in summary and how their body and food are tracking.
 import { Fragment, useState } from 'react'
-import { MessageSquare, Scale, Utensils, Plus, ChevronRight, Check, AlertCircle, Activity, Dumbbell, CalendarDays, Smartphone } from 'lucide-react'
+import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
-import { Panel, CheckinCard, LineChart, UnitInput, Bar } from './parts'
-import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
+import { Panel, LineChart, UnitInput, Bar } from './parts'
+import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
 import { weightSeries, weekStreak } from '../../client/metrics'
 import Measurements from '../../lib/Measurements'
 import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
 import HabitsPanel from './HabitsPanel'
-import { GoalPanel, InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
+import { InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
 import { InviteButton } from '../clientParts'
-import { useLoggedExercises, isGenericName, sessionLabel } from './sessionLabels'
+import { isGenericName } from './sessionLabels'
 
 const PERIODS = [
   { value: '14', label: '2 wks' },
@@ -38,33 +40,42 @@ function NotOnApp({ client }) {
   )
 }
 
-function LatestCheckin({ checkins, client, reply }) {
+function LatestCheckin({ checkins, client, onOpenTab }) {
   if (checkins.length === 0 && !client.user_id) return <NotOnApp client={client} />
+  const first = firstName(client.full_name)
   if (checkins.length === 0) {
     return (
-      <Card>
-        <EmptyState
-          icon={MessageSquare}
-          title="No check-ins yet"
-          body={client.user_id ? `${firstName(client.full_name)} checks in from the app each week.` : `${firstName(client.full_name)} can check in once they set up their account.`}
-        />
+      <Card className="flex items-center gap-3">
+        <span className="w-11 h-11 rounded-[14px] bg-surface-2 text-muted flex items-center justify-center shrink-0"><MessageSquare size={20} /></span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-bold text-ink">No weekly check-ins yet</span>
+          <span className="block text-[13px] text-muted">{first} sends one from the app each week.</span>
+        </span>
       </Card>
     )
   }
-  // The latest check-in, with its reply box if it's still owed one (shared rule).
-  const focus = awaitingReply(checkins) ?? checkins[0]
+  // The one still owed a reply (shared rule), else the latest. The full check-in and the reply
+  // box live on the Check-ins tab.
+  const owed = awaitingReply(checkins)
+  const ci = owed ?? checkins[0]
+  const note = checkinNote(ci)
+  const scores = [ci.training_score && `Training ${ci.training_score}/5`, ci.energy_score && `Energy ${ci.energy_score}/5`, ci.mood_score && `Mood ${ci.mood_score}/5`].filter(Boolean).join(' · ')
   return (
-    <CheckinCard
-      ci={focus}
-      number={checkins.length - checkins.indexOf(focus)}
-      clientName={firstName(client.full_name)}
-      reply={reply}
-      compact
-    />
+    <Card className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <span className="flex items-start gap-3 flex-1 min-w-0">
+        <span className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ${owed ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent'}`}><MessageSquare size={20} /></span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-bold text-ink">{owed ? 'Weekly check-in waiting for your reply' : 'Weekly check-in, replied'}</span>
+          <span className="block text-[13px] text-muted">{relativeDay(dayOf(ci.submitted_at))}{scores ? ` · ${scores}` : ''}</span>
+          {note && <span className="block text-[14px] text-ink mt-1 line-clamp-2">"{note}"</span>}
+        </span>
+      </span>
+      <Button size="sm" variant={owed ? 'primary' : 'secondary'} onClick={() => onOpenTab('checkins')}>{owed ? 'Reply' : 'Check-ins'}</Button>
+    </Card>
   )
 }
 
-function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) {
+function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenTab }) {
   const start = startOfWeekStr()
   const end = addDays(start, 6)
   const today = toLocalDateStr()
@@ -79,8 +90,11 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) 
 
   const streak = weekStreak(workoutLogs)
   const todays = week.find((sw) => sw.scheduled_date === today && !doneLog(sw))
+  const lastDone = workoutLogs.filter((l) => l.completed && l.logged_at).sort((a, b) => (a.logged_at < b.logged_at ? 1 : -1))[0]
+  const lastName = lastDone ? scheduledWorkouts.find((x) => x.id === lastDone.scheduled_workout_id)?._displayName : null
   const line = [
     todays ? `${todays._displayName} is planned for today.` : null,
+    lastDone ? `Last session: ${lastName && !isGenericName(lastName) ? `${lastName}, ` : ''}${relativeDay(dayOf(lastDone.logged_at)).toLowerCase()}.` : null,
     streak > 1 ? `${streak} weeks in a row.` : null,
     extra > 0 ? `Plus ${extra} unscheduled.` : null,
     `${month} ${month === 1 ? 'session' : 'sessions'} this month.`,
@@ -106,71 +120,17 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) 
         <div className="min-w-0 flex-1">
           <p className="font-display text-[26px] leading-none">This week</p>
           <p className="text-[14px] leading-snug text-hero-muted mt-1.5">{line}</p>
-          <button onClick={() => onOpenTab('calendar')} className="mt-3 h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Calendar</button>
+          <span className="flex flex-wrap gap-2 mt-3">
+            <button onClick={() => onOpenTab('calendar')} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Calendar</button>
+            <button onClick={() => onOpenTab('training')} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Training</button>
+          </span>
         </div>
       </Hero>
       )}
-      {week.length > 0 && (
-        <Card padded={false} className="overflow-hidden">
-          <ul className="divide-y divide-line">
-            {week.map((sw) => {
-              const log = doneLog(sw)
-              const past = sw.scheduled_date < today
-              return (
-                <li key={sw.id}>
-                  <button onClick={() => onOpenWorkout(sw, log)} className="w-full flex items-center gap-3 px-4 min-h-[56px] text-left hover:bg-surface-2 transition-colors">
-                    <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${log ? 'bg-accent text-on-accent' : sw.scheduled_date === today ? 'bg-tan text-on-tan' : 'bg-surface-2 text-muted'}`}>
-                      {log ? <Check size={18} /> : formatDate(sw.scheduled_date, { weekday: 'short' }).slice(0, 2)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-ink truncate">{sw._displayName}</span>
-                      <span className="block text-[13px] text-muted">
-                        {formatDate(sw.scheduled_date, { weekday: 'long', day: 'numeric', month: 'short' })}
-                        {log ? ', done' : sw.scheduled_date === today ? ', today' : past ? ', not logged' : ''}
-                      </span>
-                    </span>
-                    <ChevronRight size={18} className="text-faint shrink-0" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-      )}
-      <RecentSessions scheduledWorkouts={scheduledWorkouts} workoutLogs={workoutLogs} onOpenWorkout={onOpenWorkout} onOpenTab={onOpenTab} />
     </div>
   )
 }
 
-// The last few finished sessions, newest first, so the coach sees what was actually done.
-function RecentSessions({ scheduledWorkouts, workoutLogs, onOpenWorkout, onOpenTab }) {
-  const done = workoutLogs.filter((l) => l.completed && l.logged_at).sort((a, b) => (a.logged_at < b.logged_at ? 1 : -1)).slice(0, 4)
-  const swOf = (log) => scheduledWorkouts.find((x) => x.id === log.scheduled_workout_id) ?? null
-  const logged = useLoggedExercises(done.filter((l) => isGenericName(swOf(l)?._displayName)).map((l) => l.id))
-  if (done.length === 0) return null
-  return (
-    <Panel title="Recent sessions" icon={Dumbbell} padded={false} action={<Button variant="ghost" size="sm" onClick={() => onOpenTab('training')}>All</Button>}>
-      <ul className="divide-y divide-line border-t border-line mt-2">
-        {done.map((log) => {
-          const sw = scheduledWorkouts.find((x) => x.id === log.scheduled_workout_id) ?? null
-          const vol = Math.round(Number(log.total_volume_kg) || 0)
-          return (
-            <li key={log.id}>
-              <button onClick={() => sw && onOpenWorkout(sw, log)} disabled={!sw} className="w-full flex items-center gap-3 px-4 min-h-[56px] text-left hover:bg-surface-2 disabled:hover:bg-transparent transition-colors">
-                <span className="w-9 h-9 rounded-full bg-accent text-on-accent flex items-center justify-center shrink-0"><Check size={18} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink truncate">{sessionLabel(sw?._displayName ?? 'Session', log.id, logged)}</span>
-                  <span className="block text-[13px] text-muted">{relativeDay(dayOf(log.logged_at))}{vol > 0 ? ` · ${vol.toLocaleString('en-AU')} kg moved` : ''}</span>
-                </span>
-                {sw && <ChevronRight size={18} className="text-faint shrink-0" />}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </Panel>
-  )
-}
 
 export function Weight({ weightLogs, onLogWeight }) {
   const [period, setPeriod] = useState('30')
@@ -280,7 +240,7 @@ function FoodToday({ foodLogs, waterLogs, targets, onOpenTab }) {
 }
 
 // Last 7 days of daily check-ins: energy, sleep and soreness, plus the latest note.
-export function Feeling({ dailyCheckins = [], client, onOpenDaily }) {
+export function Feeling({ dailyCheckins = [], client, onOpenDaily, compact = false }) {
   const today = toLocalDateStr()
   const days = lastDays(7, today)
   const byDay = Object.fromEntries(dailyCheckins.map((d) => [d.checkin_date, d]))
@@ -291,9 +251,9 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily }) {
 
   return (
     <Panel
-      title="How they've been feeling"
+      title={compact ? 'Daily check-ins' : "How they've been feeling"}
       icon={Activity}
-      action={dailyCheckins.length > 0 && <Button variant="ghost" size="sm" onClick={onOpenDaily}>All</Button>}
+      action={dailyCheckins.length > 0 && <Button variant="ghost" size="sm" onClick={onOpenDaily}>{compact ? 'See them' : 'All'}</Button>}
     >
       {dailyCheckins.length === 0 ? (
         <EmptyState
@@ -302,7 +262,7 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily }) {
         />
       ) : (
         <>
-          <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] gap-y-1.5 items-center" role="table" aria-label="Daily check-ins, last 7 days">
+          {!compact && <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] gap-y-1.5 items-center" role="table" aria-label="Daily check-ins, last 7 days">
             <span role="columnheader" />
             {days.map((d) => (
               <span key={d} role="columnheader" className={`text-center text-[11px] font-bold ${d === today ? 'text-accent' : 'text-muted'}`}>
@@ -330,9 +290,9 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily }) {
                 })}
               </Fragment>
             ))}
-          </div>
-          <p className="text-[13px] text-muted mt-2.5">
-            {inWeek > 0 ? `Checked in ${inWeek} of the last 7 days` : `Last daily check-in ${relativeDay(dailyCheckins[0].checkin_date).toLowerCase()}`} · 1 low, 5 high
+          </div>}
+          <p className={`text-[13px] text-muted ${compact ? '' : 'mt-2.5'}`}>
+            {inWeek > 0 ? `Checked in ${inWeek} of the last 7 days` : `Last daily check-in ${relativeDay(dailyCheckins[0].checkin_date).toLowerCase()}`}{compact ? '' : ' · 1 low, 5 high'}
           </p>
           {flag && (
             <div className="mt-3 flex gap-2.5 rounded-[14px] bg-warn-soft px-3.5 py-3">
@@ -366,11 +326,10 @@ export default function OverviewTab(props) {
         <PhotosPanel {...props} />
       </div>
       <div className="space-y-3 lg:space-y-4 min-w-0">
-        <GoalPanel {...props} />
         <InjuriesPanel {...props} />
         <StartingAnswers clientId={props.client.id} />
         <CheckinTasks client={props.client} coachId={props.client.pt_id} />
-        {(props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} />}
+        {(props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />
         {(props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}

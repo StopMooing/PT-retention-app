@@ -579,6 +579,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     const days = selectedProgram?.id === program.id ? workoutDays : program.program_workouts ?? []
     const weeks = builtWeeks(days)
     const perWeek = daysPerWeek(days)
+    if (perWeek === 0) return 'No sessions yet'
     return weeks > 1 ? `${plural(weeks, 'week')} · ${plural(perWeek, 'day')} a week` : `${plural(perWeek, 'day')} a week`
   }
 
@@ -751,7 +752,10 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
             pastNote={PAST_START_NOTE}
           />
         ) : (
-          <Field label="Start date" type="date" value={assignStartDate} onChange={e => e.target.value && setAssignStartDate(e.target.value)} />
+          <>
+            <p className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">This program has no sessions yet, so they would get an empty program. Add its sessions first.</p>
+            <Field label="Start date" type="date" value={assignStartDate} onChange={e => e.target.value && setAssignStartDate(e.target.value)} />
+          </>
         )}
         {assignCurrent && (
           <div className="flex flex-col gap-2">
@@ -838,7 +842,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           className="max-w-[480px] -mt-2"
           value={listView}
           onChange={setListView}
-          options={[{ value: 'coaching', label: 'Your programs' }, { value: 'workouts', label: 'Workouts' }, ...(library.length > 0 ? [{ value: 'library', label: 'Library' }] : [])]}
+          options={[{ value: 'coaching', label: 'Your programs' }, { value: 'workouts', label: 'Workouts' }, ...(library.length > 0 ? [{ value: 'library', label: 'Ready-made' }] : [])]}
         />
         {loadingPrograms ? (
           <Loading />
@@ -860,7 +864,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
             <Card className="flex items-start gap-3">
               <span className="w-11 h-11 rounded-full bg-accent-soft text-accent flex items-center justify-center shrink-0"><Sparkles size={20} /></span>
               <span className="min-w-0">
-                <span className="block text-[15px] font-bold text-ink">The UNFNSHD library</span>
+                <span className="block text-[15px] font-bold text-ink">Ready-made programs</span>
                 <span className="block text-[14px] text-muted mt-0.5">
                   {plural(libPrograms.length, 'program')}{libWorkouts.length ? ` and ${plural(libWorkouts.length, 'single workout')}` : ''}, beginner to advanced.{' '}
                   {canPublish

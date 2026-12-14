@@ -178,7 +178,7 @@ function DailyRow({ todays, onOpen }) {
     return (
       <Card className="flex items-center gap-3 !py-3">
         <p className="flex-1 min-w-0 text-[16px] font-bold text-ink leading-snug">How are you today?</p>
-        <Button variant="soft" size="sm" onClick={onOpen}>Check in</Button>
+        <Button variant="soft" size="sm" onClick={onOpen}>Daily check-in</Button>
       </Card>
     )
   }
@@ -298,7 +298,7 @@ export default function HomeTab({
                 <span className="block text-[15px] font-bold text-ink">Weekly check-in</span>
                 <span className="block text-[13px] text-muted">{hasCoach ? `Tell ${coachName || 'your coach'} how your week went` : 'A quick look back at your week'}</span>
               </span>
-              <Button size="sm" onClick={() => setCheckinOpen(true)}>Check in</Button>
+              <Button size="sm" onClick={() => setCheckinOpen(true)}>Start</Button>
             </div>
           )}
           {hasCoach && !onBreak && <TasksCard client={client} onGoTab={onGoTab} />}

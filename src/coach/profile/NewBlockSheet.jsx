@@ -110,7 +110,7 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
             >
               <option value="">Choose a program</option>
               <optgroup label="Your programs">{programs.filter((p) => !p.readyMade).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>
-              {programs.some((p) => p.readyMade) && <optgroup label="UNFNSHD library">{programs.filter((p) => p.readyMade).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
+              {programs.some((p) => p.readyMade) && <optgroup label="Ready-made">{programs.filter((p) => p.readyMade).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
             </select>
           </Choice>
         </div>
@@ -134,6 +134,9 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
             <LengthField weeks={weeks} onWeeks={setLength} startDate={startDate} />
             <p className="text-[13px] text-muted -mt-2">When you go back from the builder, its sessions go on {clientName}'s calendar on their training days.</p>
           </>
+        )}
+        {from === 'program' && source && dayCount === 0 && (
+          <p className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">{source.name} has no sessions yet, so {clientName} would get an empty program. Add its sessions in the builder once it's made.</p>
         )}
         {error && <p role="alert" className="text-[13px] font-semibold text-bad">{error}</p>}
       </div>

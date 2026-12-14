@@ -228,7 +228,7 @@ export async function saveCheckinReply({ checkinId, text }) {
 //   { kind: 'message', m }            a coach_messages row
 //   { kind: 'checkin', ci }           a weekly check-in, from the client at submitted_at
 //   { kind: 'reply', ci }             the coach's reply to it, at replied_at
-//   { kind: 'daily', d }              a daily check-in, at created_at
+//   { kind: 'daily', d }              a daily check-in with a note, at created_at
 export function mergeTimeline({ messages = [], checkins = [], dailyCheckins = [], userId, viewer }) {
   const fromClient = viewer === 'client'
   const items = []
@@ -242,8 +242,10 @@ export function mergeTimeline({ messages = [], checkins = [], dailyCheckins = []
       items.push({ kind: 'reply', key: `r${ci.id}`, at, mine: !fromClient, ci })
     }
   }
+  // Only a daily check-in with a note for the coach joins the conversation; the scores alone
+  // live on the Check-ins tab (Daily), so they don't bury real messages.
   for (const d of dailyCheckins) {
-    if (d.created_at) items.push({ kind: 'daily', key: `d${d.id}`, at: d.created_at, mine: fromClient, d })
+    if (d.created_at && d.note?.trim()) items.push({ kind: 'daily', key: `d${d.id}`, at: d.created_at, mine: fromClient, d })
   }
   return items.sort((a, b) => new Date(a.at) - new Date(b.at))
 }
