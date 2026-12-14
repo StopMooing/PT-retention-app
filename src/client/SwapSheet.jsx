@@ -27,7 +27,7 @@ function Option({ ex, reason, onPick }) {
   )
 }
 
-export default function SwapSheet({ open, from, exclude = [], onPick, onClose }) {
+export default function SwapSheet({ open, from, exclude = [], onPick, onClose, intro = 'Just for today. Your program stays the same, and your coach will see what you swapped.' }) {
   const [library, setLibrary] = useState(cachedExerciseLibrary)
   const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState('')
@@ -57,7 +57,7 @@ export default function SwapSheet({ open, from, exclude = [], onPick, onClose })
       <div className="flex flex-col gap-3">
         <p className="flex items-start gap-2 text-[14px] text-muted">
           <ArrowLeftRight size={16} className="shrink-0 mt-0.5" />
-          <span>Just for today. Your program stays the same, and your coach will see what you swapped.</span>
+          <span>{intro}</span>
         </p>
         <SearchBox value={search} onChange={setSearch} placeholder="Search all exercises" />
         {failed ? (

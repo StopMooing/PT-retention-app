@@ -26,6 +26,8 @@ import MessagesTab from './client/MessagesTab'
 import ProfileSheet from './client/ProfileSheet'
 import ResourcesPage from './client/ResourcesPage'
 import { exercisesForWeek } from './lib/setTargets.js'
+import { applySwap } from './lib/swaps.js'
+import { useSessionChanges } from './lib/sessionChanges.js'
 import { blockWeekOf } from './lib/schedule.js'
 
 const EMPTY = []
@@ -70,6 +72,7 @@ export default function ClientApp() {
   const [loading, setLoading] = useState(true)
   const [client, setClient] = useState(null)
   const [assignment, setAssignment] = useState(null)
+  const [nextStart, setNextStart] = useState(null) // start day of a block lined up next
   const [programWorkouts, setProgramWorkouts] = useState([])
   const [allProgramExercises, setAllProgramExercises] = useState({})
   const [scheduledWorkouts, setScheduledWorkouts] = useState([])
@@ -176,6 +179,7 @@ export default function ClientApp() {
       fetchOnDemand({ coachId: clientRow.pt_id ?? null, browse: !clientRow.pt_id || !!clientRow.can_browse_programs }).then(setOnDemand)
       const [asgn, sched, logs, food, res, savedW, savedM, ci, photos, weights, str, coach, daily, unread, water, mealPlan] = await (hintOk ? early : loadAll(id, clientRow.pt_id))
       setAssignment(asgn.assignment)
+      setNextStart(asgn.nextStart ?? null)
       setProgramWorkouts(asgn.programWorkouts)
       setAllProgramExercises(asgn.exercises)
       setScheduledWorkouts(sched.sw)
@@ -254,11 +258,21 @@ export default function ClientApp() {
   // A session's exercises with that week of the block's sets (the coach can change sets week
   // by week). Kept stable while the session is open.
   const assignStart = assignment?.start_date ?? null
-  const weekExercises = (sw) => (sw ? exercisesForWeek(exerciseMap[sw.program_workout_id] ?? EMPTY, blockWeekOf(assignStart, sw.scheduled_date)) : EMPTY)
+  // The week counts from the block the session belongs to: the current one, or the block
+  // lined up next for a session on or after its start day (before the hourly switch).
+  const weekOf = (sw) => {
+    if (programWorkouts.some((pw) => pw.id === sw.program_workout_id)) return blockWeekOf(assignStart, sw.scheduled_date)
+    if (nextStart && sw.scheduled_date >= nextStart) return blockWeekOf(nextStart, sw.scheduled_date)
+    return null
+  }
+  const weekExercises = (sw) => (sw ? exercisesForWeek(exerciseMap[sw.program_workout_id] ?? EMPTY, weekOf(sw)) : EMPTY)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const loggingExercises = useMemo(() => weekExercises(loggingWorkout), [loggingWorkout, exerciseMap, assignStart])
+  const loggingExercises = useMemo(() => weekExercises(loggingWorkout), [loggingWorkout, exerciseMap, assignStart, nextStart, programWorkouts])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const previewExercises = useMemo(() => weekExercises(previewWorkout), [previewWorkout, exerciseMap, assignStart])
+  const previewBase = useMemo(() => weekExercises(previewWorkout), [previewWorkout, exerciseMap, assignStart, nextStart, programWorkouts])
+  // The coach's changes to that one session show in the preview too.
+  const { changes: previewChanges } = useSessionChanges(previewWorkout?.id ?? null)
+  const previewExercises = useMemo(() => previewBase.map((ex) => applySwap(ex, previewChanges[ex.id] || null)), [previewBase, previewChanges])
 
   const clientId = client?.id
   // After the client starts or stops a program.
@@ -266,6 +280,7 @@ export default function ClientApp() {
     if (!clientId) return
     const asgn = await fetchAssignment(clientId)
     setAssignment(asgn.assignment)
+    setNextStart(asgn.nextStart ?? null)
     setProgramWorkouts(asgn.programWorkouts)
     setAllProgramExercises(asgn.exercises)
   }, [clientId])
@@ -342,7 +357,8 @@ export default function ClientApp() {
     if (stats.edited) showToast('Session updated')
     else setWorkoutCompleteData(stats)
     // Refresh so Home, Train and Progress all count the new session and any new bests.
-    const [logs, str] = await Promise.all([fetchWorkoutLogs(client.id), fetchStrength(client.id)])
+    // The schedule too: a session done on another day has moved to that day.
+    const [logs, str] = await Promise.all([fetchWorkoutLogs(client.id), fetchStrength(client.id), reloadScheduledWorkouts()])
     setWorkoutLogs(logs)
     setCompletedIds((prev) => new Set([...prev, ...completedKeys(logs)]))
     setStrength(str)

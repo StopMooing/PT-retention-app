@@ -18,7 +18,8 @@ import { parseAiJson } from './foods'
 import { DayGrid, StepNav, Overlay, BackHeader } from './common'
 import { scheduleOne, startProgram, stopProgram } from './programs'
 import StartPlanFields from '../lib/StartPlanFields'
-import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, daysPerWeek, builtWeeks, clientEarliestStart } from '../lib/schedule.js'
+import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, daysPerWeek, builtWeeks, builtWeekFor, clientEarliestStart } from '../lib/schedule.js'
+import { exercisesForWeek } from '../lib/setTargets.js'
 import WorkoutPreview from './WorkoutPreview'
 import MyProgramEditor from './MyProgramEditor'
 
@@ -36,8 +37,9 @@ function Row({ onClick, children, className }) {
    One shape for anything the client can start or add to the calendar:
    { key, type: 'program' | 'saved', id, name, eyebrow, badge, exercises | content, count, mins, muscles } */
 
-function programItem(pw, exMap, extra = {}) {
-  const exercises = exMap?.[pw.id] ?? []
+// week: the block week, so the time and sets follow that week's targets.
+function programItem(pw, exMap, extra = {}, week = null) {
+  const exercises = exercisesForWeek(exMap?.[pw.id] ?? [], week)
   return {
     key: `p_${pw.id}`, type: 'program', id: pw.id, name: pw.name || 'Workout', dayNumber: pw.day_number,
     exercises, count: exercises.length, mins: estMinutes(exercises), muscles: muscleGroups(exercises), ...extra,
@@ -212,7 +214,9 @@ function ProgramHeader({ assignment, progress, coachProgram, busy, onStop, onCop
    this week in tan, still to come). Tapping it opens Programs. */
 function ProgramHero({ assignment, progress, coachProgram, onOpen }) {
   const weeks = progress.weeks || 0
-  const current = progress.week || 0
+  // Past its last day: every week reads done and the line says what happens next.
+  const finished = !!progress.end && toLocalDateStr() > progress.end
+  const current = finished ? weeks + 1 : progress.week || 0
   return (
     <Hero as="button" onClick={onOpen} className="w-full text-left !py-[18px]">
       <p className="text-[13px] font-semibold text-hero-muted">{coachProgram ? 'Set by your coach' : 'Started by you'}</p>
@@ -229,7 +233,9 @@ function ProgramHero({ assignment, progress, coachProgram, onOpen }) {
         </div>
       )}
       <p className="text-[13px] font-semibold text-hero-muted mt-2 tabular-nums">
-        {progress.upcoming ? `Starts ${shortDayLabel(progress.start)}` : progress.week ? `Week ${progress.week} of ${progress.weeks}` : `${progress.done} of ${plural(progress.total, 'session')} done`}
+        {finished
+          ? `Block done: ${progress.done} of ${plural(progress.total, 'session')}. ${coachProgram ? 'Your coach is setting up what comes next.' : 'Start your next program in Programs.'}`
+          : progress.upcoming ? `Starts ${shortDayLabel(progress.start)}` : progress.week ? `Week ${progress.week} of ${progress.weeks}` : `${progress.done} of ${plural(progress.total, 'session')} done`}
       </p>
     </Hero>
   )
@@ -291,10 +297,12 @@ export default function TrainTab({
   const progress = assignment ? programProgress({ assignment, programWorkouts, workoutLogs, today }) : null
   // A program with every week written out shows this week's workouts here (all weeks are in
   // the program page).
-  const shownWeek = multiWeek ? Math.min(progress?.week || 1, builtWeeks(programWorkouts)) : null
+  // Same rule as the coach side: weeks 1 to k with no gaps repeat in turn, gaps mean "this
+  // until the next one" (builtWeekFor).
+  const shownWeek = multiWeek ? builtWeekFor(programWorkouts, progress?.week || 1) : null
   const myProgramItems = programWorkouts
     .filter((pw) => !shownWeek || (pw.week_number || 1) === shownWeek)
-    .map((pw) => programItem(pw, exMap, { eyebrow: `${dayName(pw, multiWeek)} of ${programName}` }))
+    .map((pw) => programItem(pw, exMap, { eyebrow: `${dayName(pw, multiWeek)} of ${programName}` }, progress?.week ?? null))
 
   // Sessions the coach put on the calendar that aren't days of the program, one each
   // (offered in the add sheet).
@@ -765,8 +773,14 @@ export default function TrainTab({
           <div className="space-y-2.5">
             <p className="text-[13px] text-muted -mt-1 mb-3">{formatShortDate(detailSw.scheduled_date)}</p>
             <Button size="lg" block onClick={() => { onPreviewWorkout(detailSw); setDetailSw(null) }}>Open workout</Button>
-            <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('move') }}>Move to another day</Button>
-            <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('duplicate') }}>Copy to another day</Button>
+            {/* A done session stays on the day it was done. A session from the coach's program
+                can be moved but not copied, so the plan isn't doubled. */}
+            {!isDone(detailSw, completedIds) && (
+              <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('move') }}>Move to another day</Button>
+            )}
+            {!isDone(detailSw, completedIds) && !(detailSw.program_workout_id && programDayIds.has(detailSw.program_workout_id) && coachProgram) && (
+              <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('duplicate') }}>Copy to another day</Button>
+            )}
           </div>
         )}
       </Sheet>

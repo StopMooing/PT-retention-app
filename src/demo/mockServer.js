@@ -194,7 +194,7 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
       if (fn === 'copy_program' || fn === 'copy_program_for_client') {
         const src = db.programs.find((p) => p.id === b.p_program)
         if (!src) return json(400, { message: 'not_found' })
-        const np = { ...src, id: uid(), created_by: user?.id ?? null, is_on_demand: false, kind: 'program', client_id: fn === 'copy_program_for_client' ? b.p_client : null, created_at: new Date().toISOString() }
+        const np = { ...src, id: uid(), created_by: user?.id ?? null, is_on_demand: false, kind: 'program', client_id: fn === 'copy_program_for_client' ? b.p_client : null, copied_from: src.id, created_at: new Date().toISOString() }
         db.programs.push(np)
         for (const d of db.program_workouts.filter((w) => w.program_id === b.p_program)) {
           const nd = { ...d, id: uid(), program_id: np.id }
@@ -203,9 +203,48 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
             const ne = { ...we, id: uid(), program_workout_id: nd.id }
             db.workout_exercises.push(ne)
             for (const st of (db.workout_exercise_sets || []).filter((x) => x.workout_exercise_id === we.id)) db.workout_exercise_sets.push({ ...st, id: uid(), workout_exercise_id: ne.id })
+            db.workout_exercise_week_sets ||= []
+            for (const st of db.workout_exercise_week_sets.filter((x) => x.workout_exercise_id === we.id)) db.workout_exercise_week_sets.push({ ...st, id: uid(), workout_exercise_id: ne.id })
           }
         }
         return json(200, np.id)
+      }
+      // One step: copy (or blank), start now or line up, clear the current block's sessions
+      // from the switch, put the new ones on. Same rules as the database function.
+      if (fn === 'assign_block') {
+        const { p_client, p_source, p_name, p_start, p_end, p_today, p_sessions = [], p_copy = false } = b
+        let prog
+        if (!p_source) {
+          prog = { id: uid(), name: p_name?.trim() || 'New block', created_by: user?.id ?? null, client_id: p_client, is_on_demand: false, kind: 'program', created_at: new Date().toISOString() }
+          db.programs.push(prog)
+        } else {
+          const src = db.programs.find((p) => p.id === p_source)
+          if (!src) return json(400, { message: 'not_found' })
+          if (src.client_id === p_client && !p_copy) prog = src
+          else {
+            const res = await handle(new Request(`${url.origin}/rest/v1/rpc/copy_program_for_client`, { method: 'POST', body: JSON.stringify({ p_program: p_source, p_client }) }))
+            const copyId = await res.json()
+            prog = db.programs.find((p) => p.id === copyId)
+          }
+          if (p_name?.trim()) prog.name = p_name.trim()
+        }
+        const queued = p_start > p_today
+        const cur = (db.program_assignments || []).find((a) => a.client_id === p_client && a.is_active)
+        const asg = { id: uid(), client_id: p_client, program_id: prog.id, assigned_by: user?.id ?? null, start_date: p_start, end_date: p_end, is_active: !queued, queued, created_at: new Date().toISOString() }
+        if (queued) { if (cur && (!cur.end_date || cur.end_date >= p_start)) cur.end_date = new Date(Date.parse(`${p_start}T00:00:00Z`) - 864e5).toISOString().slice(0, 10) }
+        else for (const a of db.program_assignments.filter((x) => x.client_id === p_client && x.is_active)) { a.is_active = false; a.ended_at = new Date().toISOString() }
+        db.program_assignments.push(asg)
+        const from = queued ? p_start : p_today
+        if (cur && cur.program_id !== prog.id) {
+          const oldDays = new Set(db.program_workouts.filter((w) => w.program_id === cur.program_id).map((w) => w.id))
+          const done = new Set((db.workout_logs || []).filter((l) => l.completed).map((l) => l.scheduled_workout_id))
+          db.scheduled_workouts = db.scheduled_workouts.filter((sw) => !(sw.client_id === p_client && oldDays.has(sw.program_workout_id) && sw.scheduled_date >= from && !done.has(sw.id)))
+        }
+        for (const x of p_sessions) {
+          const pw = db.program_workouts.find((w) => w.program_id === prog.id && w.day_number === x.day && (w.week_number || 1) === (x.week || 1))
+          if (pw) db.scheduled_workouts.push({ id: uid(), client_id: p_client, program_workout_id: pw.id, scheduled_date: x.date, created_by: user?.id ?? null, created_at: new Date().toISOString() })
+        }
+        return json(200, { program_id: prog.id, assignment_id: asg.id, queued })
       }
       // A sample invite for the claim page. The token "expired" shows the invalid state.
       if (fn === 'get_claim_client') return json(200, b.p_token === 'expired' ? [] : [{ full_name: 'Jane Carter', email: 'jane@example.com' }])

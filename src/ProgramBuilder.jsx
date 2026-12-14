@@ -1,18 +1,20 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2 } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2, TrendingUp } from 'lucide-react'
 import { supabase } from './supabase'
 import { fetchAllPages } from './lib/exerciseLibrary'
 import { PageTitle, Card, Button, Chip, Sheet, EmptyState, Field, Segmented, SectionLabel } from './ui'
 import { Loading, Toast, BackLink, Select, TextArea, Toggle } from './tools/kit'
 import { useToast } from './tools/useToast'
 import { toLocalDateStr } from './tools/dates'
+import { addDays as addDaysStr } from './client/dates'
 import StartPlanFields from './lib/StartPlanFields'
-import { programPlan, planWeeks, planEndDate, daysPerWeek, builtWeeks, defaultStartDate, defaultTrainingDays, planReady, PAST_START_NOTE } from './lib/schedule.js'
+import { programPlan, planWeeks, planEndDate, daysPerWeek, builtWeeks, builtWeekFor, defaultStartDate, defaultTrainingDays, planReady, PAST_START_NOTE } from './lib/schedule.js'
 import { prescriptionText, supersets, exerciseLabels } from './lib/setTargets.js'
 import { estMinutes } from './client/metrics'
 import WorkoutEditor from './coach/WorkoutEditor'
-import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
-import { copyForClient, fetchWorkoutLibrary, addWorkoutToProgram } from './lib/programCopy'
+import ProgressSheet from './coach/profile/ProgressSheet'
+import { assignBlock } from './lib/planWrites'
+import { fetchWorkoutLibrary, addWorkoutToProgram } from './lib/programCopy'
 
 // What the "New program" sheet can build. On-demand ones only show once the database
 // has the on-demand columns (see onDemandOK below).
@@ -25,7 +27,7 @@ const NEW_TYPES = [
 const EMPTY_NEW_PROGRAM = { name: '', description: '', type: 'coaching' }
 
 // Each program exercise with its name and its set rows.
-const DAY_EXERCISES = '*, exercises(id, name, muscle_group, equipment, category), workout_exercise_sets(set_number, set_type, reps, weight_kg, rpe, rest_seconds)'
+const DAY_EXERCISES = '*, exercises(id, name, muscle_group, equipment, category), workout_exercise_sets(set_number, set_type, reps, weight_kg, rpe, rest_seconds), workout_exercise_week_sets(week_number, set_number, set_type, reps, weight_kg, rpe, rest_seconds)'
 
 // Program days in order: week 1 day 1, week 1 day 2, ... then week 2.
 const byWeekDay = (a, b) => (a.week_number || 1) - (b.week_number || 1) || a.day_number - b.day_number
@@ -109,6 +111,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
 
   // Which sheet is open: 'program' | 'day' | 'week' | 'assign' | 'editProgram' | 'editDay' | null
   const [sheet, setSheet] = useState(null)
+  const [weeksFor, setWeeksFor] = useState(null) // a day whose Week by week sheet is open
   const [toast, showToast] = useToast()
 
   // ── Fetch programs ──
@@ -160,9 +163,14 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
         if (!data) return
         setClients(data)
         if (!data.length) return
-        const { data: active } = await supabase.from('program_assignments').select('program_id').eq('is_active', true).in('client_id', data.map((c) => c.id))
+        // Each client's block is their own copy, so a program counts the active blocks copied
+        // from it (programs.copied_from), plus any client on the program itself.
+        const { data: active } = await supabase.from('program_assignments').select('program_id, programs(copied_from)').eq('is_active', true).in('client_id', data.map((c) => c.id))
         const counts = {}
-        for (const a of active ?? []) counts[a.program_id] = (counts[a.program_id] || 0) + 1
+        for (const a of active ?? []) {
+          const id = a.programs?.copied_from ?? a.program_id
+          counts[id] = (counts[id] || 0) + 1
+        }
         setInUse(counts)
       })
   }, [fetchPrograms, fetchAllExercises, user.id])
@@ -220,61 +228,36 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     setAssignClientId(id)
     setAssignCurrent(null)
     if (!id) return
-    const { data } = await supabase.from('program_assignments').select('programs(name)').eq('client_id', id).eq('is_active', true).limit(1)
-    setAssignCurrent(data?.[0]?.programs ?? null)
+    const { data } = await supabase.from('program_assignments').select('end_date, programs(name)').eq('client_id', id).eq('is_active', true).limit(1)
+    const cur = data?.[0]
+    const today = toLocalDateStr()
+    // A current block that runs on: start after it by default (it takes over on the day).
+    const after = cur?.end_date && cur.end_date >= today ? addDaysStr(cur.end_date, 1) : null
+    setAssignCurrent(cur?.programs ? { name: cur.programs.name, after } : null)
+    if (after) setAssignStartDate(after)
   }
 
-  // Assigns the program from the start date (the client's current program is switched
-  // off first, as on the client profile) and puts every week of it on their schedule on
-  // the chosen weekdays. Sessions already there are skipped. Then the old program's
-  // upcoming sessions that aren't done come off the calendar (done ones stay).
+  // Gives the client their own copy from the start date in one database step
+  // (assign_block): lined up when the start is after today (it takes over on the day),
+  // otherwise it replaces their current block now. Every week goes on their calendar.
   async function handleAssignProgram() {
     if (!assignClientId) return
     setAssignLoading(true)
     setAssignError('')
-    const { data: { user: authUser } } = await supabase.auth.getUser()
-    const { data: previous } = await supabase.from('program_assignments').select('id, program_id').eq('client_id', assignClientId).eq('is_active', true)
-    const previousIds = (previous ?? []).map(a => a.id)
-    if (previousIds.length > 0) {
-      const { error: offError } = await supabase.from('program_assignments').update({ is_active: false }).in('id', previousIds)
-      if (offError) {
-        setAssignLoading(false)
-        setAssignError('Something went wrong. Please try again.')
-        return
-      }
-    }
     const blockWeeks = assignWeeks || planWeeks(selectedProgram, workoutDays)
-    // The client gets their own copy, so changing it for them never touches this one.
-    const { id: copyId } = await copyForClient(selectedProgram.id, assignClientId)
-    const { data: copyDays } = copyId ? await supabase.from('program_workouts').select('*').eq('program_id', copyId) : { data: null }
-    const { error } = copyId ? await supabase.from('program_assignments').insert({
-      program_id:  copyId,
-      client_id:   assignClientId,
-      assigned_by: authUser.id,
-      start_date:  assignStartDate,
-      end_date:    planEndDate(assignStartDate, blockWeeks),
-      is_active:   true,
-    }) : { error: true }
-    if (error) {
-      if (previousIds.length > 0) await supabase.from('program_assignments').update({ is_active: true }).in('id', previousIds)
-      if (copyId) await supabase.from('programs').delete().eq('id', copyId)
-      setAssignLoading(false)
-      setAssignError('Something went wrong. Please try again.')
-      return
-    }
-    const days = (copyDays ?? []).sort(byWeekDay)
+    const days = [...workoutDays].sort(byWeekDay)
     const plan = programPlan({ days, weeks: blockWeeks, startDate: assignStartDate, trainingDays: assignDays })
-    const { error: planError } = await insertPlannedSessions({ clientId: assignClientId, createdBy: authUser.id, plan })
-    // A failed clear is only logged (inside clearUpcoming); the new program is already on.
-    for (const programId of new Set((previous ?? []).map(a => a.program_id))) {
-      await clearUpcoming({ clientId: assignClientId, programId, keep: plan })
-    }
+    const { data, error } = await assignBlock({
+      clientId: assignClientId, sourceId: selectedProgram.id, startDate: assignStartDate,
+      endDate: planEndDate(assignStartDate, blockWeeks), plan, days,
+    })
     setAssignLoading(false)
+    if (error || !data) { setAssignError('Something went wrong. Nothing was changed. Please try again.'); return }
     const name = clients.find(c => c.id === assignClientId)?.full_name ?? 'client'
     setSheet(null)
     setAssignClientId('')
-    showToast(planError
-      ? `Assigned to ${name.split(' ')[0]}, but the sessions didn't go on the schedule. Use Fill schedule on their profile.`
+    showToast(data.queued
+      ? `Lined up for ${name.split(' ')[0]}, starting ${formatDate(assignStartDate)}`
       : `Assigned to ${name.split(' ')[0]}, starting ${formatDate(assignStartDate)}`)
   }
 
@@ -378,11 +361,41 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     showToast('Saved')
   }
 
+  // A day on clients' calendars: its sessions that aren't done come off (after a yes).
+  // Returns null when the coach says no, else { removed, hasHistory }.
+  async function clearDaySessions(day) {
+    const { data: sessions } = await supabase.from('scheduled_workouts').select('id').eq('program_workout_id', day.id)
+    const ids = (sessions ?? []).map((x) => x.id)
+    const { data: logs } = await supabase.from('workout_logs').select('id, scheduled_workout_id, completed').eq('program_workout_id', day.id)
+    const doneIds = new Set((logs ?? []).filter((l) => l.completed).map((l) => l.scheduled_workout_id))
+    const hasHistory = (logs ?? []).length > 0
+    const open = ids.filter((id) => !doneIds.has(id))
+    if (!open.length) return { removed: 0, hasHistory: true }
+    const what = hasHistory ? 'It has finished sessions, so the day stays for the history.' : 'Then the day is deleted.'
+    if (!window.confirm(`${editDay.name} has ${open.length} ${open.length === 1 ? 'session' : 'sessions'} on clients' calendars that ${open.length === 1 ? "isn't" : "aren't"} done. Take ${open.length === 1 ? 'it' : 'them'} off? ${what}`)) return null
+    const { error } = await supabase.from('scheduled_workouts').delete().in('id', open)
+    if (error) { showToast("Couldn't take those sessions off. Try again.", 'bad'); return null }
+    return { removed: open.length, hasHistory }
+  }
+
   async function handleDeleteDay() {
     if (!editDay || savingEdits) return
     if (!window.confirm(`Delete ${editDay.name} and its exercises? This can't be undone.`)) return
     setSavingEdits(true)
-    const { data, error } = await supabase.from('program_workouts').delete().eq('id', editDay.id).select('id')
+    let { data, error } = await supabase.from('program_workouts').delete().eq('id', editDay.id).select('id')
+    if (error?.message?.includes('in_use')) {
+      // On a calendar: offer to take its sessions that aren't done off first. A day with
+      // finished sessions stays for the history; its upcoming sessions can still come off.
+      const res = await clearDaySessions(editDay)
+      if (!res) { setSavingEdits(false); return }
+      if (res.hasHistory) {
+        setSavingEdits(false)
+        setSheet(null)
+        showToast(res.removed ? `${res.removed} upcoming ${res.removed === 1 ? 'session' : 'sessions'} taken off. The day stays for the history.` : IN_USE_DAY)
+        return
+      }
+      ;({ data, error } = await supabase.from('program_workouts').delete().eq('id', editDay.id).select('id'))
+    }
     setSavingEdits(false)
     if (error?.message?.includes('in_use')) { showToast(IN_USE_DAY, 'bad'); return }
     if (error || !data?.length) { showToast('Could not delete that. Try again.', 'bad'); return }
@@ -707,7 +720,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
       title="Assign to a client"
       footer={
         <Button size="lg" block onClick={handleAssignProgram} disabled={assignLoading || !assignClientId || !assignReady}>
-          {assignLoading ? 'Assigning…' : 'Assign program'}
+          {assignLoading ? 'Saving' : assignStartDate > toLocalDateStr() && assignCurrent ? 'Line it up' : 'Assign program'}
         </Button>
       }
     >
@@ -739,9 +752,19 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           <Field label="Start date" type="date" value={assignStartDate} onChange={e => e.target.value && setAssignStartDate(e.target.value)} />
         )}
         {assignCurrent && (
-          <p className="m-0 text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3">
-            This replaces <span className="font-bold text-ink">{assignCurrent.name}</span>. Its upcoming sessions come off {clients.find(c => c.id === assignClientId)?.full_name?.split(' ')[0] ?? 'the client'}'s calendar. Completed ones stay.
-          </p>
+          <div className="flex flex-col gap-2">
+            {assignCurrent.after && (
+              <div className="flex gap-2">
+                <Button type="button" size="sm" variant={assignStartDate === assignCurrent.after ? 'primary' : 'secondary'} onClick={() => setAssignStartDate(assignCurrent.after)}>After {assignCurrent.name}</Button>
+                <Button type="button" size="sm" variant={assignStartDate === toLocalDateStr() ? 'primary' : 'secondary'} onClick={() => setAssignStartDate(toLocalDateStr())}>Replace it today</Button>
+              </div>
+            )}
+            <p className="m-0 text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3">
+              {assignStartDate > toLocalDateStr()
+                ? <>{clients.find(c => c.id === assignClientId)?.full_name?.split(' ')[0] ?? 'Your client'} keeps <span className="font-bold text-ink">{assignCurrent.name}</span> until then, and this takes over on {formatDate(assignStartDate)}.</>
+                : <>This replaces <span className="font-bold text-ink">{assignCurrent.name}</span> today. Its upcoming sessions come off {clients.find(c => c.id === assignClientId)?.full_name?.split(' ')[0] ?? 'the client'}'s calendar. Completed ones stay.</>}
+            </p>
+          </div>
         )}
         {assignError && <p className="m-0 text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{assignError}</p>}
       </div>
@@ -880,6 +903,10 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
   const single = isSingleWorkout(selectedProgram)
   const weeks = builtWeeks(workoutDays)
   const shownWeek = Math.min(week, weeks)
+  // How many weeks the Week by week sheet covers: the program's length, or further if
+  // any exercise already has targets for later weeks.
+  const lastTargetWeek = Math.max(0, ...Object.values(exercisesByDay).flat().flatMap((ex) => (ex.workout_exercise_week_sets ?? []).map((r) => r.week_number)))
+  const programLength = Math.max(selectedProgram ? planWeeks(selectedProgram, workoutDays) : 1, lastTargetWeek)
   const weekDays = single ? workoutDays.slice(0, 1) : workoutDays.filter(d => (d.week_number || 1) === shownWeek)
   const exerciseCount = workoutDays.reduce((t, d) => t + (exercisesByDay[d.id]?.length ?? 0), 0)
 
@@ -960,7 +987,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-semibold text-ink">{ex.exercises?.name || 'Exercise'}</span>
-                    <span className="block text-[13px] text-muted">{prescriptionText(ex) || 'No sets yet'}</span>
+                    <span className="block text-[13px] text-muted">{prescriptionText(ex) || 'No sets yet'}{ex.workout_exercise_week_sets?.length > 0 && <span className="font-semibold text-accent"> · changes by week</span>}</span>
                     {ex.notes && <span className="block text-[13px] text-faint truncate">{ex.notes}</span>}
                   </span>
                   {mark?.first && <Link2 size={16} className="text-accent shrink-0 mt-1" aria-label={`Superset ${mark.letter}`} />}
@@ -977,6 +1004,17 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           >
             {readOnly ? <><ChevronRight size={18} /> See sets and client view</> : list.length ? <><Pencil size={17} /> Edit sets and exercises</> : <><Plus size={18} /> Add exercises</>}
           </button>
+          {/* Each week's targets (waves, deloads): the sets above are week 1 and any week
+              without its own. */}
+          {!readOnly && !single && list.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setWeeksFor(day)}
+              className="w-full h-12 px-4 flex items-center gap-2 text-[15px] font-bold text-accent hover:bg-surface-2 border-t border-line"
+            >
+              <TrendingUp size={17} /> Week by week
+            </button>
+          )}
         </div>
       </Card>
     )
@@ -1075,7 +1113,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               )}
               <p className="text-[13px] text-muted">
                 {weeks === 1
-                  ? `These sessions repeat every week of the block.${readOnly ? '' : " To change sets or weights week by week, use Progress on a session in the client's Training tab."}`
+                  ? `These sessions repeat every week of the block.${readOnly ? '' : ' To change sets or weights for a week (a wave, a deload), use Week by week on a session.'}`
                   : `Week ${shownWeek} of ${weeks}. Clients do each week once, in order.`}
               </p>
             </div>
@@ -1105,6 +1143,19 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
       {editProgramSheet}
       {editDaySheet}
       {weekSheet}
+      {weeksFor && (
+        <ProgressSheet
+          open
+          onClose={() => setWeeksFor(null)}
+          session={weeksFor}
+          sessionName={weeksFor.name || `Day ${weeksFor.day_number}`}
+          exercises={exercisesByDay[weeksFor.id] ?? []}
+          weeks={programLength}
+          runsIn={(w) => builtWeekFor(workoutDays, w) === (weeksFor.week_number || 1)}
+          currentWeek={null}
+          onSaved={() => fetchDayExercises(weeksFor.id)}
+        />
+      )}
       {assignSheet}
       {workoutPickerSheet}
       <Toast toast={toast} />

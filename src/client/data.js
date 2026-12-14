@@ -112,7 +112,11 @@ export async function fetchAssignment(clientId) {
     .eq('is_active', true)
     .maybeSingle(), ms))
   if (error) console.error('Program load error:', error)
-  if (!data?.programs) return { assignment: data ?? null, programWorkouts: [], exercises: {} }
+  // A block lined up next: its start day, so its sessions read their own week numbers.
+  const { data: next } = await supabase.from('program_assignments').select('start_date')
+    .eq('client_id', clientId).eq('queued', true).order('start_date').limit(1)
+  const nextStart = next?.[0]?.start_date ?? null
+  if (!data?.programs) return { assignment: data ?? null, programWorkouts: [], exercises: {}, nextStart }
   const { program_workouts: days = [], ...program } = data.programs
   const sorted = [...(days ?? [])].sort(byWeekDay)
   const exercises = {}
@@ -123,6 +127,7 @@ export async function fetchAssignment(clientId) {
     assignment: { ...data, programs: program },
     programWorkouts: sorted.map(({ id, name, day_number, week_number }) => ({ id, name, day_number, week_number })),
     exercises,
+    nextStart,
   }
 }
 

@@ -16,6 +16,7 @@ import { toLocalDateStr } from './dates'
 import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
 import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
+import { useSessionChanges } from '../lib/sessionChanges.js'
 import { sessionRecords, liftedLike } from '../lib/sessionRecords.js'
 import { effortWord } from '../lib/effort.js'
 import { fetchAllPages } from '../lib/exerciseLibrary.js'
@@ -296,7 +297,7 @@ function SwapLine({ ex, canSwap, onSwap, onUndo, hero }) {
     return (
       <div className="flex items-center gap-2 flex-wrap mt-2">
         <p className={cx('text-[13px] font-semibold inline-flex items-center gap-1.5', hero ? 'text-hero-muted' : 'text-muted')}>
-          <ArrowLeftRight size={14} className="shrink-0" /> Swapped from {ex.swappedFrom.name || 'the planned exercise'} for today
+          <ArrowLeftRight size={14} className="shrink-0" /> {ex._byCoach ? 'Your coach swapped this in for' : 'Swapped from'} {ex.swappedFrom.name || 'the planned exercise'} for today
         </p>
         {canSwap && <button type="button" onClick={onUndo} className={cx('text-[13px] font-bold underline underline-offset-2', hero ? '' : 'text-accent')}>Undo</button>}
       </div>
@@ -311,7 +312,9 @@ function SwapLine({ ex, canSwap, onSwap, onUndo, hero }) {
 }
 
 
-export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete }) {
+// moveToDoneDay: a session finished on another day moves to that day (off when a coach logs
+// one for a client after the fact).
+export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete, moveToDoneDay = true, logDate = null }) {
   const isCustom = scheduledWorkout._isCustom || !scheduledWorkout.program_workout_id
   const customContent = scheduledWorkout._customWorkout?.content || scheduledWorkout.saved_workouts?.content || null
   const workoutName = nameOf(scheduledWorkout)
@@ -335,7 +338,17 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   const [swapFor, setSwapFor] = useState(null) // the program exercise row being swapped
   const [helperFor, setHelperFor] = useState(null) // { exercise, kg }: warm-up and plate helper
 
-  const planExercises = useMemo(() => (exercises || EMPTY).map((ex) => applySwap(ex, swaps[ex.id])), [exercises, swaps])
+  // The coach's changes to this one session come first; the client's own swap (or false,
+  // "back to the block's exercise") wins over them.
+  const { changes: coachChanges } = useSessionChanges(isEditing ? null : scheduledWorkout.id)
+  const planExercises = useMemo(
+    () => (exercises || EMPTY).map((ex) => {
+      const own = ex.id in swaps
+      const swapped = applySwap(ex, (own ? swaps[ex.id] : coachChanges[ex.id]) || null)
+      return !own && coachChanges[ex.id] ? { ...swapped, _byCoach: true } : swapped
+    }),
+    [exercises, swaps, coachChanges],
+  )
   const trackedExercises = isCustom ? (aiExercises || EMPTY) : planExercises
   const loggableExercises = trackedExercises.filter(loggable)
   // An AI workout we can't read, or none of whose exercises are in the library, is just
@@ -483,7 +496,10 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     const planned = ex.swappedFrom ?? ex.exercises
     setSwaps((prev) => {
       const next = { ...prev }
-      if (!picked || picked.id === planned?.id) delete next[ex.id]
+      if (!picked || picked.id === planned?.id) {
+        if (coachChanges[ex.id]) next[ex.id] = false // undoing the coach's change for today
+        else delete next[ex.id]
+      }
       else next[ex.id] = { id: picked.id, name: picked.name, muscle_group: picked.muscle_group, equipment: picked.equipment, category: picked.category }
       return next
     })
@@ -677,6 +693,13 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       total_volume_kg: totalVolume,
     }).select('id').single()
     if (error || !data) throw error || new Error('workout_logs insert returned no row')
+    // Done on a different day from the one it was planned for (Tuesday's session done on
+    // Wednesday): the session moves to the day it was done, so the calendar shows it there.
+    const doneDay = toLocalDateStr(new Date(at))
+    if (moveToDoneDay && scheduledWorkout.id && scheduledWorkout.scheduled_date && scheduledWorkout.scheduled_date !== doneDay) {
+      const { error: moveError } = await supabase.from('scheduled_workouts').update({ scheduled_date: doneDay }).eq('id', scheduledWorkout.id)
+      if (moveError) console.error('Move done session error:', moveError)
+    }
     return data
   }
 
@@ -731,7 +754,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   async function handleComplete() {
     setCompleting(true)
     setSaveError(null)
-    const now = new Date().toISOString()
+    // logDate: a coach logging an earlier session after the fact dates it on its own day.
+    const now = logDate && logDate < toLocalDateStr() ? new Date(`${logDate}T12:00:00`).toISOString() : new Date().toISOString()
     // Build the rows once; saving and personal bests both use them.
     const byExercise = []
     let totalVolume = 0

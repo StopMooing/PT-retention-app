@@ -1,6 +1,6 @@
 // Coach view of one client. This file loads the data and owns every save; the tabs in
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal } from 'lucide-react'
 import { supabase } from './supabase'
@@ -10,6 +10,7 @@ import { exercisesForWeek } from './lib/setTargets.js'
 import { Avatar, Chip, Button, Mark, Card, EmptyState } from './ui'
 import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason, isPaused, pauseEnded, breakEnd } from './coach/lib'
 import TimelineTab from './coach/profile/TimelineTab'
+const WorkoutLogging = lazy(() => import('./client/WorkoutLogging'))
 import NudgeSheet from './coach/NudgeSheet'
 import OverviewTab from './coach/profile/OverviewTab'
 import CheckinsTab from './coach/profile/CheckinsTab'
@@ -23,8 +24,7 @@ import WorkoutSheet from './coach/profile/WorkoutSheet'
 import EditDetailsSheet from './coach/profile/EditDetailsSheet'
 import { programPlan, planWeeks, planEndDate, defaultStartDate, assignmentWeeks, assignmentEndDate, blockWeekOf } from './lib/schedule.js'
 import { addDays } from './coach/lib'
-import { insertPlannedSessions, clearUpcoming } from './lib/planWrites'
-import { copyForClient } from './lib/programCopy'
+import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
 
 // Six tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
 // Overview; messages open from the Message button over whichever tab is showing. The
@@ -84,6 +84,7 @@ export default function ClientProfile({ user }) {
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [programAssignment, setProgramAssignment] = useState(null)
   const [blocksKey, setBlocksKey] = useState(0) // bumps to reload Program blocks
+  const [coachLogging, setCoachLogging] = useState(null) // { sw, exercises } while logging for the client
   const [reloadKey, setReloadKey] = useState(0) // bumps to reload the whole profile (after editing a block)
   const [habits, setHabits] = useState([])
   const [habitLogs, setHabitLogs] = useState([])
@@ -541,121 +542,43 @@ export default function ClientProfile({ user }) {
     if (ids.length > 0) setScheduledWorkouts((prev) => prev.filter((sw) => !ids.includes(sw.id)))
   }
 
-  // A coaching client gets their own copy of a program, unless it is already theirs, so
-  // changing it for them never touches the original or another client's.
-  async function ownCopy(program) {
-    if (program.client_id === clientId) return { program, made: false }
-    const { id, error } = await copyForClient(program.id, clientId)
-    if (error || !id) throw error ?? new Error('copy failed')
-    return { program: { ...program, id, client_id: clientId, is_on_demand: false, kind: 'program' }, made: true }
+  // Every way of giving this client a block (Change, Line up, New block) goes through
+  // assign_block: one database step that copies the source (or starts blank), starts it now
+  // or lines it up when it starts after today, takes the current block's sessions off from
+  // the switch and puts the new sessions on. Then the profile reloads. Returns { ok, id }.
+  async function giveBlock({ sourceId, name = null, copy = false, startDate, trainingDays, weeks }) {
+    if (!startDate || !(weeks > 0)) return { ok: false }
+    const { data: days } = sourceId
+      ? await supabase.from('program_workouts').select('id, name, day_number, week_number').eq('program_id', sourceId)
+      : { data: [] }
+    const plan = programPlan({ days: days ?? [], weeks, startDate, trainingDays })
+    const { data, error } = await assignBlock({
+      clientId, sourceId, name, copy, startDate, endDate: planEndDate(startDate, weeks), plan, days: days ?? [],
+    })
+    if (error || !data) return { ok: false }
+    setBlocksKey((k) => k + 1)
+    setReloadKey((k) => k + 1)
+    return { ok: true, id: data.program_id, queued: data.queued }
   }
 
-  // A new block built for this client (NewBlockSheet): a copy of a program or of their current
-  // block, or blank, then started now or lined up after the current one. Returns { ok, id }.
-  async function handleNewBlock({ name, sourceId, when, startDate, trainingDays, weeks }) {
-    const { data: { user: me } } = await supabase.auth.getUser()
-    let id
-    if (sourceId) {
-      const res = await copyForClient(sourceId, clientId)
-      if (res.error || !res.id) return { ok: false }
-      id = res.id
-      await supabase.from('programs').update({ name }).eq('id', id)
-    } else {
-      const { data, error } = await supabase.from('programs')
-        .insert({ name, created_by: me.id, client_id: clientId, is_on_demand: false, kind: 'program' })
-        .select('id').single()
-      if (error) { console.error('New block error:', error); return { ok: false } }
-      id = data.id
-    }
-    const program = { id, name, client_id: clientId }
-    const res = when === 'after'
-      ? await handleQueueProgram(program, { startDate, trainingDays, weeks })
-      : await handleAssignProgram(program, { startDate, trainingDays, weeks })
-    if (!res.ok) { await supabase.from('programs').delete().eq('id', id); return { ok: false } }
-    setBlocksKey((k) => k + 1)
-    return { ok: true, id }
+  // A new block built for this client (NewBlockSheet): a copy of a program or of their
+  // current block, or blank; after the current block or replacing it now.
+  async function handleNewBlock({ name, sourceId, startDate, trainingDays, weeks }) {
+    return giveBlock({ sourceId, name, copy: true, startDate, trainingDays, weeks })
   }
 
   // Weeks a block runs: what the coach picked, else the program's own length.
   const blockWeeksFor = (program, weeks) => weeks || planWeeks(program, allProgramWorkouts.filter((pw) => pw.program_id === program.id))
 
-  // Assigns the program from startDate for `weeks` weeks (its end date is saved) and puts
-  // every week of it on the schedule on the chosen weekdays (Mon = 1 .. Sun = 7). The old
-  // program's upcoming sessions that aren't done then come off the calendar.
-  // Returns { ok, scheduleFailed }.
+  // Change program / Assign: starts on startDate (lined up if that is after today).
   async function handleAssignProgram(picked, { startDate, trainingDays, weeks }) {
-    if (!picked || !startDate) return { ok: false }
-    const oldProgramId = programAssignment?.programs?.id ?? programAssignment?.program_id ?? null
-    const blockWeeks = blockWeeksFor(picked, weeks)
-    try {
-      const copy = await ownCopy(picked)
-      const program = copy.program
-      // One active program per client: switch the old one off first, and back on if the new
-      // one fails to save, so the client is never left without a program.
-      if (programAssignment) {
-        const { error: offError } = await supabase.from('program_assignments').update({ is_active: false, ended_at: new Date().toISOString() }).eq('id', programAssignment.id)
-        if (offError) throw offError
-      }
-      const { data: { user } } = await supabase.auth.getUser()
-      const { data: newAssignment, error } = await supabase
-        .from('program_assignments')
-        .insert({ client_id: clientId, program_id: program.id, assigned_by: user.id, start_date: startDate, end_date: planEndDate(startDate, blockWeeks), is_active: true })
-        .select('id, program_id, start_date, end_date, assigned_by, programs(id, name, description, client_id)')
-        .single()
-      if (error) {
-        if (programAssignment) await supabase.from('program_assignments').update({ is_active: true, ended_at: null }).eq('id', programAssignment.id)
-        if (copy.made) await supabase.from('programs').delete().eq('id', program.id)
-        throw error
-      }
-      setProgramAssignment(newAssignment)
-      setBlocksKey((k) => k + 1)
-
-      const { data: pwData } = await supabase
-        .from('program_workouts')
-        .select('id, name, day_number, week_number, program_id')
-        .eq('program_id', program.id)
-        .order('day_number', { ascending: true })
-      const fetchedPW = pwData ?? []
-      setProgramWorkouts(fetchedPW)
-
-      const missingEx = fetchedPW.filter((pw) => !workoutExercises[pw.id]).map((pw) => pw.id)
-      const exerciseMap = { ...workoutExercises, ...(await fetchExercisesFor(missingEx)) }
-      setWorkoutExercises(exerciseMap)
-
-      const plan = programPlan({ days: fetchedPW, weeks: blockWeeks, startDate, trainingDays })
-      const { error: planError } = await schedulePlan(plan, user.id)
-      if (oldProgramId) await clearOldSessions(oldProgramId, plan)
-      return { ok: true, scheduleFailed: !!planError }
-    } catch (e) {
-      console.error(e)
-      return { ok: false }
-    }
+    if (!picked) return { ok: false }
+    return giveBlock({ sourceId: picked.id, startDate, trainingDays, weeks: blockWeeksFor(picked, weeks) })
   }
 
-  // Lines up the next block: saved as queued (inactive until its start day, when the database
-  // makes it the active program) and its sessions go on the calendar now.
-  async function handleQueueProgram(picked, { startDate, trainingDays, weeks }) {
-    if (!picked || !startDate) return { ok: false }
-    const blockWeeks = blockWeeksFor(picked, weeks)
-    try {
-      const copy = await ownCopy(picked)
-      const program = copy.program
-      const { data: { user } } = await supabase.auth.getUser()
-      const { error } = await supabase.from('program_assignments')
-        .insert({ client_id: clientId, program_id: program.id, assigned_by: user.id, start_date: startDate, end_date: planEndDate(startDate, blockWeeks), is_active: false, queued: true })
-      if (error) {
-        if (copy.made) await supabase.from('programs').delete().eq('id', program.id)
-        throw error
-      }
-      const { data: pwData } = await supabase.from('program_workouts').select('id, name, day_number, week_number, program_id').eq('program_id', program.id)
-      const plan = programPlan({ days: pwData ?? [], weeks: blockWeeks, startDate, trainingDays })
-      const { error: planError } = await schedulePlan(plan, user.id)
-      setBlocksKey((k) => k + 1)
-      return { ok: true, scheduleFailed: !!planError }
-    } catch (e) {
-      console.error('Line up block error:', e)
-      return { ok: false }
-    }
+  // Line up the next block: the same, with a start after the current block.
+  async function handleQueueProgram(picked, opts) {
+    return handleAssignProgram(picked, opts)
   }
 
   // Takes the lined-up block off, with its sessions from its start day on.
@@ -1026,7 +949,30 @@ export default function ClientProfile({ user }) {
         onClose={() => setSelectedCalendarDay(null)}
         onWorkoutDone={(newLog) => { if (newLog) setWorkoutLogs((prev) => [newLog, ...prev]) }}
         onMove={handleMoveWorkout}
+        onStartLogging={(workout, date) => {
+          setSelectedCalendarDay(null)
+          setCoachLogging({
+            sw: { id: workout.id, program_workout_id: workout.program_workout_id, scheduled_date: date, program_workouts: { name: workout.name } },
+            exercises: workout.exercises ?? [],
+          })
+        }}
       />
+      {/* Logging a session for the client: their own logging screen, so the rules and the
+          numbers are the same as in their app. It stays on its planned day. */}
+      {coachLogging && (
+        <Suspense fallback={null}>
+          <WorkoutLogging
+            scheduledWorkout={coachLogging.sw}
+            existingLog={null}
+            exercises={coachLogging.exercises}
+            client={client}
+            moveToDoneDay={false}
+            logDate={coachLogging.sw.scheduled_date}
+            onBack={() => setCoachLogging(null)}
+            onComplete={() => { setCoachLogging(null); setReloadKey((k) => k + 1) }}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

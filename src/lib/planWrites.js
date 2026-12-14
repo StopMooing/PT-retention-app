@@ -78,3 +78,24 @@ export async function clearUpcoming({ clientId, programId, fromDate = toLocalDat
   if (error) return fail('delete', error)
   return { error: null, ids }
 }
+
+// Gives a client a block in one database step (assign_block): copies the source (or starts
+// blank), starts it now or lines it up when startDate is after today, takes the current
+// block's sessions off from the switch, and puts plan on the calendar. plan: rows from
+// programPlan over the SOURCE's days (days), matched to the copy by week and day.
+// Returns { data: { program_id, assignment_id, queued }, error }.
+export async function assignBlock({ clientId, sourceId = null, name = null, startDate, endDate, plan = [], days = [], copy = false }) {
+  const byId = new Map(days.map((d) => [d.id, d]))
+  const sessions = plan
+    .map((p) => {
+      const d = byId.get(p.program_workout_id)
+      return d ? { week: d.week_number || 1, day: d.day_number, date: p.scheduled_date } : null
+    })
+    .filter(Boolean)
+  const { data, error } = await supabase.rpc('assign_block', {
+    p_client: clientId, p_source: sourceId, p_name: name, p_start: startDate, p_end: endDate,
+    p_today: toLocalDateStr(), p_sessions: sessions, p_copy: copy,
+  })
+  if (error) console.error('assign_block', error)
+  return { data: data ?? null, error }
+}

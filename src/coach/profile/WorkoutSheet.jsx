@@ -1,16 +1,19 @@
 // One scheduled workout: preview it, log it live for the client, or fix a logged session.
 // The data logic here is unchanged from the original calendar day modal; only the look moved.
 import { useEffect, useState } from 'react'
-import { Clock, Dumbbell, CheckCircle2 } from 'lucide-react'
+import { Clock, Dumbbell, CheckCircle2, ArrowLeftRight } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Sheet, Button, Chip, SectionLabel, Field } from '../../ui'
 import { sessionFelt } from '../lib'
 import { estimated1RM } from '../../client/metrics'
 import { plannedSets, prescriptionText, exerciseLabels } from '../../lib/setTargets.js'
+import { applySwap } from '../../lib/swaps.js'
+import { fetchSessionChanges, saveSessionChange } from '../../lib/sessionChanges.js'
+import SwapSheet from '../../client/SwapSheet'
 
 const numCls = 'w-20 h-10 px-2 rounded-[12px] border border-line-strong bg-surface text-ink text-center font-semibold tabular-nums outline-none focus:border-accent'
 
-function ExerciseLine({ label, name, detail, note }) {
+function ExerciseLine({ label, name, detail, note, changedFrom, onChange, onUndo }) {
   return (
     <div className="flex items-start gap-3 py-2.5">
       <span className="w-7 h-7 rounded-full bg-accent-soft text-accent text-xs font-bold flex items-center justify-center shrink-0">{label}</span>
@@ -18,7 +21,17 @@ function ExerciseLine({ label, name, detail, note }) {
         <p className="text-[15px] font-bold text-ink leading-tight">{name}</p>
         <p className="text-[13px] text-muted mt-0.5">{detail}</p>
         {note && <p className="text-[13px] text-muted mt-0.5 italic">{note}</p>}
+        {changedFrom && (
+          <p className="text-[13px] font-semibold text-accent mt-0.5">
+            In for {changedFrom} on this day only{onUndo && <> · <button type="button" onClick={onUndo} className="underline underline-offset-2">Put it back</button></>}
+          </p>
+        )}
       </div>
+      {onChange && !changedFrom && (
+        <button type="button" onClick={onChange} className="h-8 px-3 rounded-full bg-surface-2 text-ink text-[13px] font-bold inline-flex items-center gap-1.5 shrink-0">
+          <ArrowLeftRight size={14} /> Swap
+        </button>
+      )}
     </div>
   )
 }
@@ -35,7 +48,9 @@ function SetRow({ label, weight, reps, onWeight, onReps, placeholder }) {
   )
 }
 
-export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkoutDone, onMove }) {
+// onStartLogging(workout, date): logging a program session opens the client's own logging
+// screen (same rules and numbers as the client app); AI workouts are logged here.
+export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkoutDone, onMove, onStartLogging }) {
   const [loggedSets, setLoggedSets] = useState([])
   const [editedSets, setEditedSets] = useState({})
   const [loadingSets, setLoadingSets] = useState(false)
@@ -50,6 +65,30 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
   // Moving a session that isn't done yet to another day (the phone has no drag and drop).
   const [moveDate, setMoveDate] = useState('')
   const [moving, setMoving] = useState(false)
+
+  // The coach's changes to this one session (an exercise swapped for this day only).
+  const [changes, setChanges] = useState({ id: null, map: {} })
+  const [changeFor, setChangeFor] = useState(null) // the exercise being changed for this day
+  const sessionId = selectedDay?.workout?.id ?? null
+  useEffect(() => {
+    if (!sessionId || selectedDay?.workout?.completedLog || selectedDay?.workout?._isCustom) return
+    let live = true
+    fetchSessionChanges(sessionId).then((map) => { if (live) setChanges({ id: sessionId, map }) })
+    return () => { live = false }
+  }, [sessionId, selectedDay?.workout?.completedLog, selectedDay?.workout?._isCustom])
+  const dayChanges = changes.id === sessionId ? changes.map : {}
+  async function changeForDay(ex, picked) {
+    setChangeFor(null)
+    const back = !picked || picked.id === (ex.exercises?.id ?? ex.exercise_id)
+    const { error } = await saveSessionChange(sessionId, ex.id, back ? null : picked)
+    if (error) { setSheetError("Couldn't change that. Try again."); return }
+    setChanges(({ map }) => {
+      const next = { ...map }
+      if (back) delete next[ex.id]
+      else next[ex.id] = { id: picked.id, name: picked.name, muscle_group: picked.muscle_group, equipment: picked.equipment, category: picked.category }
+      return { id: sessionId, map: next }
+    })
+  }
 
   const completedLog = selectedDay?.workout?.completedLog ?? null
   const workoutRef = selectedDay?.workout ?? null
@@ -352,7 +391,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
       <Button size="lg" className="flex-1" onClick={handleCompleteSession} disabled={completing}>{completing ? 'Saving' : 'Complete session'}</Button>
     </div>
   ) : (
-    <Button block size="lg" onClick={() => setLoggingMode(true)}>Start workout</Button>
+    <Button block size="lg" onClick={() => (onStartLogging && !isCustom ? onStartLogging(workout, selectedDay.date) : setLoggingMode(true))}>Start workout</Button>
   )
   const footer = (
     <div className="space-y-2">
@@ -480,18 +519,37 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
         ) : exercises.length === 0 ? (
           <p className="text-sm text-muted text-center py-6">No exercises added to this workout yet.</p>
         ) : (
+          <>
+          {!!workout.id && !completedLog && <p className="text-[13px] text-muted mb-1">Swap changes this day only. The block stays as it is.</p>}
           <div className="divide-y divide-line">
-            {exercises.map((ex, idx) => (
-              <ExerciseLine
-                key={ex.id || idx}
-                label={exerciseLabels(exercises.map((x, i) => ({ ...x, id: x.id ?? i })))[ex.id ?? idx]}
-                name={ex.exercise?.name || ex.exercises?.name || ex.name || 'Exercise'}
-                detail={prescriptionText(ex)}
-              />
-            ))}
+            {exercises.map((ex, idx) => {
+              const swap = dayChanges[ex.id]
+              const shown = swap ? applySwap(ex, swap) : ex
+              const canChange = !!workout.id && !!ex.id && !completedLog
+              return (
+                <ExerciseLine
+                  key={ex.id || idx}
+                  label={exerciseLabels(exercises.map((x, i) => ({ ...x, id: x.id ?? i })))[ex.id ?? idx]}
+                  name={shown.exercise?.name || shown.exercises?.name || shown.name || 'Exercise'}
+                  detail={prescriptionText(shown)}
+                  changedFrom={swap ? ex.exercises?.name || 'the block exercise' : null}
+                  onChange={canChange ? () => setChangeFor(ex) : null}
+                  onUndo={canChange ? () => changeForDay(ex, null) : null}
+                />
+              )
+            })}
           </div>
+          </>
         )}
       </div>
+      <SwapSheet
+        open={!!changeFor}
+        from={changeFor?.exercises ?? null}
+        exclude={exercises.filter((x) => x.id !== changeFor?.id).map((x) => x.exercise_id ?? x.exercises?.id).filter(Boolean)}
+        onPick={(picked) => changeForDay(changeFor, picked)}
+        onClose={() => setChangeFor(null)}
+        intro="For this day only. The block stays as it is, and the client sees the swap when they open the session."
+      />
     </Sheet>
   )
 }

@@ -191,7 +191,9 @@ function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, 
           )}
           {programAssignment && !queue && (
             <p className="text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3 mt-4">
-              This replaces <span className="font-bold text-ink">{programAssignment.programs?.name}</span>. Its upcoming sessions come off {clientName}'s calendar. Completed ones stay.
+              {startDate > today
+                ? <>This takes over from <span className="font-bold text-ink">{programAssignment.programs?.name}</span> on {formatDate(startDate, { weekday: 'short', day: 'numeric', month: 'short' })}. Until then {clientName} keeps their current sessions.</>
+                : <>This replaces <span className="font-bold text-ink">{programAssignment.programs?.name}</span> today. Its upcoming sessions come off {clientName}'s calendar. Completed ones stay.</>}
             </p>
           )}
         </div>
