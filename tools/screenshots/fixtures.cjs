@@ -542,3 +542,10 @@ if (process.env.UNCLAIMED) {
     if (Array.isArray(t[k])) t[k] = t[k].filter((r) => r.client_id !== CLIENT)
   }
 }
+
+// NO_HISTORY=1 (14 Dec): Jane has never logged a set, so screens show a first session
+// (no "Previous" numbers, and bodyweight moves without a kg box).
+if (process.env.NO_HISTORY) {
+  const t = module.exports.tables
+  t.workout_set_logs = (t.workout_set_logs || []).filter((r) => r.client_id !== CLIENT)
+}

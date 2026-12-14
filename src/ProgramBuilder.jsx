@@ -25,7 +25,7 @@ const NEW_TYPES = [
 const EMPTY_NEW_PROGRAM = { name: '', description: '', type: 'coaching' }
 
 // Each program exercise with its name and its set rows.
-const DAY_EXERCISES = '*, exercises(id, name, muscle_group), workout_exercise_sets(set_number, set_type, reps, weight_kg, rpe, rest_seconds)'
+const DAY_EXERCISES = '*, exercises(id, name, muscle_group, equipment, category), workout_exercise_sets(set_number, set_type, reps, weight_kg, rpe, rest_seconds)'
 
 // Program days in order: week 1 day 1, week 1 day 2, ... then week 2.
 const byWeekDay = (a, b) => (a.week_number || 1) - (b.week_number || 1) || a.day_number - b.day_number

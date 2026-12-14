@@ -20,6 +20,7 @@ import { sessionRecords, liftedLike } from '../lib/sessionRecords.js'
 import { effortWord } from '../lib/effort.js'
 import { fetchAllPages } from '../lib/exerciseLibrary.js'
 import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
+import { takesWeight, isTimedTarget } from '../lib/exerciseLoad.js'
 
 const EMPTY = []
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -52,6 +53,13 @@ function targetFor(ex, n) {
   return plan[n - 1] ?? { ...plan[plan.length - 1], type: 'normal' }
 }
 const pureNumber = (r) => /^\d+$/.test(String(r ?? '').trim())
+// A warm-up set in the plan. Warm-ups are ticked like any set but don't count toward the
+// session's set total, so "1 of 22 sets" means working sets.
+const isWarmup = (ex, n) => n <= plannedSets(ex).length && targetFor(ex, n).type === 'warmup'
+// Sets that count: everything but planned warm-ups.
+function workingSets(ex, exSets) {
+  return Array.from({ length: setsOf(ex, exSets) }, (_, i) => i + 1).filter((n) => !isWarmup(ex, n))
+}
 function weightFor(set) {
   return Math.min(500, Math.max(0, parseFloat(set?.weight) || 0))
 }
@@ -508,6 +516,30 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }))
   }
 
+  // Typing kg or reps into a set copies it down to the later sets of that exercise that
+  // aren't ticked yet, so a client doing the same again only has to tick. A later set keeps
+  // anything typed into it by hand, and is skipped when the plan gives it a different
+  // target (a pyramid of 10, 8, 6) or it is a different kind of set (a warm-up).
+  function typeSet(ex, setNumber, field, value) {
+    const rowKey = ex.id
+    const from = targetFor(ex, setNumber)
+    const targetOf = (t) => (field === 'weight' ? Number(t.weight_kg) || 0 : String(t.reps ?? '').trim())
+    setSetData((prev) => {
+      const exSets = { ...(prev[rowKey] || {}) }
+      const own = { ...(exSets[setNumber] || {}), [field]: value }
+      if (own.auto) own.auto = { ...own.auto, [field]: false }
+      exSets[setNumber] = own
+      for (let n = setNumber + 1; n <= setsOf(ex, exSets); n++) {
+        const cur = exSets[n] || {}
+        const t = targetFor(ex, n)
+        if (cur.done || t.type !== from.type || targetOf(t) !== targetOf(from)) continue
+        if ((cur[field] ?? '') !== '' && !cur.auto?.[field]) continue
+        exSets[n] = { ...cur, [field]: value, auto: { ...(cur.auto || {}), [field]: value !== '' } }
+      }
+      return { ...prev, [rowKey]: exSets }
+    })
+  }
+
   // An extra set beyond the plan, and taking one back off (only an added, unticked one).
   function addSet(ex) {
     const n = setsOf(ex, setData[ex.id]) + 1
@@ -555,8 +587,9 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     if (rest) startRestTimer(rest)
   }
 
-  const totalSetsCount = loggableExercises.reduce((sum, ex) => sum + setsOf(ex, setData[ex.id]), 0)
-  const doneSetsCount = loggableExercises.reduce((sum, ex) => sum + Object.values(setData[ex.id] || {}).filter((s) => s.done).length, 0)
+  const totalSetsCount = loggableExercises.reduce((sum, ex) => sum + workingSets(ex, setData[ex.id]).length, 0)
+  const doneSetsCount = loggableExercises.reduce((sum, ex) => sum + workingSets(ex, setData[ex.id]).filter((n) => setData[ex.id]?.[n]?.done).length, 0)
+  const anyTicked = loggableExercises.some((ex) => Object.values(setData[ex.id] || {}).some((s) => s.done))
   const allDone = hasSetTracking && totalSetsCount > 0 && doneSetsCount >= totalSetsCount
 
   // The first set not ticked yet, so the screen can say what is next. A superset goes
@@ -630,7 +663,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
 
   // Leaving with ticked sets asks first. The sets stay in the draft either way.
   function handleBack() {
-    if (!isEditing && doneSetsCount > 0) setConfirmLeave(true)
+    if (!isEditing && anyTicked) setConfirmLeave(true)
     else onBack({ keptDraft: false })
   }
 
@@ -702,6 +735,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     // Build the rows once; saving and personal bests both use them.
     const byExercise = []
     let totalVolume = 0
+    let workingDone = 0 // sets completed, warm-ups not counted (same as the Finish button)
     for (const ex of trackedExercises) {
       const exerciseId = ex.exercise_id || ex.exercises?.id
       if (!exerciseId) continue
@@ -714,6 +748,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const weight = weightFor(exSets[s])
         totalVolume += reps * weight
         rows.push({ exercise_id: exerciseId, set_number: s, reps_completed: reps, weight_kg: weight, swapped_from_exercise_id: ex.swappedFrom?.id ?? null })
+        if (!isWarmup(ex, s)) workingDone++
       }
       if (rows.length) byExercise.push({ exerciseId, exerciseName: ex.exercises?.name || 'Exercise', rows })
     }
@@ -796,7 +831,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }
     clearDraft(scheduledWorkout.id)
     setCompleting(false)
-    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: records.records, firsts: records.firsts, totalVolume, setsCompleted: setRows.length, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId })
+    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: records.records, firsts: records.firsts, totalVolume, setsCompleted: workingDone, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId })
   }
 
   // AI workout whose plan could not be read: log it as done without sets.
@@ -894,7 +929,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
             const muscle = ex.exercises?.muscle_group
             const exDone = exDoneOf(ex)
             const isCurrent = nextUp?.ex.id === rowKey
-            const last = prevSets[0]
+            // kg only for movements that take a weight, or where this client has used one
+            // before (an imported session) so their history still makes sense.
+            const showKg = takesWeight(ex.exercises) || prevSets.some((p) => p?.weight_kg > 0)
+              || plannedSets(ex).some((t) => t.weight_kg > 0) || Object.values(exSetData).some((v) => parseFloat(v?.weight) > 0)
+            const cols = showKg ? 'grid-cols-[28px_1fr_64px_56px_40px]' : 'grid-cols-[28px_1fr_72px_40px]'
             return (
               <div key={rowKey} className="space-y-3">
               {isCurrent && (
@@ -906,7 +945,6 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   </button>
                   {superMarks[rowKey] && <p className="text-[13px] font-bold text-hero-muted mt-1">Superset {superMarks[rowKey].letter}: {superMarks[rowKey].last ? 'rest after this one' : 'go straight to the next exercise'}</p>}
                   {prescriptionText(ex) && <p className="text-[15px] font-semibold mt-1.5">{prescriptionText(ex)}</p>}
-                  {last && <p className="text-[14px] text-hero-muted mt-0.5">Last time {last.weight_kg > 0 ? `${last.weight_kg} kg for ${last.reps}` : plural(last.reps, 'rep')}</p>}
                   {ex.notes && <p className="mt-3.5 rounded-[16px] bg-hero-chip px-3.5 py-3 text-[14px] leading-snug">{ex.notes}</p>}
                   <SwapLine hero ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />
                 </Hero>
@@ -930,10 +968,10 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                 </div>}
                 {isCurrent && <div className="h-2" />}
 
-                {loggable(ex) && <div className="grid grid-cols-[28px_1fr_64px_56px_40px] gap-2 items-center px-3 pb-1 text-[11px] font-semibold text-faint">
+                {loggable(ex) && <div className={cx('grid gap-2 items-center px-3 pb-1 text-[11px] font-semibold text-faint', cols)}>
                   <span className="text-center">Set</span>
                   <span>Previous</span>
-                  <span className="text-center">kg</span>
+                  {showKg && <span className="text-center">kg</span>}
                   <span className="text-center">Reps</span>
                   <span className="flex justify-center"><Check size={14} strokeWidth={3} /></span>
                 </div>}
@@ -947,34 +985,38 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   const isDone = !!setInfo.done
                   const prevSet = prevSets[i]
                   const isNext = nextUp?.ex.id === rowKey && nextUp.set === setNum
-                  const prevText = prevSet ? (prevSet.weight_kg > 0 ? `${prevSet.weight_kg} x ${prevSet.reps}` : plural(prevSet.reps, 'rep')) : '-'
+                  const prevText = !prevSet ? '-' : prevSet.weight_kg > 0 ? `${prevSet.weight_kg} x ${prevSet.reps}` : isTimedTarget(targetFor(ex, setNum).reps) ? 'Done' : plural(prevSet.reps, 'rep')
                   const target = targetFor(ex, setNum)
                   const label = setLabels(plannedSets(ex), setNum)[setNum - 1]
                   const typed = target.type !== 'normal' && setNum <= plannedSets(ex).length
+                  const timed = isTimedTarget(target.reps) && !setInfo.reps
                   return (
-                    <div key={setNum} className={cx('grid grid-cols-[28px_1fr_64px_56px_40px] gap-2 items-center px-3 py-1.5 transition-colors', isDone && 'bg-accent-soft')}>
+                    <div key={setNum} className={cx('grid gap-2 items-center px-3 py-1.5 transition-colors', cols, isDone && 'bg-accent-soft')}>
                       <span
                         aria-label={typed ? `${setTypeOf(target.type).label}` : `Set ${label}`}
                         title={typed ? setTypeOf(target.type).label : undefined}
                         className={cx('text-center text-[15px] font-bold tabular-nums', isDone ? 'text-accent' : typed ? 'text-muted' : 'text-ink')}
                       >{label}</span>
                       <span className="text-[13px] text-muted tabular-nums truncate">{prevText}</span>
-                      <input
+                      {showKg && <input
                         type="text" inputMode="decimal" aria-label={`Set ${setNum} kg`}
                         placeholder={target.weight_kg > 0 ? `${target.weight_kg}` : prevSet?.weight_kg > 0 ? `${prevSet.weight_kg}` : ''}
                         value={setInfo.weight || ''}
-                        onChange={(e) => { const v = e.target.value; if (v === '' || (parseFloat(v) >= 0 && parseFloat(v) <= 500)) updateSet(rowKey, setNum, 'weight', v) }}
+                        onChange={(e) => { const v = e.target.value; if (v === '' || (parseFloat(v) >= 0 && parseFloat(v) <= 500)) typeSet(ex, setNum, 'weight', v) }}
                         disabled={isDone}
                         className={inputCls(isDone)}
-                      />
-                      <input
+                      />}
+                      {timed ? (
+                        // A set done for time ("5 min") has no reps to type: the tick is enough.
+                        <span className="text-center text-[14px] font-bold text-ink tabular-nums">{target.reps}</span>
+                      ) : <input
                         type="text" inputMode="numeric" aria-label={`Set ${setNum} reps`} data-reps={`${rowKey}-${setNum}`}
                         placeholder={target.reps || (prevSet?.reps ? `${prevSet.reps}` : '')}
                         value={setInfo.reps || ''}
-                        onChange={(e) => { const v = e.target.value; if (v === '' || (parseInt(v, 10) >= 0 && parseInt(v, 10) <= 100)) updateSet(rowKey, setNum, 'reps', v) }}
+                        onChange={(e) => { const v = e.target.value; if (v === '' || (parseInt(v, 10) >= 0 && parseInt(v, 10) <= 100)) typeSet(ex, setNum, 'reps', v) }}
                         disabled={isDone}
                         className={inputCls(isDone)}
-                      />
+                      />}
                       <button
                         onClick={() => (isDone ? updateSet(rowKey, setNum, 'done', false) : markSetDone(ex, setNum))}
                         aria-label={isDone ? `Undo set ${setNum}` : `Set ${setNum} done`}
@@ -986,7 +1028,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         <Check size={18} strokeWidth={3} />
                       </button>
                       {needReps === `${rowKey}-${setNum}` && !isDone && (
-                        <p role="alert" className="col-span-5 text-right text-[13px] font-semibold text-warn -mt-0.5">Type how many reps you did, then tick.</p>
+                        <p role="alert" className="col-span-full text-right text-[13px] font-semibold text-warn -mt-0.5">Type how many reps you did, then tick.</p>
                       )}
                     </div>
                   )
@@ -1034,8 +1076,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       ) : hasSetTracking && trackedExercises.length > 0 && (
         <div className="shrink-0 bg-bg px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
           {saveError && <p role="alert" className="text-[13px] font-semibold text-bad text-center mb-2.5">{saveError}</p>}
-          <Button size="lg" block onClick={() => (allDone ? handleComplete() : setConfirmFinish(true))} disabled={doneSetsCount === 0 || completing}>
-            {completing ? 'Saving your session...' : doneSetsCount === 0 ? 'Tick a set to start' : allDone ? 'Finish workout' : `Finish workout (${doneSetsCount} of ${totalSetsCount} sets)`}
+          <Button size="lg" block onClick={() => (allDone ? handleComplete() : setConfirmFinish(true))} disabled={!anyTicked || completing}>
+            {completing ? 'Saving your session...' : !anyTicked ? 'Tick a set to start' : allDone || doneSetsCount === 0 ? 'Finish workout' : `Finish workout (${doneSetsCount} of ${totalSetsCount} sets)`}
           </Button>
         </div>
       )}

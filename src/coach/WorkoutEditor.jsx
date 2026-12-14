@@ -15,6 +15,7 @@ import {
   SET_TYPES, plannedSets, prescriptionText, setText, setLabels, summaryColumns, supersets, exerciseLabels, restLabel,
 } from '../lib/setTargets.js'
 import { estMinutes, totalSets } from '../client/metrics'
+import { takesWeight } from '../lib/exerciseLoad.js'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -78,7 +79,10 @@ function asRows(items) {
 const decimal = (v, max) => v === '' || (/^\d*\.?\d*$/.test(v) && parseFloat(v || '0') <= max)
 const whole = (v, max) => v === '' || (/^\d+$/.test(v) && parseInt(v, 10) <= max)
 
-function SetRow({ set, label, onChange, onRemove, canRemove, readOnly }) {
+// Bodyweight moves (box jumps, pull ups, planks) take no weight, so their kg cell is a dash.
+const NoKg = () => <span aria-label="No weight for this movement" className="h-10 rounded-[10px] bg-surface-2 flex items-center justify-center text-faint text-[14px] font-semibold">-</span>
+
+function SetRow({ set, label, onChange, onRemove, canRemove, readOnly, noKg }) {
   const cell = 'w-full h-10 rounded-[10px] border border-line-strong bg-bg text-ink text-center text-[14px] font-semibold tabular-nums outline-none focus:border-accent placeholder:text-faint placeholder:font-normal min-w-0'
   const typeName = SET_TYPES.find((t) => t.value === set.type)?.label
   return (
@@ -97,8 +101,8 @@ function SetRow({ set, label, onChange, onRemove, canRemove, readOnly }) {
       </label>
       <input aria-label={`Set ${label} reps`} placeholder="reps" value={set.reps} readOnly={readOnly} maxLength={30}
         onChange={(e) => onChange({ reps: e.target.value })} className={cell} />
-      <input aria-label={`Set ${label} kg`} placeholder="kg" inputMode="decimal" value={set.weight_kg} readOnly={readOnly}
-        onChange={(e) => decimal(e.target.value, 1000) && onChange({ weight_kg: e.target.value })} className={cell} />
+      {noKg ? <NoKg /> : <input aria-label={`Set ${label} kg`} placeholder="kg" inputMode="decimal" value={set.weight_kg} readOnly={readOnly}
+        onChange={(e) => decimal(e.target.value, 1000) && onChange({ weight_kg: e.target.value })} className={cell} />}
       <input aria-label={`Set ${label} RPE`} placeholder="RPE" inputMode="decimal" value={set.rpe} readOnly={readOnly}
         onChange={(e) => decimal(e.target.value, 10) && onChange({ rpe: e.target.value })} className={cell} />
       <input aria-label={`Set ${label} rest in seconds`} placeholder="rest" inputMode="numeric" value={set.rest_seconds} readOnly={readOnly}
@@ -116,7 +120,7 @@ function SetRow({ set, label, onChange, onRemove, canRemove, readOnly }) {
 // and rest, written into every set.
 const ONE_LINE = 'grid grid-cols-[100px_minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] gap-1.5'
 
-function OneLine({ sets, onCount, onChange, readOnly, name }) {
+function OneLine({ sets, onCount, onChange, readOnly, name, noKg }) {
   const cell = 'w-full h-10 rounded-[10px] border border-line-strong bg-bg text-ink text-center text-[14px] font-semibold tabular-nums outline-none focus:border-accent placeholder:text-faint placeholder:font-normal min-w-0'
   const s = sets[0]
   const step = 'w-8 h-10 flex items-center justify-center text-ink disabled:text-faint disabled:cursor-default'
@@ -129,8 +133,8 @@ function OneLine({ sets, onCount, onChange, readOnly, name }) {
       </div>
       <input aria-label={`${name} reps`} placeholder="reps" value={s.reps} readOnly={readOnly} maxLength={30}
         onChange={(e) => onChange({ reps: e.target.value })} className={cell} />
-      <input aria-label={`${name} kg`} placeholder="kg" inputMode="decimal" value={s.weight_kg} readOnly={readOnly}
-        onChange={(e) => decimal(e.target.value, 1000) && onChange({ weight_kg: e.target.value })} className={cell} />
+      {noKg ? <NoKg /> : <input aria-label={`${name} kg`} placeholder="kg" inputMode="decimal" value={s.weight_kg} readOnly={readOnly}
+        onChange={(e) => decimal(e.target.value, 1000) && onChange({ weight_kg: e.target.value })} className={cell} />}
       <input aria-label={`${name} RPE`} placeholder="RPE" inputMode="decimal" value={s.rpe} readOnly={readOnly}
         onChange={(e) => decimal(e.target.value, 10) && onChange({ rpe: e.target.value })} className={cell} />
       <input aria-label={`${name} rest in seconds`} placeholder="rest" inputMode="numeric" value={s.rest_seconds} readOnly={readOnly}
@@ -284,6 +288,8 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
         const mark = marks[row.id]
         const labels = setLabels(it.sets.map((s) => ({ type: s.type })))
         const badge = exLabels[row.id]
+        // No kg for bodyweight moves; a weight already written in (an older program) stays editable.
+        const noKg = !takesWeight(it.exercises) && !it.sets.some((x) => String(x.weight_kg ?? '').trim() !== '')
         return (
           <div key={it.key}>
             <Card padded={false} className={cx('overflow-hidden', mark && 'border-l-4')} style={mark ? { borderLeftColor: 'var(--accent)' } : undefined}>
@@ -308,7 +314,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
                   </div>
                   <div className="px-3 flex flex-col gap-1.5">
                     {it.sets.map((s, n) => (
-                      <SetRow key={n} set={s} label={labels[n]} readOnly={readOnly} canRemove={it.sets.length > 1}
+                      <SetRow key={n} set={s} label={labels[n]} readOnly={readOnly} canRemove={it.sets.length > 1} noKg={noKg}
                         onChange={(patch) => setSet(i, n, patch)} onRemove={() => removeSet(i, n)} />
                     ))}
                   </div>
@@ -319,7 +325,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
                     <span>Sets</span><span>Reps</span><span>kg</span><span>RPE</span><span>Rest (s)</span>
                   </div>
                   <div className="px-3">
-                    <OneLine sets={it.sets} name={it.exercises?.name ?? 'Exercise'} readOnly={readOnly} onCount={(n) => setCount(i, n)} onChange={(patch) => setAll(i, patch)} />
+                    <OneLine sets={it.sets} name={it.exercises?.name ?? 'Exercise'} readOnly={readOnly} noKg={noKg} onCount={(n) => setCount(i, n)} onChange={(patch) => setAll(i, patch)} />
                   </div>
                 </>
               )}
