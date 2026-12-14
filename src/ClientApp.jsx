@@ -203,12 +203,15 @@ export default function ClientApp() {
       setWeightLogs(weights)
       setStrength(str)
       setCoachMealPlan(mealPlan)
-      setNutritionTargets(coachPlanTargets(mealPlan) || {
+      // The targets on the client's record are the ones the coach sees and edits, so they win;
+      // the coach's meal plan fills in only when no target is set.
+      const fromPlan = coachPlanTargets(mealPlan)
+      setNutritionTargets(clientRow.calorie_target ? {
         calories: clientRow.calorie_target || 0,
         protein: clientRow.protein_target_g || 0,
         carbs: clientRow.carbs_target_g || 0,
         fats: clientRow.fats_target_g || 0,
-      })
+      } : fromPlan || { calories: 0, protein: 0, carbs: 0, fats: 0 })
       setLoading(false)
     }
     init()

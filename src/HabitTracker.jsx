@@ -5,6 +5,7 @@ import { PageTitle, SectionLabel, Card, Button, Chip, Ring, Avatar, Sheet, Empty
 import { Loading, Toast, BackLink, TextArea, FilterChips, ConfirmRemove } from "./tools/kit";
 import { useToast } from "./tools/useToast";
 import { toLocalDateStr, daysAgoStr, habitStreak, habitBestStreak } from "./tools/dates";
+import { isWaterHabit, clientsWithHabit, WATER_NOTE } from './lib/habitRules'
 
 // The client's own habit icons. Emoji are fine here: they are the client's, not labels.
 const ICONS = ["✅", "💧", "🏃", "💪", "🥗", "😴", "🧘", "📚", "🚫", "🎯", "⚡", "🌅", "💊"];
@@ -18,7 +19,6 @@ const FREQUENCIES = [
 const EMPTY_HABIT = { name: "", description: "", icon: "✅", frequency: "Daily", target_per_week: 7 };
 // Ready-made starters: one tap fills the form, then it goes to as many clients as you pick.
 const STARTERS = [
-  { name: "Drink 3L of water", icon: "💧", frequency: "Daily", target_per_week: 7 },
   { name: "10k steps", icon: "🏃", frequency: "Daily", target_per_week: 7 },
   { name: "8 hours of sleep", icon: "😴", frequency: "Daily", target_per_week: 7 },
   { name: "Protein at every meal", icon: "🥗", frequency: "Daily", target_per_week: 7 },
@@ -175,11 +175,15 @@ export default function HabitTracker() {
     e?.preventDefault()
     if (!newHabit.name.trim()) { setFormError("Please enter a habit name"); return }
     if (forIds.size === 0) { setFormError("Pick at least one client"); return }
+    if (isWaterHabit(newHabit.name)) { setFormError(WATER_NOTE); return }
     setFormError("")
     setSaving(true)
     try {
-      // One row per client, so each client ticks off and keeps a streak of their own.
-      const ids = [...forIds]
+      // One row per client, so each client ticks off and keeps a streak of their own. A client
+      // who already has this habit is left out, so nobody gets it twice.
+      const have = await clientsWithHabit([...forIds], newHabit.name)
+      const ids = [...forIds].filter((id) => !have.has(id))
+      if (ids.length === 0) { setSaving(false); setFormError(forIds.size === 1 ? "They already have this habit." : "They all already have this habit."); return }
       const { error } = await supabase.from('habits').insert(ids.map((clientId) => ({
         name: newHabit.name.trim(),
         description: newHabit.description.trim(),
@@ -485,7 +489,7 @@ export default function HabitTracker() {
           )}
           <div>
             <Field
-              label="Habit" autoFocus placeholder="e.g. Drink 3L of water"
+              label="Habit" autoFocus placeholder="e.g. 10k steps"
               value={newHabit.name} onChange={e => setNewHabit({ ...newHabit, name: e.target.value })}
             />
             {formError && <p className="text-sm text-bad mt-1.5">{formError}</p>}

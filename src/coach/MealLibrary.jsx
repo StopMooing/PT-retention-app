@@ -7,7 +7,7 @@ import { Card, Sheet, Button, Mark } from '../ui'
 import PlansView from '../client/PlansView'
 import RecipesView from '../client/RecipesView'
 import RecipeSheet from '../client/RecipeSheet'
-import { fetchPlans, fetchRecipes, startPlan } from '../lib/mealLibrary'
+import { fetchPlans, fetchRecipes, startPlan, endCustomPlans } from '../lib/mealLibrary'
 import { firstName } from './lib'
 
 function GiveSheet({ plan, clients, onClose, onGiven }) {
@@ -22,6 +22,7 @@ function GiveSheet({ plan, clients, onClose, onGiven }) {
     setSaving(true)
     setError(null)
     const { error: err } = await startPlan(client.id, plan.id)
+    if (!err) await endCustomPlans(client.id)
     if (!err && matchTargets) {
       await supabase.from('clients').update({ calorie_target: plan.avg_calories, protein_target_g: plan.avg_protein_g, carbs_target_g: plan.avg_carbs_g, fats_target_g: plan.avg_fats_g }).eq('id', client.id)
     }

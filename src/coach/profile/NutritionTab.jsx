@@ -326,8 +326,9 @@ export default function NutritionTab(props) {
           icon={BookOpen}
           action={<Button variant="ghost" size="sm" onClick={() => setPickOpen(true)}>{chosen ? 'Change' : 'Choose a plan'}</Button>}
         >
-          {chosen && (
-            <div className={mealPlan ? 'pb-3 mb-3 border-b border-line' : ''}>
+          {/* A custom plan wins over a ready-made one, as in the client's app. */}
+          {chosen && !mealPlan && (
+            <div>
               <p className="text-[13px] font-semibold text-muted">Ready-made plan, {planStartDay(chosen) > toLocalDateStr() ? 'starts' : 'started'} {formatDate(planStartDay(chosen), { day: 'numeric', month: 'short' })}</p>
               <p className="font-bold text-ink">{chosen.plan.name}</p>
               <p className="text-[13px] text-muted mt-0.5 tabular-nums">About {chosen.plan.avg_calories.toLocaleString('en-AU')} kcal a day · {chosen.plan.avg_protein_g} g protein · {chosen.plan.avg_carbs_g} g carbs · {chosen.plan.avg_fats_g} g fats</p>

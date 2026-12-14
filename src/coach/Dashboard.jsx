@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
-import { STATUS, relativeDay, checkinsThisWeek, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
+import { STATUS, relativeDay, checkinsLast7, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
 import { InviteButton, AddClientSheet } from './clientParts'
@@ -63,7 +63,7 @@ const HEALTH = [
 // The week in one card: sessions in the last 7 days and how many clients did them, where
 // everyone sits (the health bar, tap a part to open Clients filtered to it), check-ins this
 // week, and the three who trained most. Each number shows once on the page.
-function YourWeek({ clients, checkinCount, onPick, onOpen }) {
+function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen }) {
   const total = clients.length
   if (total === 0) return null
   const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
@@ -79,7 +79,7 @@ function YourWeek({ clients, checkinCount, onPick, onOpen }) {
       </div>
       <p className="mt-2">
         <span className="font-display text-[40px] leading-none text-ink tabular-nums">{sessions}</span>{' '}
-        <span className="text-[14px] text-muted">{sessions === 1 ? 'session' : 'sessions'} by {rows.length} of {total} clients</span>
+        <span className="text-[14px] text-muted">{sessions === 1 ? 'session' : 'sessions'} by {rows.length} of the {total} clients you're coaching{onBreak > 0 ? ` (${onBreak} on a break)` : ''}</span>
       </p>
 
       <div className="flex h-3 rounded-full overflow-hidden gap-1 mt-4" role="img" aria-label={counts.map((h) => `${h.n} ${h.label.toLowerCase()}`).join(', ')}>
@@ -96,7 +96,7 @@ function YourWeek({ clients, checkinCount, onPick, onOpen }) {
 
       <p className="flex items-center gap-2 text-[14px] text-ink mt-4 pt-3 border-t border-line">
         <ClipboardList size={16} className="text-muted shrink-0" />
-        <span><span className="font-bold tabular-nums">{checkinCount}</span> {checkinCount === 1 ? 'check-in' : 'check-ins'} this week</span>
+        <span><span className="font-bold tabular-nums">{checkinCount}</span> weekly {checkinCount === 1 ? 'check-in' : 'check-ins'}</span>
       </p>
 
       {rows.length > 0 && (
@@ -465,13 +465,13 @@ export default function Dashboard({ user }) {
         </Hero>
         {/* On a phone the week comes straight after Needs you; on a computer it sits in the
             right column. */}
-        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsThisWeek(checkins)} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
+        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />
         <div className="lg:hidden"><KeepingClients clients={enriched} reachOuts={reachOuts} /></div>
         </div>
 
         <div className="max-lg:hidden flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
-        <YourWeek clients={counted} checkinCount={checkinsThisWeek(checkins)} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} />
+        <YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} />
         <KeepingClients clients={enriched} reachOuts={reachOuts} />
         </div>
       </div>

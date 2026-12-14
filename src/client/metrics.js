@@ -266,9 +266,10 @@ export function calorieBand(kcal, target) {
   return kcal < target * 0.9 ? 'under' : 'over'
 }
 
-// The coach's meal plan wins: its daily calories (or, if the coach left those blank, what its
-// foods add up to) are the target, so the plan and the target always agree. Null when the
-// plan has no calories at all.
+// A coach meal plan's daily numbers (or, if the coach left those blank, what its foods add up
+// to). Used only when the client has no targets of their own (ClientApp); saving a plan for a
+// client also writes these to the client's record, so both agree. Null when the plan has no
+// calories at all.
 export function coachPlanTargets(plan) {
   if (!plan) return null
   const foods = (plan.meals ?? []).flatMap((m) => m.meal_foods ?? [])

@@ -305,6 +305,9 @@ export default function NutritionPlanner() {
       if (newPlan.client_id) {
         const { error: offError } = await supabase.from("meal_plans").update({ is_active: false }).eq("client_id", newPlan.client_id).eq("is_active", true);
         if (offError) throw offError;
+        // A ready-made plan they were on stops too: one meal plan at a time.
+        const { error: choiceError } = await supabase.from("client_meal_plans").delete().eq("client_id", newPlan.client_id);
+        if (choiceError) console.error("stop ready-made plan:", choiceError);
       }
       const { error } = await supabase.from("meal_plans").insert({
         name: newPlan.name.trim(),

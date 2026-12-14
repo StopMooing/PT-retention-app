@@ -324,6 +324,12 @@ export function checkinsThisWeek(checkins) {
   return (checkins ?? []).filter((c) => dayOf(c.submitted_at) >= start).length
 }
 
+// Weekly check-ins sent in the last 7 days, today included (Overview's Your week card).
+export function checkinsLast7(checkins) {
+  const start = addDays(toLocalDateStr(), -6)
+  return (checkins ?? []).filter((c) => dayOf(c.submitted_at) >= start).length
+}
+
 // The client's words from a check-in (shared with the chat, so both agree).
 export { checkinNote } from '../lib/messages'
 

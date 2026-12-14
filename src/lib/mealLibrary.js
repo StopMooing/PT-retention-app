@@ -65,6 +65,13 @@ export function planStartDay(choice) {
   return choice.starts_on || toLocalDateStr(new Date(choice.started_at))
 }
 
+// One meal plan at a time: when the coach gives a ready-made plan, any custom plan they
+// built for this client is switched off, so the client and the coach see the same plan.
+export async function endCustomPlans(clientId) {
+  const { error } = await supabase.from('meal_plans').update({ is_active: false }).eq('client_id', clientId).eq('is_active', true)
+  if (error) console.error('End custom plan error:', error)
+}
+
 export async function stopPlan(clientId) {
   const { error } = await supabase.from('client_meal_plans').delete().eq('client_id', clientId)
   return { error }

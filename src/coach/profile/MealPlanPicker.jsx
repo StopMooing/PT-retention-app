@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Sheet, Button, Segmented } from '../../ui'
-import { fetchPlans, startPlan, stopPlan, closestPlan } from '../../lib/mealLibrary'
+import { fetchPlans, startPlan, endCustomPlans, stopPlan, closestPlan } from '../../lib/mealLibrary'
 import { toLocalDateStr, formatShortDate } from '../../client/dates.js'
 import { PLAN_FAMILIES, GOALS } from '../../lib/recipes'
 
@@ -46,6 +46,7 @@ export default function MealPlanPicker({ open, onClose, clientId, clientFirst, c
     setError(null)
     const { choice, error: err } = await startPlan(clientId, plan.id, startsOn)
     if (err) { setSaving(false); setError("Couldn't save that plan. Try again."); return }
+    await endCustomPlans(clientId)
     if (matchTargets) {
       const t = { calorie_target: plan.avg_calories, protein_target_g: plan.avg_protein_g, carbs_target_g: plan.avg_carbs_g, fats_target_g: plan.avg_fats_g }
       const { error: tErr } = await supabase.from('clients').update(t).eq('id', clientId)

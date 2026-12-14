@@ -10,6 +10,7 @@ import { fetchRecipes } from '../../lib/mealLibrary'
 import { MEAL_TYPES } from '../../lib/recipes'
 import { RecipeThumb } from '../../lib/RecipePhoto'
 import { capitalise } from '../../client/foods'
+import { isWaterHabit, clientsWithHabit, WATER_NOTE } from '../../lib/habitRules'
 
 function Option({ icon: Icon, title, hint, onClick }) {
   return (
@@ -122,7 +123,6 @@ const FREQUENCIES = [
   { label: 'Weekdays', value: 'Weekdays only', target: 5 },
 ]
 const STARTERS = [
-  { name: 'Drink 3L of water', icon: '💧' },
   { name: '10k steps', icon: '🏃' },
   { name: '8 hours of sleep', icon: '😴' },
   { name: 'Protein at every meal', icon: '🥗' },
@@ -139,8 +139,10 @@ export function HabitSheet({ open, date, clientId, clientFirst, coachId, onClose
   const [error, setError] = useState(null)
   async function save() {
     const f = FREQUENCIES.find((x) => x.value === freq) ?? FREQUENCIES[0]
+    if (isWaterHabit(name)) { setError(WATER_NOTE); return }
     setSaving(true)
     setError(null)
+    if ((await clientsWithHabit([clientId], name)).size) { setSaving(false); setError('They already have this habit.'); return }
     const { data, error: err } = await supabase.from('habits')
       .insert({ name: name.trim(), description: '', icon, frequency: f.value, target_per_week: f.target, client_id: clientId, created_by: coachId, is_active: true, starts_on: startsOn })
       .select('*').single()
