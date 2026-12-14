@@ -1,6 +1,7 @@
 // Pieces shared by the coach's Overview and Clients pages.
 import { useState } from 'react'
-import { ChevronRight, ChevronLeft, Link2, Check } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Link2, Check, Send } from 'lucide-react'
+import { supabase } from '../supabase'
 import { Button, Sheet, Field } from '../ui'
 
 // "1 of 3" with back and forward buttons, for lists shown a page at a time.
@@ -21,6 +22,9 @@ export function Pager({ page, pages, onPage, tone }) {
 // they check in inside the app, so there is nothing to hand them.
 export function InviteButton({ client, compact }) {
   const [copied, setCopied] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sentAt, setSentAt] = useState(client.invite_sent_at ?? null)
+  const [problem, setProblem] = useState(null)
   if (client.user_id) return null
   if (!client.email) {
     return (
@@ -29,9 +33,9 @@ export function InviteButton({ client, compact }) {
       </span>
     )
   }
+  const link = `${window.location.origin}/claim/${client.claim_token}`
   async function handleCopy(e) {
     e.stopPropagation()
-    const link = `${window.location.origin}/claim/${client.claim_token}`
     try {
       await navigator.clipboard.writeText(link)
       setCopied(true)
@@ -40,11 +44,35 @@ export function InviteButton({ client, compact }) {
       window.prompt('Copy this invite link:', link)
     }
   }
+  // Emails the same link to the client (send-invite function), from no-reply@unfnshd.app
+  // with replies coming to the coach.
+  async function handleSend(e) {
+    e.stopPropagation()
+    if (sending) return
+    setSending(true)
+    setProblem(null)
+    const { data, error } = await supabase.functions.invoke('send-invite', { body: { clientId: client.id } })
+    setSending(false)
+    if (data?.ok) { setSentAt(data.sentAt); return }
+    let code = data?.error
+    if (!code && error?.context?.json) { try { code = (await error.context.json())?.error } catch { /* not JSON */ } }
+    setProblem(code === 'email_not_set_up' ? "Email isn't switched on yet. Copy the link instead." : code === 'already_on_app' ? 'Already on the app.' : "Couldn't send. Try again, or copy the link.")
+  }
+  const sentLabel = sentAt ? `Sent ${new Date(sentAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : null
   return (
-    <Button variant="secondary" size="sm" onClick={handleCopy} title="Copy account invite link" className="shrink-0">
-      {copied ? <Check size={16} className="text-accent" /> : <Link2 size={16} />}
-      {compact ? (copied ? 'Copied' : 'Invite') : copied ? 'Copied' : 'Copy invite'}
-    </Button>
+    <span className="inline-flex flex-col items-end gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+      <span className="inline-flex items-center gap-1.5">
+        <Button variant="secondary" size="sm" onClick={handleSend} disabled={sending} title={sentAt ? 'Email the invite again' : 'Email the invite to the client'}>
+          <Send size={15} />
+          {sending ? 'Sending' : sentAt ? (compact ? 'Again' : 'Send again') : compact ? 'Send' : 'Send invite'}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={handleCopy} title="Copy the invite link to send yourself" aria-label="Copy invite link">
+          {copied ? <Check size={16} className="text-accent" /> : <Link2 size={16} />}
+          {!compact && (copied ? 'Copied' : 'Copy link')}
+        </Button>
+      </span>
+      {(problem || sentLabel) && <span className={`text-[12px] font-semibold ${problem ? 'text-bad' : 'text-muted'}`}>{problem ?? sentLabel}</span>}
+    </span>
   )
 }
 

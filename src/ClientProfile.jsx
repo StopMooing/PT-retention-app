@@ -2,7 +2,7 @@
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronLeft, Link2, Check, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal } from 'lucide-react'
+import { ChevronLeft, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal } from 'lucide-react'
 import { supabase } from './supabase'
 import { FOOD_LOG_SELECT } from './lib/meals'
 import { fetchExercisesFor } from './client/data'
@@ -26,6 +26,7 @@ import { programPlan, planWeeks, planEndDate, defaultStartDate, assignmentWeeks,
 import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
 import { liftBests } from './lib/exerciseLoad.js'
+import { InviteButton } from './coach/clientParts'
 
 // Six tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
 // Overview; messages open from the Message button over whichever tab is showing. The
@@ -111,7 +112,6 @@ export default function ClientProfile({ user }) {
   const [selectedCalendarDay, setSelectedCalendarDay] = useState(null)
   // "Next block" in Needs you opens Training with the assign sheet up.
   const [assignOpen, setAssignOpen] = useState(() => !!location.state?.assign)
-  const [inviteCopied, setInviteCopied] = useState(false)
   const [editOpen, setEditOpen] = useState(false) // false, 'details' or 'pause'
   const [replyOpen, setReplyOpen] = useState(false)
   const [nudgeOpen, setNudgeOpen] = useState(false)
@@ -294,16 +294,6 @@ export default function ClientProfile({ user }) {
   }
 
   /* ---------------- Saves ---------------- */
-
-  async function handleCopyInvite() {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/claim/${client.claim_token}`)
-      setInviteCopied(true)
-      setTimeout(() => setInviteCopied(false), 2000)
-    } catch {
-      window.prompt('Copy this invite link:', `${window.location.origin}/claim/${client.claim_token}`)
-    }
-  }
 
   async function handleSaveReply(checkinId) {
     const current = checkins.find((c) => c.id === checkinId)
@@ -763,9 +753,7 @@ export default function ClientProfile({ user }) {
           ) : !client.email ? (
             <Button variant="soft" size="sm" onClick={() => setEditOpen('details')}><Mail size={16} /> Add an email to invite</Button>
           ) : (
-            <Button variant="soft" size="sm" onClick={handleCopyInvite}>
-              {inviteCopied ? <Check size={16} /> : <Link2 size={16} />} {inviteCopied ? 'Copied' : 'Copy invite link'}
-            </Button>
+            <InviteButton client={client} compact />
           )}
           <MoreMenu
             items={[

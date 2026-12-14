@@ -95,7 +95,7 @@ function buildViews({ extras }) {
         { key: 'active', label: 'Last active', w: '112px', cell: (c) => (c.lastActive ? relativeDay(c.lastActive) : muted('Not yet')), sort: (c) => c.lastActive || '' },
         { key: 'program', label: 'Program', w: 'minmax(0,1fr)', cell: (c) => { const p = program(c); return p ? <span className="block min-w-0"><span className="block truncate">{p.name}</span>{p.line && <span className="block text-[12px] text-muted">{p.line}</span>}</span> : muted('None') }, sort: (c) => program(c)?.name || '' },
         { key: 'checkin', label: 'Last check-in', w: '112px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
-        { key: 'invite', label: '', w: '112px', cell: (c) => <InviteButton client={c} /> },
+        { key: 'invite', label: '', w: '230px', cell: (c) => <InviteButton client={c} /> },
       ],
       line: (c) => [c.lastActive ? `Active ${relativeDay(c.lastActive).toLowerCase()}` : 'Not active yet', program(c)?.line].filter(Boolean).join(' · '),
     },
