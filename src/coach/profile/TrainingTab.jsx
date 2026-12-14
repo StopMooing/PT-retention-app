@@ -3,7 +3,7 @@
 // programs folded away, then logged sessions and personal bests. The calendar lives on the
 // Calendar tab. All saving happens in ClientProfile.jsx.
 import { useState, useEffect, lazy, Suspense } from 'react'
-import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Plus, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
+import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
 import { Button, Card, Chip, Segmented, Sheet, EmptyState, Field, Hero, Ring } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt, programWeekLine } from '../lib'
@@ -273,7 +273,9 @@ function PersonalBests({ personalBests }) {
 /* ---------------- The current block ---------------- */
 const shortDay = (d) => formatDate(d, { weekday: 'short', day: 'numeric', month: 'short' })
 
-function BlockBanner({ client, assignment, days, onEdit, onChange }) {
+// The current program: open ring, name, dates and week. Edit workouts opens the builder (their
+// own program only), Dates and days its start, length and training days, Change a new one.
+function BlockBanner({ client, assignment, days, onBuild, onEdit, onChange }) {
   const today = toLocalDateStr()
   const weeks = assignmentWeeks(assignment, days)
   const end = assignmentEndDate(assignment, days)
@@ -294,7 +296,8 @@ function BlockBanner({ client, assignment, days, onEdit, onChange }) {
         </p>
         {byClient && <p className="text-[13px] text-hero-muted mt-0.5">Started by {firstName(client.full_name)}{assignment.programs?.created_by === client.user_id ? ', their own program' : ' (on demand)'}</p>}
         <div className="flex flex-wrap gap-2 mt-3">
-          <button onClick={onEdit} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90 inline-flex items-center gap-1.5"><Pencil size={14} /> Edit</button>
+          {onBuild && <button onClick={onBuild} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90 inline-flex items-center gap-1.5"><Pencil size={14} /> Edit workouts</button>}
+          <button onClick={onEdit} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90 inline-flex items-center gap-1.5"><CalendarDays size={14} /> Dates and days</button>
           <button onClick={onChange} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Change</button>
         </div>
       </div>
@@ -376,7 +379,7 @@ function EditBlockSheet({ open, onClose, clientName, assignment, days, scheduled
     else setError("Couldn't save the dates. Try again.")
   }
   return (
-    <Sheet open={open} onClose={onClose} title={`Edit ${assignment.programs?.name || 'program'}`} footer={<Button block size="lg" disabled={!ready || saving} onClick={save}>{saving ? 'Saving' : 'Save'}</Button>}>
+    <Sheet open={open} onClose={onClose} title={`${assignment.programs?.name || 'Program'}: dates and days`} footer={<Button block size="lg" disabled={!ready || saving} onClick={save}>{saving ? 'Saving' : 'Save'}</Button>}>
       {n > 0 ? (
         <StartPlanFields dayCount={n} weeks={weeks} onWeeks={setWeeks} startDate={startDate} onStartDate={setStartDate} trainingDays={trainingDays} onTrainingDays={setTrainingDays} today={today} minDate={null} pastNote={PAST_START_NOTE} />
       ) : (
@@ -478,20 +481,23 @@ export default function TrainingTab(props) {
   const shownWeek = week && week <= weeks ? week : null
   const name = firstName(client.full_name)
 
-  return (
-    <div className="space-y-3 lg:space-y-4">
+  // The current program sits in the programs list, between the one up next and earlier ones:
+  // its ring and dates, then its sessions for this week.
+  const currentProgram = (
+    <>
       {programAssignment ? (
-        <BlockBanner client={client} assignment={programAssignment} days={programWorkouts} onEdit={() => setEditOpen(true)} onChange={() => setNewBlock({ from: 'program' })} />
+        <BlockBanner
+          client={client} assignment={programAssignment} days={programWorkouts}
+          onBuild={ownCurrent ? () => setEditingBlockId(programAssignment.programs.id) : null}
+          onEdit={() => setEditOpen(true)} onChange={() => setNewBlock({ from: 'program' })}
+        />
       ) : (
-        <Card className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <span className="w-11 h-11 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0"><ClipboardList size={20} /></span>
-            <div className="min-w-0">
-              <p className="font-bold text-ink">No program yet</p>
-              <p className="text-[13px] text-muted">Build {name} a new one right here, or start from one of yours.</p>
-            </div>
+        <Card className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0"><ClipboardList size={20} /></span>
+          <div className="min-w-0">
+            <p className="font-bold text-ink">No program right now</p>
+            <p className="text-[13px] text-muted">Build {name} one with New program, or start from one of yours.</p>
           </div>
-          <Button size="sm" onClick={() => setNewBlock({ from: 'blank' })}><Plus size={16} /> New program</Button>
         </Card>
       )}
       {notice && <p role="status" className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">{notice}</p>}
@@ -514,14 +520,17 @@ export default function TrainingTab(props) {
         </div>
       )}
       {programAssignment && sessions.length === 0 && ownCurrent && (
-        <Card><EmptyState icon={Dumbbell} title="No sessions in this program yet" body="Add its sessions in the builder." action={<Button size="sm" onClick={() => setEditingBlockId(programAssignment.programs.id)}><Pencil size={16} /> Edit</Button>} /></Card>
+        <Card><EmptyState icon={Dumbbell} title="No sessions in this program yet" body="Add its sessions in the builder." action={<Button size="sm" onClick={() => setEditingBlockId(programAssignment.programs.id)}><Pencil size={16} /> Edit workouts</Button>} /></Card>
       )}
+    </>
+  )
 
+  return (
+    <div className="space-y-3 lg:space-y-4">
       <ProgramBlocks
-        folded
-        client={client} programAssignment={programAssignment} programWorkouts={programWorkouts}
-        allPrograms={allPrograms} allProgramWorkouts={allProgramWorkouts}
+        client={client} programAssignment={programAssignment}
         refreshKey={props.blocksKey} onNewBlock={() => setNewBlock({ from: 'blank' })} onOpen={setEditingBlockId} onUnqueue={props.onUnqueueProgram}
+        current={currentProgram}
       />
       <ClientMadePrograms client={client} />
 

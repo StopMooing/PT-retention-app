@@ -1,13 +1,12 @@
-// Training tab: every program this client has had, the current one and the one lined up next,
-// with dates and sessions done, plus the client's break if they had one. "New program" builds
-// the next one for this client (NewBlockSheet); private.start_queued_programs makes a lined-up
-// program theirs on its start day. Programs that belong to the client (programs.client_id)
-// open in the builder. Reads program_assignments itself (refreshKey
-// reloads it after a change).
+// Training tab: every program this client has had, with dates and sessions done, plus their
+// break if they had one. "New program" builds the next one for this client (NewBlockSheet);
+// private.start_queued_programs makes a lined-up program theirs on its start day. Programs
+// that belong to the client (programs.client_id) open in the builder. Reads
+// program_assignments itself (refreshKey reloads it after a change).
 import { useEffect, useState } from 'react'
-import { Layers, Plus, X, Pencil } from 'lucide-react'
+import { History, Plus, X, Pencil } from 'lucide-react'
 import { supabase } from '../../supabase'
-import { Button, Chip } from '../../ui'
+import { Button, Card, Chip, SectionLabel } from '../../ui'
 import { Panel } from './parts'
 import { toLocalDateStr, dayOf, addDays, formatDate } from '../lib'
 import { assignmentEndDate } from '../../lib/schedule.js'
@@ -34,9 +33,10 @@ function buildBlocks(rows, days, logs, today = toLocalDateStr()) {
   })
 }
 
-// folded: the current program already shows above (Training tab banner), so this lists the
-// one lined up next and the past ones, and leaves the current one out.
-export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue, folded = false }) {
+// The client's programs as one list, in date order: the one lined up next, then the current
+// one (passed in as `current`: its ring, dates and sessions), then earlier ones and the
+// client's break. One New program button for the lot. Each program shows once.
+export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue, current = null }) {
   const [data, setData] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(null)
@@ -58,65 +58,74 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
     return () => { live = false }
   }, [client.id, refreshKey, programAssignment?.id])
 
-  if (!data) return null
-  const blocks = buildBlocks(data.rows, data.days, data.logs)
-  // The client's break, shown among the blocks where it falls.
+  const blocks = data ? buildBlocks(data.rows, data.days, data.logs) : []
+  const newest = [...blocks].reverse()
+  const next = newest.filter((b) => b.state === 'next')
+  const past = newest.filter((b) => b.state === 'done')
+  const pastShown = showAll ? past : past.slice(0, 3)
+  // The client's break, shown with the earlier programs.
   const pause = client.paused_at ? { start: dayOf(client.paused_at), end: client.pause_until || null } : null
-  const list = [...blocks].reverse().filter((b) => !(folded && b.state === 'current')) // newest first
-  const shown = showAll ? list : list.slice(0, 4)
-  const current = blocks.find((b) => b.state === 'current')
+
+  const nameOf = (b) => (b.own && onOpen ? (
+    <button type="button" onClick={() => onOpen(b.programId)} className="text-[15px] font-bold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink text-left inline-flex items-center gap-1.5">
+      {b.name} <Pencil size={13} className="text-muted" />
+    </button>
+  ) : <span className="text-[15px] font-bold text-ink">{b.name}</span>)
 
   return (
-    <Panel
-      title={`${client.full_name.split(' ')[0]}'s programs`}
-      icon={Layers}
-      action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock()}><Plus size={16} /> New program</Button>}
-    >
-      {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No programs yet. Build {client.full_name.split(' ')[0]}'s first one with New program.</p>}
-      {folded && current && list.length === 0 && !pause && <p className="text-[14px] text-muted">{current.name} is their first program. The ones before and after it show here.</p>}
-      <ol className="relative">
-        {shown.map((b) => (
-          <li key={b.id} className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
-            <span className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${b.state === 'current' ? 'bg-accent' : b.state === 'next' ? 'border-2 border-accent' : 'bg-line-strong'}`} />
-            <span className="flex-1 min-w-0">
-              <span className="flex items-center gap-2 flex-wrap">
-                {b.own && onOpen ? (
-                  <button type="button" onClick={() => onOpen(b.programId)} className="text-[15px] font-bold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink text-left inline-flex items-center gap-1.5">
-                    {b.name} <Pencil size={13} className="text-muted" />
-                  </button>
-                ) : <span className="text-[15px] font-bold text-ink">{b.name}</span>}
-                {b.state === 'current' && <Chip tone="accent">Current</Chip>}
-                {b.state === 'next' && <Chip>Up next</Chip>}
-              </span>
-              <span className="block text-[13px] text-muted tabular-nums">
-                {fmt(b.start)} to {fmt(b.end)}{b.state !== 'next' && ` · ${b.sessions} ${b.sessions === 1 ? 'session' : 'sessions'}`}
-              </span>
-            </span>
-            {b.state === 'next' && onUnqueue && (
-              <Button
-                variant="ghost" size="sm" disabled={busy === b.id}
-                onClick={async () => { setBusy(b.id); await onUnqueue(b.row); setBusy(null) }}
-                aria-label={`Take ${b.name} off as the next program`}
-              ><X size={15} /> Remove</Button>
+    <section className="space-y-3 lg:space-y-4" aria-label="Programs">
+      <SectionLabel action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock()}><Plus size={16} /> New program</Button>}>
+        Programs
+      </SectionLabel>
+
+      {next.map((b) => (
+        <Card key={b.id} className="flex items-start gap-3">
+          <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 border-2 border-accent" />
+          <span className="flex-1 min-w-0">
+            <span className="flex items-center gap-2 flex-wrap">{nameOf(b)}<Chip>Up next</Chip></span>
+            <span className="block text-[13px] text-muted tabular-nums">Starts {fmt(b.start)} · ends {fmt(b.end)}</span>
+          </span>
+          {onUnqueue && (
+            <Button
+              variant="ghost" size="sm" disabled={busy === b.id}
+              onClick={async () => { setBusy(b.id); await onUnqueue(b.row); setBusy(null) }}
+              aria-label={`Take ${b.name} off as the next program`}
+            ><X size={15} /> Remove</Button>
+          )}
+        </Card>
+      ))}
+
+      {current}
+
+      {(past.length > 0 || pause) && (
+        <Panel title="Earlier programs" icon={History}>
+          <ol>
+            {pastShown.map((b) => (
+              <li key={b.id} className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
+                <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-line-strong" />
+                <span className="flex-1 min-w-0">
+                  {nameOf(b)}
+                  <span className="block text-[13px] text-muted tabular-nums">{fmt(b.start)} to {fmt(b.end)} · {b.sessions} {b.sessions === 1 ? 'session' : 'sessions'} done</span>
+                </span>
+              </li>
+            ))}
+            {pause && (
+              <li className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
+                <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-surface-2 border border-line-strong" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-bold text-ink">Break</span>
+                  <span className="block text-[13px] text-muted">{fmt(pause.start)} to {pause.end ? fmt(pause.end) : 'when you end it'}</span>
+                </span>
+              </li>
             )}
-          </li>
-        ))}
-        {pause && (
-          <li className="flex items-start gap-3 py-2.5 border-t border-line">
-            <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-surface-2 border border-line-strong" />
-            <span className="flex-1 min-w-0">
-              <span className="block text-[15px] font-bold text-ink">Break</span>
-              <span className="block text-[13px] text-muted">{fmt(pause.start)} to {pause.end ? fmt(pause.end) : 'when you end it'}</span>
-            </span>
-          </li>
-        )}
-      </ol>
-      {list.length > 4 && (
-        <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] font-semibold text-ink underline underline-offset-2">
-          {showAll ? 'Show fewer' : `Show all ${list.length}`}
-        </button>
+          </ol>
+          {past.length > 3 && (
+            <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] font-semibold text-ink underline underline-offset-2">
+              {showAll ? 'Show fewer' : `Show all ${past.length}`}
+            </button>
+          )}
+        </Panel>
       )}
-      {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current program. Start one with New program.</p>}
-    </Panel>
+    </section>
   )
 }
