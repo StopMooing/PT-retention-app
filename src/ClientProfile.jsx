@@ -25,6 +25,7 @@ import EditDetailsSheet from './coach/profile/EditDetailsSheet'
 import { programPlan, planWeeks, planEndDate, defaultStartDate, assignmentWeeks, assignmentEndDate, blockWeekOf } from './lib/schedule.js'
 import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
+import { liftBests } from './lib/exerciseLoad.js'
 
 // Six tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
 // Overview; messages open from the Message button over whichever tab is showing. The
@@ -180,7 +181,7 @@ export default function ClientProfile({ user }) {
           supabase.from('daily_checkins').select('id, checkin_date, energy, sleep, soreness, note, created_at').eq('client_id', clientId).order('checkin_date', { ascending: false }).limit(60),
           user?.id ? fetchUnreadCounts({ readerId: user.id, clientId }) : Promise.resolve({}),
           supabase.from('pt_notes').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
-          supabase.from('personal_bests').select('id, exercise_id, pb_type, value, achieved_at, exercises(name)').eq('client_id', clientId).order('achieved_at', { ascending: false }),
+          supabase.from('personal_bests').select('id, exercise_id, pb_type, value, achieved_at, exercises(name, equipment)').eq('client_id', clientId).order('achieved_at', { ascending: false }),
           supabase.from('scheduled_workouts').select(SW_SELECT).eq('client_id', clientId)
             .gte('scheduled_date', toLocalDateStr(threeMonthsAgo)).lte('scheduled_date', toLocalDateStr(threeMonthsAhead)),
           supabase.from('progress_photos').select('id, photo_url, note, taken_date, created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(12),
@@ -201,7 +202,7 @@ export default function ClientProfile({ user }) {
         setDailyCheckins(dailyRes.data ?? [])
         setUnreadMessages(unreadRes[clientId] || 0)
         setSavedNotes(ptNotesRes.data ?? [])
-        setPersonalBests(pbRes.data ?? [])
+        setPersonalBests(liftBests(pbRes.data))
         setAllPrograms(fetchedPrograms)
 
         const exerciseMap = { ...allPWExercises }

@@ -21,7 +21,7 @@ import { sessionRecords, liftedLike } from '../lib/sessionRecords.js'
 import { effortWord } from '../lib/effort.js'
 import { fetchAllPages } from '../lib/exerciseLibrary.js'
 import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
-import { takesWeight, isTimedTarget } from '../lib/exerciseLoad.js'
+import { takesWeight, isTimedTarget, isJumpOrThrow, jumpMeasure, measureText } from '../lib/exerciseLoad.js'
 
 const EMPTY = []
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -367,7 +367,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     ;(async () => {
       const { data: setRows } = await supabase
         .from('workout_set_logs')
-        .select('exercise_id, set_number, weight_kg, reps_completed, logged_at, workout_log_id')
+        .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, logged_at, workout_log_id')
         .eq('client_id', client.id)
         .in('exercise_id', wantedIds)
         .lt('logged_at', before)
@@ -382,7 +382,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const dateStr = toLocalDateStr(new Date(row.logged_at))
         if (!latestSessionDate[eid]) latestSessionDate[eid] = dateStr
         if (dateStr !== latestSessionDate[eid]) continue
-        ;(prev[eid] ||= []).push({ reps: row.reps_completed, weight_kg: row.weight_kg, set_number: row.set_number })
+        ;(prev[eid] ||= []).push({ reps: row.reps_completed, weight_kg: row.weight_kg, distance_cm: row.distance_cm, set_number: row.set_number })
       }
       for (const eid of Object.keys(prev)) prev[eid].sort((a, b) => a.set_number - b.set_number)
       setPreviousSets(prev)
@@ -397,7 +397,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     ;(async () => {
       const { data: existingSetRows } = await supabase
         .from('workout_set_logs')
-        .select('exercise_id, set_number, weight_kg, reps_completed, swapped_from_exercise_id, exercises!workout_set_logs_exercise_id_fkey(id, name, muscle_group, equipment, category)')
+        .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, swapped_from_exercise_id, exercises!workout_set_logs_exercise_id_fkey(id, name, muscle_group, equipment, category)')
         .eq('workout_log_id', existingLog.id)
       if (cancelled || !existingSetRows) return
       // The plan as it was, before today's swaps: a swapped set says which exercise it replaced.
@@ -413,7 +413,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const rowsForEx = existingSetRows.filter((r) => r.exercise_id === exerciseId)
         if (!rowsForEx.length) continue
         seeded[ex.id] = {}
-        for (const r of rowsForEx) seeded[ex.id][r.set_number] = { weight: String(r.weight_kg ?? ''), reps: String(r.reps_completed ?? ''), done: true }
+        const measure = jumpMeasure(swapRow ? swapRow.exercises : ex.exercises)
+        for (const r of rowsForEx) {
+          const dist = r.distance_cm == null ? '' : String(measure === 'distance' ? Number(r.distance_cm) / 100 : Number(r.distance_cm))
+          seeded[ex.id][r.set_number] = { weight: String(r.weight_kg ?? ''), reps: String(r.reps_completed ?? ''), dist, done: true }
+        }
       }
       if (Object.keys(restored).length > 0) setSwaps(restored)
       if (Object.keys(seeded).length > 0) setSetData(seeded)
@@ -769,12 +773,17 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       for (let s = 1; s <= setsOf(ex, exSets); s++) {
         if (!exSets[s]?.done) continue
         const reps = repsFor(exSets[s], ex, s)
-        const weight = weightFor(exSets[s])
-        totalVolume += reps * weight
-        rows.push({ exercise_id: exerciseId, set_number: s, reps_completed: reps, weight_kg: weight, swapped_from_exercise_id: ex.swappedFrom?.id ?? null })
+        // A jump records how far or high (distance_cm), never a weight.
+        const measure = jumpMeasure(ex.exercises)
+        const weight = measure ? 0 : weightFor(exSets[s])
+        const typed = parseFloat(exSets[s].dist)
+        const distance = measure && typed > 0 ? Math.round((measure === 'distance' ? typed * 100 : typed) * 10) / 10 : null
+        // Jumps and throws stay out of the weight lifted.
+        if (!isJumpOrThrow(ex.exercises)) totalVolume += reps * weight
+        rows.push({ exercise_id: exerciseId, set_number: s, reps_completed: reps, weight_kg: weight, ...(measure ? { distance_cm: distance } : {}), swapped_from_exercise_id: ex.swappedFrom?.id ?? null })
         if (!isWarmup(ex, s)) workingDone++
       }
-      if (rows.length) byExercise.push({ exerciseId, exerciseName: ex.exercises?.name || 'Exercise', rows })
+      if (rows.length) byExercise.push({ exerciseId, exerciseName: ex.exercises?.name || 'Exercise', rows, jumpOrThrow: isJumpOrThrow(ex.exercises), measure: jumpMeasure(ex.exercises) })
     }
     const setRows = byExercise.flatMap((e) => e.rows)
     // The current bests are read while the session saves, not after it.
@@ -784,7 +793,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       : null
     // Every earlier set of these lifts, read before this session is saved, for the records.
     const earlierSets = !isEditing && liftIds.length
-      ? fetchAllPages((from, to) => supabase.from('workout_set_logs').select('exercise_id, weight_kg, reps_completed, workout_log_id')
+      ? fetchAllPages((from, to) => supabase.from('workout_set_logs').select('exercise_id, weight_kg, reps_completed, distance_cm, workout_log_id')
         .eq('client_id', client.id).in('exercise_id', liftIds).order('id').range(from, to))
       : null
     const base = { client_id: client.id, scheduled_workout_id: scheduledWorkout.id }
@@ -807,7 +816,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
           const matchId = existingByKey[`${row.exercise_id}_${row.set_number}`]
           if (matchId) {
             writes.push(supabase.from('workout_set_logs')
-              .update({ reps_completed: row.reps_completed, weight_kg: row.weight_kg })
+              .update({ reps_completed: row.reps_completed, weight_kg: row.weight_kg, ...('distance_cm' in row ? { distance_cm: row.distance_cm } : {}) })
               .eq('id', matchId))
           } else {
             toInsert.push({ ...base, ...row, logged_at: existingLog.logged_at || now, workout_log_id: existingLog.id })
@@ -843,9 +852,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     // finished screen celebrates comes from the logged sets themselves (sessionRecords).
     let records = { records: [], firsts: [] }
     try {
-      if (isEditing) await reconcilePBsForExercises(byExercise.map((e) => e.exerciseId))
+      // Jumps and throws never become lifting bests.
+      const lifts = byExercise.filter((e) => !e.jumpOrThrow)
+      if (isEditing) await reconcilePBsForExercises(lifts.map((e) => e.exerciseId))
       else {
-        if (currentBests) await updatePBs(byExercise, currentBests)
+        if (currentBests) await updatePBs(lifts, currentBests)
         const { data: earlier, error: earlierErr } = await earlierSets
         if (earlierErr) console.error('Earlier sets read error:', earlierErr)
         else records = sessionRecords(byExercise, earlier)
@@ -955,9 +966,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
             const isCurrent = nextUp?.ex.id === rowKey
             // kg only for movements that take a weight, or where this client has used one
             // before (an imported session) so their history still makes sense.
-            const showKg = takesWeight(ex.exercises) || prevSets.some((p) => p?.weight_kg > 0)
-              || plannedSets(ex).some((t) => t.weight_kg > 0) || Object.values(exSetData).some((v) => parseFloat(v?.weight) > 0)
-            const cols = showKg ? 'grid-cols-[28px_1fr_64px_56px_40px]' : 'grid-cols-[28px_1fr_72px_40px]'
+            // A jump records how far (m) or how high (cm) in place of kg.
+            const measure = jumpMeasure(ex.exercises)
+            const showKg = !measure && (takesWeight(ex.exercises) || prevSets.some((p) => p?.weight_kg > 0)
+              || plannedSets(ex).some((t) => t.weight_kg > 0) || Object.values(exSetData).some((v) => parseFloat(v?.weight) > 0))
+            const cols = showKg || measure ? 'grid-cols-[28px_1fr_64px_56px_40px]' : 'grid-cols-[28px_1fr_72px_40px]'
             return (
               <div key={rowKey} className="space-y-3">
               {isCurrent && (
@@ -996,6 +1009,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   <span className="text-center">Set</span>
                   <span>Previous</span>
                   {showKg && <span className="text-center">kg</span>}
+                  {measure && <span className="text-center">{measure === 'distance' ? 'm' : 'cm'}</span>}
                   <span className="text-center">Reps</span>
                   <span className="flex justify-center"><Check size={14} strokeWidth={3} /></span>
                 </div>}
@@ -1009,7 +1023,9 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   const isDone = !!setInfo.done
                   const prevSet = prevSets[i]
                   const isNext = nextUp?.ex.id === rowKey && nextUp.set === setNum
-                  const prevText = !prevSet ? '-' : prevSet.weight_kg > 0 ? `${prevSet.weight_kg} x ${prevSet.reps}` : isTimedTarget(targetFor(ex, setNum).reps) ? 'Done' : plural(prevSet.reps, 'rep')
+                  const prevText = !prevSet ? '-'
+                    : measure ? (measureText(measure, prevSet.distance_cm) ?? plural(prevSet.reps, 'rep'))
+                    : prevSet.weight_kg > 0 ? `${prevSet.weight_kg} x ${prevSet.reps}` : isTimedTarget(targetFor(ex, setNum).reps) ? 'Done' : plural(prevSet.reps, 'rep')
                   const target = targetFor(ex, setNum)
                   const label = setLabels(plannedSets(ex), setNum)[setNum - 1]
                   const typed = target.type !== 'normal' && setNum <= plannedSets(ex).length
@@ -1030,6 +1046,16 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         disabled={isDone}
                         className={inputCls(isDone)}
                       />}
+                      {measure && (
+                        <input
+                          type="text" inputMode="decimal" aria-label={`Set ${setNum} ${measure === 'distance' ? 'metres' : 'centimetres'}`}
+                          placeholder={measureText(measure, prevSet?.distance_cm)?.replace(/ (m|cm)$/, '') ?? (measure === 'distance' ? '2.0' : '50')}
+                          value={setInfo.dist ?? ''}
+                          onChange={(e) => { const v = e.target.value; const max = measure === 'distance' ? 50 : 500; if (v === '' || (parseFloat(v) >= 0 && parseFloat(v) <= max)) typeSet(ex, setNum, 'dist', v) }}
+                          disabled={isDone}
+                          className={inputCls(isDone)}
+                        />
+                      )}
                       {timed ? (
                         // A set done for time ("5 min") has no reps to type: the tick is enough.
                         <span className="text-center text-[14px] font-bold text-ink tabular-nums">{target.reps}</span>

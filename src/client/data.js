@@ -3,6 +3,7 @@
 import { supabase } from '../supabase'
 import { FOOD_LOG_SELECT } from '../lib/meals'
 import { toLocalDateStr, addDays } from './dates'
+import { liftBests } from '../lib/exerciseLoad.js'
 
 const SW_SELECT = 'id, scheduled_date, program_workout_id, custom_workout_id, created_by, created_at, program_workouts(id, name, day_number, week_number), saved_workouts(id, name, content)'
 // Each program exercise with its set rows (one per planned set) and superset group.
@@ -86,10 +87,10 @@ export async function fetchWeightLogs(clientId) {
 // Personal bests (estimated 1RM etc.) and the heaviest sets, for the Strength section.
 export async function fetchStrength(clientId) {
   const [{ data: pbs }, { data: sets }] = await Promise.all([
-    supabase.from('personal_bests').select('id, exercise_id, pb_type, value, achieved_at, exercises(name)').eq('client_id', clientId),
+    supabase.from('personal_bests').select('id, exercise_id, pb_type, value, achieved_at, exercises(name, equipment)').eq('client_id', clientId),
     supabase.from('workout_set_logs').select('exercise_id, weight_kg, exercises!workout_set_logs_exercise_id_fkey(name)').eq('client_id', clientId).gt('weight_kg', 0).order('weight_kg', { ascending: false }).limit(1000),
   ])
-  return { personalBests: pbs ?? [], heavySets: sets ?? [] }
+  return { personalBests: liftBests(pbs), heavySets: sets ?? [] }
 }
 
 export async function fetchResources(ptId) {

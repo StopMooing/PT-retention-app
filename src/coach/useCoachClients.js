@@ -9,6 +9,7 @@ import { fetchReachOuts, latestByClient } from './reachOuts'
 import { latestPB } from '../client/metrics'
 import { useMessageEvent, READ, INCOMING, REPLIED } from './messages/events'
 import { fetchTasks, fetchTaskEntries, withStatus } from '../lib/clientTasksData'
+import { liftBests } from '../lib/exerciseLoad.js'
 
 export function useCoachClients(user) {
   const [clients, setClients] = useState([])
@@ -93,14 +94,14 @@ export function useCoachClients(user) {
       programs,
       supabase
         .from('personal_bests')
-        .select('id, client_id, exercise_id, pb_type, value, achieved_at, scheduled_workout_id, exercises(name)')
+        .select('id, client_id, exercise_id, pb_type, value, achieved_at, scheduled_workout_id, exercises(name, equipment)')
         .in('client_id', clientIds)
         .eq('pb_type', '1rm')
         .gte('achieved_at', addDays(today, -7)),
       taskLoad,
     ])
     setTasks(taskRows)
-    setPersonalBests(pbRows ?? [])
+    setPersonalBests(liftBests(pbRows))
     setReachOuts(reachRows)
     setAssignments(assignRows.filter((a) => a.is_active))
     setQueued(assignRows.filter((a) => a.queued))

@@ -15,6 +15,7 @@ import NudgeSheet from './NudgeSheet'
 import QuickLook from './QuickLook'
 import { fetchAllPages } from '../lib/exerciseLibrary'
 import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
+import { liftBests } from '../lib/exerciseLoad.js'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const PER_PAGE = 5
@@ -35,10 +36,10 @@ function useExtras(clientIds) {
       fetchAllPages((a, b) => supabase.from('body_weight_logs').select('client_id, weight_kg, logged_date, created_at').in('client_id', ids).gte('logged_date', addDays(today, -60)).order('logged_date').range(a, b)),
       fetchAllPages((a, b) => supabase.from('food_logs').select('client_id, logged_at, calories, protein_g, carbs_g, fats_g').in('client_id', ids).gte('logged_at', addDays(today, -6)).order('logged_at').range(a, b)),
       fetchAllPages((a, b) => supabase.from('daily_checkins').select('client_id, checkin_date').in('client_id', ids).gte('checkin_date', addDays(today, -6)).order('checkin_date').range(a, b)),
-      supabase.from('personal_bests').select('id, client_id, exercise_id, pb_type, value, achieved_at, exercises(name)').in('client_id', ids).eq('pb_type', '1rm').gte('achieved_at', addDays(today, -30)),
+      supabase.from('personal_bests').select('id, client_id, exercise_id, pb_type, value, achieved_at, exercises(name, equipment)').in('client_id', ids).eq('pb_type', '1rm').gte('achieved_at', addDays(today, -30)),
     ]).then(([w, f, d, p]) => {
       if (!live) return
-      setExtras({ key, weights: w.data ?? [], food: f.data ?? [], daily: d.data ?? [], pbs: p.data ?? [] })
+      setExtras({ key, weights: w.data ?? [], food: f.data ?? [], daily: d.data ?? [], pbs: liftBests(p.data) })
     })
     return () => { live = false }
   }, [key])

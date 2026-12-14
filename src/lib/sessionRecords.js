@@ -32,13 +32,27 @@ function volumeOf(sets) {
 // today: [{ exerciseId, exerciseName, rows: [{ weight_kg, reps_completed }] }]
 // previous: earlier sets of this client for those lifts:
 //   [{ exercise_id, weight_kg, reps_completed, workout_log_id }]
+const r2 = (n) => Math.round(n * 100) / 100
+
 export function sessionRecords(today, previous) {
   const byLift = {}
   for (const s of previous ?? []) (byLift[s.exercise_id] ||= []).push(s)
   const records = []
   const firsts = []
-  for (const { exerciseId, exerciseName, rows } of today) {
+  for (const { exerciseId, exerciseName, rows, jumpOrThrow, measure } of today) {
     const before = byLift[exerciseId] ?? []
+    // Jumps: the record is how far or how high. Throws: no records (speed, not load).
+    if (jumpOrThrow) {
+      if (!measure) continue
+      const far = (list) => Math.max(0, ...list.map((s) => Number(s.distance_cm) || 0))
+      const was = far(before), now = far(rows)
+      if (now > 0 && was === 0) { firsts.push(exerciseName); continue }
+      if (now > was) {
+        const m = measure === 'distance'
+        records.push({ exerciseId, exerciseName, lines: [{ kind: 'jump', label: m ? 'Furthest jump' : 'Highest jump', value: m ? r2(now / 100) : Math.round(now), unit: m ? 'm' : 'cm', previous: m ? r2(was / 100) : Math.round(was) }] })
+      }
+      continue
+    }
     if (!before.some((s) => Number(s.reps_completed) > 0)) { firsts.push(exerciseName); continue }
     const was = bests(before)
     const now = bests(rows)
