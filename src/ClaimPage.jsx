@@ -98,7 +98,7 @@ export default function ClaimPage() {
     if (alreadyRegistered) {
       setExisting(true)
       setPassword('')
-      setError('You already have an account with this email. Enter its password to link it to your trainer.')
+      setError('You already have an account with this email. Enter its password to link it to your coach.')
       return
     }
     if (signUpError) {
@@ -106,7 +106,7 @@ export default function ClaimPage() {
       if (msg.includes('claim link')) {
         setError('This invite link has already been used.')
       } else {
-        setError('Could not set up your account. Please contact your trainer.')
+        setError('Could not set up your account. Please contact your coach.')
       }
       return
     }
@@ -127,10 +127,10 @@ export default function ClaimPage() {
       await supabase.auth.signOut()
       setLoading(false)
       setError(result === 'already_linked'
-        ? 'This account is already linked to a trainer. Ask your trainer to check your email address.'
+        ? 'This account is already linked to a coach. Ask your coach to check your email address.'
         : result === 'email_mismatch'
-          ? "This account's email doesn't match the invite. Ask your trainer to check your email address."
-          : 'Could not link your account. Please contact your trainer.')
+          ? "This account's email doesn't match the invite. Ask your coach to check your email address."
+          : 'Could not link your account. Please contact your coach.')
       return
     }
     // Full reload so the app picks up the client account straight away.
@@ -158,7 +158,7 @@ export default function ClaimPage() {
       <Shell>
         <Message
           title="This invite link has expired"
-          body="It may have been used already, or it isn't quite right. Ask your trainer to send you a new one."
+          body="It may have been used already, or it isn't quite right. Ask your coach to send you a new one."
         >
           {signInLink('Already have an account? Sign in')}
         </Message>
@@ -173,7 +173,7 @@ export default function ClaimPage() {
       <Shell>
         <Message
           title={firstName ? `Almost ready, ${firstName}` : 'Almost ready'}
-          body="Your trainer hasn't added your email address yet. Ask them to add it, then open this link again."
+          body="Your coach hasn't added your email address yet. Ask them to add it, then open this link again."
         />
       </Shell>
     )
@@ -208,7 +208,7 @@ export default function ClaimPage() {
           {firstName ? `Welcome, ${firstName}` : 'Welcome'}
         </h1>
         <p className="m-0 mt-2 text-[15px] leading-relaxed text-muted">
-          {existing ? 'Sign in with your existing account to link it to your trainer.' : "Your trainer has set up your account. Choose a password and you're in."}
+          {existing ? 'Sign in with your existing account to link it to your coach.' : "Your coach has set up your account. Choose a password and you're in."}
         </p>
       </div>
 
@@ -220,7 +220,7 @@ export default function ClaimPage() {
           value={client.email ?? ''}
           readOnly
           inputClassName="bg-surface-2 text-muted border-line"
-          hint="Not your email? Ask your trainer to update it before you continue."
+          hint="Not your email? Ask your coach to update it before you continue."
         />
         <Field
           id="claim-password"

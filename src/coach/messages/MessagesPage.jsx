@@ -118,7 +118,8 @@ export default function MessagesPage({ user }) {
   // Searching also finds clients with no messages yet, so the coach can start one.
   // Only clients who have joined: the others can't receive messages yet.
   const fresh = q ? clients.filter((c) => !latest[c.id] && c.user_id && c.full_name?.toLowerCase().includes(q)) : []
-  const open = clients.find((c) => c.id === clientId) ?? null
+  // On a laptop the newest conversation opens by itself, so the right side is never blank.
+  const open = clients.find((c) => c.id === clientId) ?? (desktop && !q ? threads[0] ?? null : null)
   const notOnApp = clients.filter((c) => !c.user_id).length
   const openThread = (id) => navigate(`/messages/${id}`)
 

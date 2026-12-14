@@ -520,7 +520,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
           <p className="text-sm text-muted text-center py-6">No exercises added to this workout yet.</p>
         ) : (
           <>
-          {!!workout.id && !completedLog && <p className="text-[13px] text-muted mb-1">Swap changes this day only. The block stays as it is.</p>}
+          {!!workout.id && !completedLog && <p className="text-[13px] text-muted mb-1">Swap changes this day only. The program stays as it is.</p>}
           <div className="divide-y divide-line">
             {exercises.map((ex, idx) => {
               const swap = dayChanges[ex.id]
@@ -548,7 +548,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
         exclude={exercises.filter((x) => x.id !== changeFor?.id).map((x) => x.exercise_id ?? x.exercises?.id).filter(Boolean)}
         onPick={(picked) => changeForDay(changeFor, picked)}
         onClose={() => setChangeFor(null)}
-        intro="For this day only. The block stays as it is, and the client sees the swap when they open the session."
+        intro="For this day only. The program stays as it is, and the client sees the swap when they open the session."
       />
     </Sheet>
   )

@@ -65,8 +65,14 @@ export function useCoachClients(user) {
         const rows = data ?? []
         const ids = [...new Set(rows.map((a) => a.programs?.id).filter(Boolean))]
         if (!ids.length) return rows
-        const { data: days } = await supabase.from('program_workouts').select('program_id, week_number').in('program_id', ids)
-        return rows.map((a) => ({ ...a, days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
+        // Which clients have anything on their calendar from today (a running program with
+        // nothing planned shows in Needs you).
+        const [{ data: days }, { data: upcoming }] = await Promise.all([
+          supabase.from('program_workouts').select('program_id, week_number').in('program_id', ids),
+          supabase.from('scheduled_workouts').select('client_id').in('client_id', [...new Set(rows.map((a) => a.client_id))]).gte('scheduled_date', today),
+        ])
+        const planned = new Set((upcoming ?? []).map((r) => r.client_id))
+        return rows.map((a) => ({ ...a, hasUpcoming: planned.has(a.client_id), days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
       })
     const taskLoad = fetchTasks(clientIds).then(async (rows) => withStatus(rows, await fetchTaskEntries(rows)))
     const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }, taskRows] = await Promise.all([
@@ -148,9 +154,9 @@ export function useCoachClients(user) {
       .insert({ ...fields, pt_id: user.id, status: 'Engaged' })
       .select()
       .single()
-    if (error) return error.message
+    if (error) return { error: error.message, client: null }
     setClients((prev) => [data, ...prev])
-    return null
+    return { error: null, client: data }
   }
 
   // Welcomed back (or ended early): the pause comes off.
@@ -190,6 +196,8 @@ export function useCoachClients(user) {
       checkinLate: checkinDaysLate(own, undefined, since),
       lastCheckinDay: dayOf(lastCheckIn),
       programEnd: programEnding({ assignment, days: assignment?.days }),
+      // On a program that still runs, with sessions to give, but nothing on the calendar.
+      nothingPlanned: !!assignment && !assignment.hasUpcoming && (assignment.days?.length ?? 0) > 0 && (!assignment.end_date || assignment.end_date >= toLocalDateStr()),
       queued: queued.find((a) => a.client_id === c.id) ?? null,
       tasks: ownTasks,
       // The check-in task most overdue, for Needs you.

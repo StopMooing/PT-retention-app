@@ -13,11 +13,12 @@ import { toLocalDateStr, dayOf, firstName, dayNutrition } from '../lib'
 import { addDays, mondayOf, parseDay, daysBetween } from '../../client/dates.js'
 import { checkinStatus, calorieBand, isPaused, fmtKg } from '../../client/metrics'
 import { prescriptionText } from '../../lib/setTargets.js'
-import { programPlan, assignmentWeeks, assignmentEndDate, blockWeekOf, daysPerWeek, defaultTrainingDays, requiredDays } from '../../lib/schedule.js'
+import { programPlan, assignmentWeeks, assignmentEndDate, blockWeekOf, daysPerWeek, defaultTrainingDays, trainingDaysFor, requiredDays } from '../../lib/schedule.js'
 import { TASK_KINDS, taskStatus } from '../../lib/clientTasks'
 import { fetchTasks, fetchTaskEntries } from '../../lib/clientTasksData'
 import { monthOf, shiftMonth, monthWeeks, monthTitle, WEEKDAY_SHORT } from './monthGrid'
 import { fetchClientPlan, fetchPlans, fetchRecipes, planStartDay } from '../../lib/mealLibrary'
+import { fetchIntake } from '../../lib/intake'
 import { AddChooser, RecipeDaySheet, HabitSheet } from './CalendarAdd'
 import MealPlanPicker from './MealPlanPicker'
 
@@ -41,11 +42,13 @@ function SessionChip({ sw, done, missed, onOpen, onRemove, draggable }) {
         {...(draggable ? listeners : {})}
         onClick={(e) => { e.stopPropagation(); onOpen(sw) }}
         className={`w-full text-left text-xs font-bold px-2 py-1.5 rounded-[10px] truncate transition-colors ${
-          done ? 'bg-accent text-on-accent' : missed ? 'bg-surface-2 text-muted' : sw._isCustom ? 'bg-surface-2 text-ink border border-line-strong' : 'bg-accent-soft text-accent'
+          done ? 'bg-accent text-on-accent' : missed ? 'bg-transparent text-muted border border-dashed border-line-strong' : sw._isCustom ? 'bg-surface-2 text-ink border border-line-strong' : 'bg-accent-soft text-accent'
         }`}
+        title={missed ? `${sw._displayName || 'Workout'}, not done` : undefined}
       >
         {done && <Check size={11} strokeWidth={3} className="inline -mt-0.5 mr-0.5" />}
         {sw._displayName || 'Workout'}
+        {missed && <span className="block text-[10px] font-semibold">Not done</span>}
       </button>
       {onRemove && (
         <button
@@ -65,7 +68,7 @@ function EventLine({ ev, onOpenTab }) {
   const inner = (
     <>
       <Icon size={12} className="shrink-0" />
-      <span className="truncate">{ev.text}</span>
+      <span className="line-clamp-2 break-words">{ev.text}</span>
       {ev.dot && <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-label="On target" />}
     </>
   )
@@ -193,13 +196,14 @@ function FindWorkoutSheet({ open, date, onClose, allPrograms, allProgramWorkouts
 
 // Puts the rest of the current block on the calendar on the chosen weekdays, from a day on
 // to the block's end. Sessions already there aren't doubled up.
-function FillScheduleSheet({ open, onClose, programAssignment, programWorkouts, onAutoSchedule }) {
+function FillScheduleSheet({ open, onClose, programAssignment, programWorkouts, onAutoSchedule, canTrain = null }) {
   const today = toLocalDateStr()
   const n = daysPerWeek(programWorkouts)
   const need = requiredDays(n)
   const start = programAssignment.start_date
   const [from, setFrom] = useState(() => (start > today ? start : today))
-  const [days, setDays] = useState(() => defaultTrainingDays(n))
+  // The days they said they can train, when they did.
+  const [days, setDays] = useState(() => (canTrain?.length ? trainingDaysFor(n, canTrain) : defaultTrainingDays(n)))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const plan = programPlan({ days: programWorkouts, weeks: assignmentWeeks(programAssignment, programWorkouts), startDate: start, trainingDays: days }).filter((p) => p.scheduled_date >= from)
@@ -250,7 +254,13 @@ export default function CalendarTab(props) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(today))
   const [on, setOn] = useState(() => new Set(FILTERS.map((f) => f.key)))
   const [addDate, setAddDate] = useState(null)
-  const [fillOpen, setFillOpen] = useState(false)
+  const [fillOpen, setFillOpen] = useState(() => !!props.openFill) // Needs you: Fill the calendar
+  const [canTrain, setCanTrain] = useState(null)
+  useEffect(() => {
+    let live = true
+    fetchIntake(client.id).then(({ data }) => { if (live) setCanTrain(data?.training_days?.length ? data.training_days : null) })
+    return () => { live = false }
+  }, [client.id])
   const [dragging, setDragging] = useState(null)
   const [notice, setNotice] = useState(null)
   const [extra, setExtra] = useState({ measurements: [], tasks: [], entries: {} })
@@ -374,8 +384,10 @@ export default function CalendarTab(props) {
   return (
     <div className="space-y-3 lg:space-y-4">
       <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] font-semibold text-muted">Show</span>
         {FILTERS.map((f) => (
-          <button key={f.key} type="button" aria-pressed={on.has(f.key)} onClick={() => toggleFilter(f.key)} className={`h-9 px-3.5 rounded-full text-sm font-bold transition-colors ${on.has(f.key) ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted hover:text-ink'}`}>
+          <button key={f.key} type="button" aria-pressed={on.has(f.key)} onClick={() => toggleFilter(f.key)} className={`h-9 px-3 rounded-full text-sm font-bold inline-flex items-center gap-1.5 border transition-colors ${on.has(f.key) ? 'bg-accent-soft text-ink border-accent' : 'bg-transparent text-muted border-line-strong hover:text-ink'}`}>
+            <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center ${on.has(f.key) ? 'bg-accent border-accent text-on-accent' : 'border-line-strong'}`}>{on.has(f.key) && <Check size={11} strokeWidth={3} />}</span>
             {f.label}
           </button>
         ))}
@@ -514,7 +526,9 @@ export default function CalendarTab(props) {
       />
       {fillOpen && programAssignment && (
         <FillScheduleSheet
+          key={canTrain ? canTrain.join() : 'any'}
           open
+          canTrain={canTrain}
           onClose={() => setFillOpen(false)}
           programAssignment={programAssignment}
           programWorkouts={programWorkouts}

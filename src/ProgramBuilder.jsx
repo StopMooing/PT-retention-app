@@ -852,7 +852,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               <span className="w-11 h-11 rounded-full bg-accent-soft text-accent flex items-center justify-center shrink-0"><PlayCircle size={20} /></span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-bold text-ink">Your workouts</span>
-                <span className="block text-[14px] text-muted mt-0.5">Single sessions to drop into any client's block with Add from workouts. Your clients can also add one as an extra day.</span>
+                <span className="block text-[14px] text-muted mt-0.5">Single sessions to drop into any client's program with Add from workouts. Your clients can also add one as an extra day.</span>
               </span>
             </Card>
             {coachWorkouts.length ? grid(coachWorkouts) : (

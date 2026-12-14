@@ -1,7 +1,7 @@
 // Nutrition: today against targets, target editing, water, the last week and the food log.
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Target, Droplets, CalendarCheck, TrendingUp, Utensils, BookOpen, Pencil, X, Check, ChevronRight } from 'lucide-react'
+import { Target, Droplets, CalendarCheck, TrendingUp, Utensils, BookOpen, Pencil, Check, ChevronRight } from 'lucide-react'
 import { Button, Ring, Segmented, Chip, Card } from '../../ui'
 import { Panel, UnitInput, Bar, LineChart } from './parts'
 import { dayNutrition, dayOf, daysSince, addDays, toLocalDateStr, formatDate, formatMl } from '../lib'
@@ -239,50 +239,6 @@ function Targets({ tv, onSave, onCancel, saving }) {
   )
 }
 
-function Water({ waterLogs, waterTarget, onLogWater, onDeleteWater, savingWater }) {
-  const [amount, setAmount] = useState('')
-  const [unit, setUnit] = useState('ml')
-  const today = toLocalDateStr()
-  const todays = waterLogs.filter((w) => w.logged_date === today)
-  const total = todays.reduce((s, w) => s + (w.amount_ml || 0), 0)
-
-  async function logCustom() {
-    const raw = parseFloat(amount)
-    if (!raw || raw <= 0) return
-    const ml = unit === 'ml' ? Math.round(raw) : Math.round(raw * 1000)
-    if (await onLogWater(ml)) setAmount('')
-  }
-
-  return (
-    <Panel title="Water today" icon={Droplets} sub={`${formatMl(total)} of ${formatMl(waterTarget)}`}>
-      <Bar value={waterTarget ? total / waterTarget : 0} color="var(--protein)" className="!h-2.5" />
-      <div className="flex flex-wrap gap-2 mt-4">
-        {[250, 330, 500, 750, 1000].map((ml) => (
-          <Button key={ml} variant="secondary" size="sm" disabled={savingWater} onClick={() => onLogWater(ml)}>
-            +{formatMl(ml)}
-          </Button>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 mt-3">
-        <UnitInput placeholder="Other amount" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') logCustom() }} className="flex-1 !h-11" />
-        <Segmented className="w-[104px] shrink-0" value={unit} onChange={setUnit} options={[{ value: 'ml', label: 'ml' }, { value: 'L', label: 'L' }]} />
-        <Button onClick={logCustom} disabled={savingWater || !amount}>Log</Button>
-      </div>
-      {todays.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-t border-line -mx-4">
-          {todays.map((log) => (
-            <li key={log.id} className="flex items-center justify-between px-4 h-12">
-              <span className="text-[15px] text-ink font-semibold">{formatMl(log.amount_ml)} <span className="text-[13px] text-muted font-normal">{new Date(log.created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}</span></span>
-              <button onClick={() => onDeleteWater(log.id)} aria-label="Delete water entry" className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-muted hover:text-bad hover:bg-bad-soft">
-                <X size={16} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
-  )
-}
 
 export default function NutritionTab(props) {
   const navigate = useNavigate()
@@ -320,7 +276,6 @@ export default function NutritionTab(props) {
       <div className="space-y-3 lg:space-y-4 min-w-0">
         {(props.onApp || foodLogs.length > 0) && <Today foodLogs={foodLogs} waterLogs={waterLogs} t={t} />}
         <Targets tv={tv} onSave={props.onSaveTargets} onCancel={props.onCancelTargets} saving={props.savingTargets} />
-        {(props.onApp || waterLogs.length > 0) && <Water waterLogs={waterLogs} waterTarget={tv.waterTarget} onLogWater={props.onLogWater} onDeleteWater={props.onDeleteWater} savingWater={props.savingWater} />}
         <Panel
           title="Meal plan"
           icon={BookOpen}

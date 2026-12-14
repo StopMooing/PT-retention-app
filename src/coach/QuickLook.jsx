@@ -69,7 +69,7 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
           <WeekBars weeks={weeks} />
         </div>
         {program && <p className="text-[14px] text-ink mt-1.5"><span className="font-bold">{program.name}</span>{program.line && <span className="text-muted"> · {program.line}</span>}</p>}
-        {c.queued && <p className="text-[13px] text-muted">Up next: {c.queued.programs?.name || 'next block'} from {fmt(c.queued.start_date)}</p>}
+        {c.queued && <p className="text-[13px] text-muted">Up next: {c.queued.programs?.name || 'next program'} from {fmt(c.queued.start_date)}</p>}
         {c.missed >= 2 && <p className="text-[13px] font-semibold text-warn mt-1">Missed the last {c.missed} planned sessions</p>}
         {best && <p className="text-[13px] text-muted mt-1">Latest best: {best.exercises?.name || 'a lift'}, {fmtKg(best.value)} kg est. 1RM, {relativeDay(best.achieved_at).toLowerCase()}</p>}
       </Section>

@@ -2,7 +2,7 @@
 // The full client list is its own page (ClientsPage.jsx); both read useCoachClients.
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy } from 'lucide-react'
+import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy, CalendarPlus } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
 import { STATUS, relativeDay, checkinsLast7, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
@@ -205,9 +205,12 @@ export default function Dashboard({ user }) {
 
 
   async function handleAddClient(fields) {
-    const err = await addClient(fields)
-    if (!err) setShowAdd(false)
-    return err
+    // Added: straight to their profile, where Send invite and New program are the next steps.
+    const { error, client } = await addClient(fields)
+    if (error) return error
+    setShowAdd(false)
+    navigate(`/clients/${client.id}`)
+    return null
   }
 
   // One row per client who is owed a reply (their latest check-in, new messages or
@@ -239,6 +242,9 @@ export default function Dashboard({ user }) {
   const lateCheckins = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.checkinLate && !remindedSince(c, addDays(c.lastCheckinDay, 7))))
   // A program finishing with the next block already lined up needs nothing from the coach.
   const endingPrograms = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.programEnd && !c.queued && !(c.reach?.kind === 'program' && remindedSince(c, addDays(c.programEnd.end, -7)))))
+  // On a running program with nothing on their calendar from today (an import brought only
+  // past sessions, or the last ones came off).
+  const unplanned = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.nothingPlanned))
   // A check-in task (photos, weigh-in, measurements) more than 2 days late, not reminded since.
   const lateTasks = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.lateTask && !remindedSince(c, c.lateTask.st.due)))
   // A new best in the last 3 days, not yet celebrated (a reach-out since counts) or waved off.
@@ -330,6 +336,13 @@ export default function Dashboard({ user }) {
     )),
   ]
   const setupRows = [
+    ...unplanned.map((c) => (
+      <NeedRow
+        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        line={`${c.assignment.programs?.name || 'Their program'} is running, but nothing is on their calendar`}
+        action={{ label: 'Fill the calendar', icon: CalendarPlus, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'calendar', fill: true } }) }}
+      />
+    )),
     ...endingPrograms.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}

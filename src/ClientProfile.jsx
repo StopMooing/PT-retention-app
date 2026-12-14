@@ -2,7 +2,7 @@
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronLeft, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal } from 'lucide-react'
+import { ChevronLeft, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal, Archive } from 'lucide-react'
 import { supabase } from './supabase'
 import { FOOD_LOG_SELECT } from './lib/meals'
 import { fetchExercisesFor } from './client/data'
@@ -382,6 +382,14 @@ export default function ClientProfile({ user }) {
   }
 
   // Archive (or restore) a client. Their history stays; their app shows coaching has ended.
+  // Leaving clients: off your lists and their app locks, but nothing is deleted.
+  async function archiveWithConfirm() {
+    const first = firstName(client.full_name) || 'this client'
+    if (!window.confirm(`Archive ${client.full_name}? ${first} drops off your lists and their app shows that coaching has ended. Everything they logged is kept, and you can restore them any time from Clients, Archived.\n\nOnly taking a break? Use Pause coaching instead.`)) return
+    const err = await handleArchive(true)
+    if (err) window.alert(err)
+  }
+
   async function handleArchive(archive) {
     const { data, error } = await supabase.from('clients').update({ archived_at: archive ? new Date().toISOString() : null }).eq('id', clientId).select().single()
     if (error) { console.error('Archive error:', error); return archive ? "Couldn't archive. Try again." : "Couldn't restore. Try again." }
@@ -787,6 +795,7 @@ export default function ClientProfile({ user }) {
               client.email && { icon: Mail, label: 'Email', href: `mailto:${client.email}` },
               { icon: Pencil, label: 'Edit details', onClick: () => setEditOpen('details') },
               !client.archived_at && !paused && { icon: Pause, label: 'Pause coaching', onClick: () => setEditOpen('pause') },
+              !client.archived_at && { icon: Archive, label: 'Archive client', onClick: archiveWithConfirm },
             ]}
           />
         </div>
@@ -871,6 +880,7 @@ export default function ClientProfile({ user }) {
         {activeTab === 'checkins' && <CheckinsTab client={client} checkins={checkins} dailyCheckins={dailyCheckins} reply={reply} view={checkinsView} onViewChange={setCheckinsView} />}
         {activeTab === 'calendar' && (
           <CalendarTab
+            openFill={!!location.state?.fill}
             client={client}
             programAssignment={programAssignment}
             programWorkouts={programWorkouts}
@@ -945,7 +955,7 @@ export default function ClientProfile({ user }) {
         )}
       </div>
 
-      <EditDetailsSheet open={!!editOpen} startPausing={editOpen === 'pause'} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onArchive={handleArchive} onPause={handlePause} />
+      <EditDetailsSheet open={!!editOpen} startPausing={editOpen === 'pause'} onClose={() => setEditOpen(false)} client={client} onSave={handleSaveDetails} onPause={handlePause} />
       {replyOpen && (
         <ReplySheet
           client={client}

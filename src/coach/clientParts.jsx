@@ -91,22 +91,26 @@ export function AddClientSheet({ open, onClose, onSave }) {
   async function handleSubmit(e) {
     e.preventDefault()
     setError(null)
+    // Name and email are all it needs (the invite goes to the email). Goal and phone can wait.
+    if (!fullName.trim()) { setError('Add their name.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError('Add an email address their invite can go to.'); return }
     setLoading(true)
-    const err = await onSave({ full_name: fullName, email: email.trim(), goal, phone })
+    const err = await onSave({ full_name: fullName.trim(), email: email.trim(), goal: goal.trim() || null, phone: phone.trim() || null })
     if (err) { setError(err); setLoading(false) } else reset()
   }
 
   return (
     <Sheet open={open} onClose={() => { reset(); onClose() }} title="Add client">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-1">
-        <Field label="Full name" type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Smith" autoComplete="off" />
-        <Field label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@example.com" hint="Their invite link is tied to this email." autoComplete="off" />
-        <Field label="Goal" type="text" required value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="For example, get strong for summer" />
-        <Field label="Phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0400 000 000" />
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 pt-1">
+        <Field label="Full name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Jane Smith" autoComplete="off" />
+        <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jane@example.com" hint="Their invite link is tied to this email." autoComplete="off" />
+        <Field label="Goal (optional)" type="text" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="For example, get strong for summer" />
+        <Field label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0400 000 000" />
         {error && <p className="text-sm text-bad bg-bad-soft rounded-[14px] px-4 py-3">{error}</p>}
         <Button type="submit" size="lg" block disabled={loading} className="mt-1">
           {loading ? 'Saving' : 'Add client'}
         </Button>
+        <p className="text-[13px] text-muted text-center -mt-1">Next you can send their invite and give them a program.</p>
       </form>
     </Sheet>
   )

@@ -1,9 +1,59 @@
 // Profile and settings: photo, name, light or dark mode, resources, sign out.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, BookOpen, ChevronRight, LogOut } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Avatar, ThemeSwitch, Button } from '../ui'
 import { NotificationSettingsRow } from '../lib/Notifications'
+import { fetchIntake, saveTrainingDays } from '../lib/intake'
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+// The days they can train, from their starting answers. Their coach plans sessions on these
+// days (and sees a note when a session sits on another day), so they keep them current here.
+function TrainingDaysRow({ client }) {
+  const [saved, setSaved] = useState(null) // weekdays as stored
+  const [days, setDays] = useState(null) // weekdays being picked
+  const [saving, setSaving] = useState(false)
+  const [msg, setMsg] = useState(null)
+  useEffect(() => {
+    if (!client?.id) return
+    let live = true
+    fetchIntake(client.id).then(({ data }) => {
+      if (!live) return
+      const d = data?.training_days ?? []
+      setSaved(d)
+      setDays(d)
+    })
+    return () => { live = false }
+  }, [client?.id])
+  if (!days) return null
+  const changed = days.join() !== (saved ?? []).join()
+  const toggle = (d) => { setMsg(null); setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b)) }
+  async function save() {
+    setSaving(true)
+    const { error } = await saveTrainingDays(client.id, days)
+    setSaving(false)
+    if (error) { setMsg("Couldn't save. Try again."); return }
+    setSaved(days)
+    setMsg(client.pt_id ? 'Saved. Your coach sees your new days.' : 'Saved.')
+  }
+  return (
+    <div>
+      <p className="text-sm font-semibold text-ink mb-1">Days you can train</p>
+      <p className="text-[13px] text-muted mb-2">{client.pt_id ? 'Your coach plans your sessions on these days.' : 'Your sessions go on these days.'}</p>
+      <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Days you can train">
+        {WEEKDAYS.map((w, i) => {
+          const on = days.includes(i + 1)
+          return (
+            <button key={w} type="button" aria-pressed={on} onClick={() => toggle(i + 1)} className={`h-11 rounded-full text-[13px] font-bold transition-colors ${on ? 'bg-accent text-on-accent' : 'bg-surface-2 text-muted hover:text-ink'}`}>{w}</button>
+          )
+        })}
+      </div>
+      {changed && <Button className="mt-2.5" size="sm" disabled={saving || days.length === 0} onClick={save}>{saving ? 'Saving' : 'Save days'}</Button>}
+      {msg && <p role="status" className="text-[13px] text-muted mt-2">{msg}</p>}
+    </div>
+  )
+}
 
 export default function ProfileSheet({ open, onClose, client, setClient, hasResources, onOpenResources }) {
   const fileRef = useRef(null)
@@ -56,6 +106,8 @@ export default function ProfileSheet({ open, onClose, client, setClient, hasReso
           <p className="text-sm font-semibold text-ink mb-2">Appearance</p>
           <ThemeSwitch />
         </div>
+
+        <TrainingDaysRow client={client} />
 
         <NotificationSettingsRow role="client" />
 

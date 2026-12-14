@@ -43,6 +43,19 @@ export async function saveIntake(clientId, answers) {
   return { data, error }
 }
 
+// Just the weekdays they can train (1 Monday .. 7 Sunday), changed later from Profile. Their
+// other starting answers stay as they are. Returns { data, error }.
+export async function saveTrainingDays(clientId, days) {
+  const training_days = [...days].sort((a, b) => a - b)
+  const fields = { training_days, days_per_week: training_days.length, updated_at: new Date().toISOString() }
+  const { data: had } = await supabase.from('client_intake').select('client_id').eq('client_id', clientId).maybeSingle()
+  const res = had
+    ? await supabase.from('client_intake').update(fields).eq('client_id', clientId).select(COLS).single()
+    : await supabase.from('client_intake').insert({ client_id: clientId, ...fields }).select(COLS).single()
+  if (res.error) console.error('Training days save error:', res.error)
+  return res
+}
+
 // The answers as label and text pairs, only the ones given: [{ label, text }].
 export function intakeLines(row) {
   if (!row) return []

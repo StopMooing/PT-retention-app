@@ -112,7 +112,7 @@ export function SearchBox({ value, onChange, placeholder = 'Search', autoFocus, 
 /* One-row, sideways-scrolling filter pills. options: [{ value, label }] or strings. */
 export function FilterChips({ options, value, onChange, className }) {
   return (
-    <div className={cx('flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none]', className)}>
+    <div className={cx('flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_85%,transparent)] lg:flex-wrap lg:overflow-visible lg:[mask-image:none]', className)}>
       {options.map((o) => {
         const opt = typeof o === 'string' ? { value: o, label: o } : o
         const active = opt.value === value

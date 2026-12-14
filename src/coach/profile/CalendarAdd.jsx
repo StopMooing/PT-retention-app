@@ -2,7 +2,7 @@
 // day, a recipe on that day, daily targets, a habit from that day) and the recipe and habit
 // sheets. Sessions use the Calendar's own sheet; meal plans use MealPlanPicker.
 import { useEffect, useState } from 'react'
-import { Dumbbell, BookOpen, Utensils, Target, Repeat, ChevronRight, Search, Check } from 'lucide-react'
+import { Dumbbell, BookOpen, Utensils, Repeat, ChevronRight, Search, Check } from 'lucide-react'
 import { Sheet, Button, Field } from '../../ui'
 import { supabase } from '../../supabase'
 import { formatShortDate } from '../../client/dates.js'
@@ -31,11 +31,10 @@ export function AddChooser({ open, date, clientFirst, onClose, onPick }) {
   return (
     <Sheet open={open} onClose={onClose} title={`Add on ${day}`}>
       <p className="px-3 pt-1 pb-1 text-[13px] font-semibold text-muted">Training</p>
-      <Option icon={Dumbbell} title="A session" hint={`From ${clientFirst}'s block or any of your programs`} onClick={() => onPick('session')} />
+      <Option icon={Dumbbell} title="A session" hint={`From ${clientFirst}'s program or any of yours`} onClick={() => onPick('session')} />
       <p className="px-3 pt-3 pb-1 text-[13px] font-semibold text-muted">Nutrition</p>
       <Option icon={BookOpen} title="A meal plan" hint={`Starts on ${day}`} onClick={() => onPick('plan')} />
       <Option icon={Utensils} title="A recipe" hint={`On ${clientFirst}'s food log for ${day}`} onClick={() => onPick('recipe')} />
-      <Option icon={Target} title="Daily targets" hint="Calories and macros, on the Nutrition tab" onClick={() => onPick('targets')} />
       <p className="px-3 pt-3 pb-1 text-[13px] font-semibold text-muted">Habits</p>
       <Option icon={Repeat} title="A habit" hint={`Shows in ${clientFirst}'s app from ${day}`} onClick={() => onPick('habit')} />
     </Sheet>

@@ -314,6 +314,13 @@ function SwapLine({ ex, canSwap, onSwap, onUndo, hero }) {
 
 // moveToDoneDay: a session finished on another day moves to that day (off when a coach logs
 // one for a client after the fact).
+// The reps box hint: the number only ("10 each" reads 10; "8-10" stays), so it fits the box.
+// Words with no number (AMRAP) stay as written.
+function repsHint(reps) {
+  const text = String(reps ?? '').trim()
+  return text.replace(/[^\d\-–]+/g, ' ').trim().split(' ')[0] || text
+}
+
 export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete, moveToDoneDay = true, logDate = null }) {
   const isCustom = scheduledWorkout._isCustom || !scheduledWorkout.program_workout_id
   const customContent = scheduledWorkout._customWorkout?.content || scheduledWorkout.saved_workouts?.content || null
@@ -1061,7 +1068,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         <span className="text-center text-[14px] font-bold text-ink tabular-nums">{target.reps}</span>
                       ) : <input
                         type="text" inputMode="numeric" aria-label={`Set ${setNum} reps`} data-reps={`${rowKey}-${setNum}`}
-                        placeholder={target.reps || (prevSet?.reps ? `${prevSet.reps}` : '')}
+                        placeholder={repsHint(target.reps || prevSet?.reps)}
                         value={setInfo.reps || ''}
                         onChange={(e) => { const v = e.target.value; if (v === '' || (parseInt(v, 10) >= 0 && parseInt(v, 10) <= 100)) typeSet(ex, setNum, 'reps', v) }}
                         disabled={isDone}

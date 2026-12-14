@@ -196,7 +196,7 @@ export default function ClientsPage({ user }) {
 
   return (
     <div className="pb-8">
-      <AddClientSheet open={showAdd} onClose={() => setShowAdd(false)} onSave={async (f) => { const err = await addClient(f); if (!err) setShowAdd(false); return err }} />
+      <AddClientSheet open={showAdd} onClose={() => setShowAdd(false)} onSave={async (f) => { const { error, client } = await addClient(f); if (error) return error; setShowAdd(false); navigate(`/clients/${client.id}`); return null }} />
       <ImportClientsSheet open={importOpen} onClose={() => setImportOpen(false)} coachId={user.id} existing={clients} onImported={addImported} />
       <NudgeSheet
         open={!!nudge} clients={nudge ?? []} coachId={user.id}
