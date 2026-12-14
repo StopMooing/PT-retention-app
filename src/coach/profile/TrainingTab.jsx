@@ -1,9 +1,9 @@
-// Training: the current block (banner with its dates and week, Edit and Change), its
+// Training: the current program (banner with its dates and week, Edit and Change), its
 // sessions (tap to see the exercises; Schedule and Progress on each), the client's other
-// blocks folded away, then logged sessions and personal bests. The calendar lives on the
+// programs folded away, then logged sessions and personal bests. The calendar lives on the
 // Calendar tab. All saving happens in ClientProfile.jsx.
-import { Fragment, useState, useEffect, lazy, Suspense } from 'react'
-import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
+import { useState, useEffect, lazy, Suspense } from 'react'
+import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Plus, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
 import { Button, Card, Chip, Segmented, Sheet, EmptyState, Field, Hero, Ring } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt, programWeekLine } from '../lib'
@@ -11,10 +11,9 @@ import StartPlanFields, { LengthField } from '../../lib/StartPlanFields'
 import { prescriptionText, exercisesForWeek } from '../../lib/setTargets.js'
 import { estMinutes } from '../../client/metrics'
 import {
-  defaultStartDate, defaultTrainingDays, trainingDaysFor, planReady, planWeeks, daysPerWeek, requiredDays, isoWeekday,
+  defaultTrainingDays, planReady, daysPerWeek, requiredDays, isoWeekday,
   assignmentWeeks, assignmentEndDate, blockWeekOf, builtWeekFor, PAST_START_NOTE,
 } from '../../lib/schedule.js'
-import { fetchIntake } from '../../lib/intake'
 import ProgramBlocks from './ProgramBlocks'
 import NewBlockSheet from './NewBlockSheet'
 import ScheduleSessionSheet from './ScheduleSessionSheet'
@@ -86,122 +85,6 @@ function ClientMadePrograms({ client }) {
   )
 }
 
-// Assign or change the client's program, or (queue) line up the next block to start after
-// the current one. Training days start from the days the client said they can train.
-const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-function AssignProgramSheet({ open, onClose, clientId, clientName, allPrograms, allProgramWorkouts, programAssignment, onAssign, queue = false, queueStart = null }) {
-  const today = toLocalDateStr()
-  const firstStart = () => (queue && queueStart ? queueStart : defaultStartDate(today))
-  const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(null)
-  const [startDate, setStartDate] = useState(firstStart)
-  const [trainingDays, setTrainingDays] = useState([])
-  const [length, setLength] = useState(null) // weeks picked; null: the program's own length
-  const [preferred, setPreferred] = useState(null) // the client's own training days, if they said
-  useEffect(() => {
-    if (!open || !clientId) return
-    let live = true
-    fetchIntake(clientId).then(({ data }) => { if (live) setPreferred(data?.training_days?.length ? data.training_days : null) })
-    return () => { live = false }
-  }, [open, clientId])
-  function close() { setSearch(''); setSelected(null); setLength(null); setError(null); setStartDate(firstStart()); onClose() }
-  // Single workouts are for one-off sessions, not a whole program.
-  const list = allPrograms.filter((p) => p.kind !== 'workout' && p.name?.toLowerCase().includes(search.toLowerCase()))
-  const dayCount = (p) => daysPerWeek(allProgramWorkouts.filter((pw) => pw.program_id === p.id))
-  const n = selected ? dayCount(selected) : 0
-  const weeks = length ?? (selected ? planWeeks(selected, allProgramWorkouts.filter((pw) => pw.program_id === selected.id)) : 0)
-  const ready = !!selected && weeks > 0 && (n === 0 ? !!startDate : planReady({ dayCount: n, startDate, trainingDays, minDate: null }))
-  function pick(p) {
-    if (selected?.id === p.id) { setSelected(null); return }
-    setSelected(p)
-    setLength(null)
-    setTrainingDays(preferred ? trainingDaysFor(dayCount(p), preferred) : defaultTrainingDays(dayCount(p)))
-    if (queue && queueStart) setStartDate(queueStart)
-  }
-  async function assign() {
-    setSaving(true)
-    setError(null)
-    const res = await onAssign(selected, { startDate, trainingDays, weeks })
-    setSaving(false)
-    if (res?.ok) close()
-    else setError(queue ? "Couldn't line that up. Try again." : "Couldn't assign that program. Try again.")
-  }
-  return (
-    <Sheet
-      open={open}
-      onClose={close}
-      title={queue ? 'Line up the next block' : programAssignment ? 'Change program' : 'Assign a program'}
-      footer={
-        <Button block size="lg" disabled={!ready || saving} onClick={assign}>
-          {saving ? (queue ? 'Lining up' : 'Assigning') : selected ? `${queue ? 'Line up' : 'Assign'} ${selected.name}` : 'Choose a program'}
-        </Button>
-      }
-    >
-      <p className="text-[13px] text-muted -mt-1 mb-3">
-        {queue
-          ? `Pick what ${clientName} does after ${programAssignment?.programs?.name || 'this program'}. Its sessions go on the calendar now, and it becomes their program on the start day.`
-          : `Pick a program, when ${clientName} starts and the days they train. ${clientName} gets their own copy, so you can change it just for them. Every week goes on the schedule.`}
-      </p>
-      {preferred && <p className="text-[13px] text-ink bg-surface-2 rounded-[14px] px-4 py-2.5 mb-3">{clientName} can usually train {preferred.map((d) => WEEKDAY_NAMES[d - 1]).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Their days are picked from these.</p>}
-      <label className="relative block mb-2">
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search programs" className="w-full h-11 pl-11 pr-4 rounded-full border border-line-strong bg-surface text-ink placeholder:text-faint outline-none focus:border-accent" />
-      </label>
-      {allPrograms.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="No programs yet" body="Build one on the Programs page first." />
-      ) : (
-        [...list.filter((p) => !p.readyMade), ...list.filter((p) => p.readyMade)].map((p, i, arr) => {
-          const current = programAssignment?.programs?.id === p.id
-          const isSel = selected?.id === p.id
-          const count = dayCount(p)
-          // A heading where each group starts: your programs first, then the ready-made library.
-          const heading = (i === 0 || arr[i - 1].readyMade !== p.readyMade) && list.some((x) => x.readyMade)
-            ? <p className="px-3 pt-3 pb-1 text-xs font-bold text-muted uppercase tracking-wide">{p.readyMade ? 'UNFNSHD library' : 'Your programs'}</p>
-            : null
-          return (
-            <Fragment key={p.id}>
-            {heading}
-            <button
-              disabled={current}
-              onClick={() => pick(p)}
-              className={`w-full flex items-center gap-3 px-3 py-3 rounded-[14px] text-left transition-colors disabled:opacity-50 ${isSel ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}
-            >
-              <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSel ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'}`}>{isSel && <Check size={12} strokeWidth={3} />}</span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2"><span className="font-bold text-ink truncate">{p.name}</span>{current && <Chip>Current</Chip>}</span>
-                <span className="block text-[13px] text-muted truncate">{count} {count === 1 ? 'workout' : 'workouts'}{p.description ? ` · ${p.description}` : ''}</span>
-              </span>
-            </button>
-            </Fragment>
-          )
-        })
-      )}
-      {selected && (
-        <div className="mt-4 pt-4 border-t border-line">
-          {n > 0 ? (
-            <StartPlanFields dayCount={n} weeks={weeks} onWeeks={setLength} startDate={startDate} onStartDate={setStartDate} trainingDays={trainingDays} onTrainingDays={setTrainingDays} today={today} minDate={null} pastNote={PAST_START_NOTE} />
-          ) : (
-            <>
-              <p className="text-[13px] text-muted mb-3">This program has no workouts yet, so nothing goes on the schedule.</p>
-              <Field label="Start date" type="date" value={startDate} onChange={(e) => e.target.value && setStartDate(e.target.value)} />
-              <div className="mt-4"><LengthField weeks={weeks} onWeeks={setLength} startDate={startDate} /></div>
-            </>
-          )}
-          {programAssignment && !queue && (
-            <p className="text-[13px] text-muted bg-surface-2 rounded-[14px] px-4 py-3 mt-4">
-              {startDate > today
-                ? <>This takes over from <span className="font-bold text-ink">{programAssignment.programs?.name}</span> on {formatDate(startDate, { weekday: 'short', day: 'numeric', month: 'short' })}. Until then {clientName} keeps their current sessions.</>
-                : <>This replaces <span className="font-bold text-ink">{programAssignment.programs?.name}</span> today. Its upcoming sessions come off {clientName}'s calendar. Completed ones stay.</>}
-            </p>
-          )}
-        </div>
-      )}
-      {error && <p role="alert" className="text-[13px] font-semibold text-bad mt-3">{error}</p>}
-    </Sheet>
-  )
-}
 
 /* ---------------- History and PBs ---------------- */
 const PB_LABEL = { '1rm': 'Est. 1RM', best_set: 'Best set', volume: 'Volume', max_weight: 'Heaviest', estimated_1rm: 'Est. 1RM' }
@@ -493,7 +376,7 @@ function EditBlockSheet({ open, onClose, clientName, assignment, days, scheduled
     else setError("Couldn't save the dates. Try again.")
   }
   return (
-    <Sheet open={open} onClose={onClose} title={`Edit ${assignment.programs?.name || 'block'}`} footer={<Button block size="lg" disabled={!ready || saving} onClick={save}>{saving ? 'Saving' : 'Save'}</Button>}>
+    <Sheet open={open} onClose={onClose} title={`Edit ${assignment.programs?.name || 'program'}`} footer={<Button block size="lg" disabled={!ready || saving} onClick={save}>{saving ? 'Saving' : 'Save'}</Button>}>
       {n > 0 ? (
         <StartPlanFields dayCount={n} weeks={weeks} onWeeks={setWeeks} startDate={startDate} onStartDate={setStartDate} trainingDays={trainingDays} onTrainingDays={setTrainingDays} today={today} minDate={null} pastNote={PAST_START_NOTE} />
       ) : (
@@ -513,7 +396,7 @@ function EditBlockSheet({ open, onClose, clientName, assignment, days, scheduled
 export default function TrainingTab(props) {
   const {
     client, programAssignment, programWorkouts, allPrograms, allProgramWorkouts, workoutExercises, scheduledWorkouts, workoutLogs,
-    onScheduleWorkout, onRemoveScheduled, onAssignProgram, onRemoveProgram, onOpenWorkout, assignOpen, setAssignOpen,
+    onScheduleWorkout, onRemoveScheduled, onRemoveProgram, onOpenWorkout, assignOpen, setAssignOpen,
   } = props
   const today = toLocalDateStr()
   const [section, setSection] = useState('history')
@@ -521,13 +404,18 @@ export default function TrainingTab(props) {
   const [scheduleFor, setScheduleFor] = useState(null) // a session whose Schedule sheet is open
   const [progressFor, setProgressFor] = useState(null) // a session whose Progress sheet is open
   const [editOpen, setEditOpen] = useState(false)
-  const [newBlock, setNewBlock] = useState(null) // { count } while the New block sheet is open
+  const [newBlock, setNewBlock] = useState(null) // { from } while the New program sheet is open
   const [editingBlockId, setEditingBlockId] = useState(null)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [notice, setNotice] = useState(null)
 
-  // A block of the client's open in the builder takes over the tab until Back.
+  // One sheet adds or changes a program: New program here, or Assign from elsewhere in the
+  // app (assignOpen), which opens it on One of your programs.
+  const sheetFrom = newBlock?.from ?? (assignOpen ? 'program' : null)
+  const closeNewProgram = () => { setNewBlock(null); setAssignOpen(false) }
+
+  // A program of the client's open in the builder takes over the tab until Back.
   if (editingBlockId) {
     return (
       <Suspense fallback={null}>
@@ -535,7 +423,13 @@ export default function TrainingTab(props) {
           user={{ id: props.coachId }}
           openProgramId={editingBlockId}
           exitLabel={`${firstName(client.full_name)}'s training`}
-          onExit={() => { setEditingBlockId(null); props.onBlocksChanged?.() }}
+          onExit={async () => {
+            const id = editingBlockId
+            setEditingBlockId(null)
+            const added = await props.onBuilderClosed?.(id)
+            if (added > 0) setNotice(`${added} ${added === 1 ? 'session is' : 'sessions are'} now on ${firstName(client.full_name)}'s calendar. Move any of them on the Calendar tab.`)
+            else if (added < 0) setNotice("The program is saved, but its sessions didn't go on the calendar. Use Fill the calendar on the Calendar tab.")
+          }}
         />
       </Suspense>
     )
@@ -555,17 +449,17 @@ export default function TrainingTab(props) {
   return (
     <div className="space-y-3 lg:space-y-4">
       {programAssignment ? (
-        <BlockBanner client={client} assignment={programAssignment} days={programWorkouts} onEdit={() => setEditOpen(true)} onChange={() => setAssignOpen(true)} />
+        <BlockBanner client={client} assignment={programAssignment} days={programWorkouts} onEdit={() => setEditOpen(true)} onChange={() => setNewBlock({ from: 'program' })} />
       ) : (
         <Card className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <span className="w-11 h-11 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0"><ClipboardList size={20} /></span>
             <div className="min-w-0">
               <p className="font-bold text-ink">No program yet</p>
-              <p className="text-[13px] text-muted">Assign one, or build {name} a block with New block.</p>
+              <p className="text-[13px] text-muted">Build {name} a new one right here, or start from one of yours.</p>
             </div>
           </div>
-          <Button size="sm" onClick={() => setAssignOpen(true)}>Assign program</Button>
+          <Button size="sm" onClick={() => setNewBlock({ from: 'blank' })}><Plus size={16} /> New program</Button>
         </Card>
       )}
       {notice && <p role="status" className="text-[13px] font-semibold text-warn bg-warn-soft rounded-[14px] px-4 py-3">{notice}</p>}
@@ -588,14 +482,14 @@ export default function TrainingTab(props) {
         </div>
       )}
       {programAssignment && sessions.length === 0 && ownCurrent && (
-        <Card><EmptyState icon={Dumbbell} title="No sessions in this block yet" body="Add its sessions in the builder." action={<Button size="sm" onClick={() => setEditingBlockId(programAssignment.programs.id)}><Pencil size={16} /> Edit</Button>} /></Card>
+        <Card><EmptyState icon={Dumbbell} title="No sessions in this program yet" body="Add its sessions in the builder." action={<Button size="sm" onClick={() => setEditingBlockId(programAssignment.programs.id)}><Pencil size={16} /> Edit</Button>} /></Card>
       )}
 
       <ProgramBlocks
         folded
         client={client} programAssignment={programAssignment} programWorkouts={programWorkouts}
         allPrograms={allPrograms} allProgramWorkouts={allProgramWorkouts}
-        refreshKey={props.blocksKey} onNewBlock={(count) => setNewBlock({ count })} onOpen={setEditingBlockId} onUnqueue={props.onUnqueueProgram}
+        refreshKey={props.blocksKey} onNewBlock={() => setNewBlock({ from: 'blank' })} onOpen={setEditingBlockId} onUnqueue={props.onUnqueueProgram}
       />
       <ClientMadePrograms client={client} />
 
@@ -608,20 +502,6 @@ export default function TrainingTab(props) {
       {section === 'history' && <History {...props} clientName={client.full_name} onOpenWorkout={onOpenWorkout} />}
       {section === 'pbs' && <PersonalBests personalBests={props.personalBests} />}
 
-      <AssignProgramSheet
-        open={assignOpen}
-        onClose={() => setAssignOpen(false)}
-        clientId={client.id}
-        clientName={name}
-        allPrograms={allPrograms}
-        allProgramWorkouts={allProgramWorkouts}
-        programAssignment={programAssignment}
-        onAssign={async (program, plan) => {
-          const res = await onAssignProgram(program, plan)
-          if (res?.ok) setNotice(res.scheduleFailed ? "The program is assigned, but its sessions didn't go on the calendar. Use Fill the calendar on the Calendar tab." : null)
-          return res
-        }}
-      />
       {editOpen && programAssignment && (
         <EditBlockSheet
           open
@@ -666,20 +546,20 @@ export default function TrainingTab(props) {
           onSaved={() => props.onRefreshExercises([progressFor.id])}
         />
       )}
-      {newBlock && (
+      {sheetFrom && (
         <NewBlockSheet
           open
-          onClose={() => setNewBlock(null)}
+          onClose={closeNewProgram}
           client={client}
           clientName={name}
           programAssignment={programAssignment}
           nextBlockStart={props.nextBlockStart}
-          blockCount={newBlock.count}
+          startFrom={sheetFrom}
           allPrograms={allPrograms}
           allProgramWorkouts={allProgramWorkouts}
           onCreate={async (f) => {
             const res = await props.onNewBlock(f)
-            if (res?.ok) { setNewBlock(null); setEditingBlockId(res.id) }
+            if (res?.ok) { closeNewProgram(); if (f.open) setEditingBlockId(res.id) }
             return res
           }}
         />

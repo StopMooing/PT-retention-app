@@ -334,7 +334,7 @@ export default function Dashboard({ user }) {
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
         line={programEndingLine(c.programEnd)}
-        action={{ label: 'Next block', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
+        action={{ label: 'Next program', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
       />
     )),
     ...lateTasks.map((c) => {

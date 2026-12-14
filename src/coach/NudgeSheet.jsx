@@ -24,7 +24,7 @@ const TITLES = {
   task_photos: (n) => `Photos reminder for ${n}`,
   task_weigh_in: (n) => `Weigh-in reminder for ${n}`,
   task_measurements: (n) => `Measurements reminder for ${n}`,
-  program: (n) => `${n}'s next block`,
+  program: (n) => `${n}'s next program`,
   welcome: (n) => `Welcome ${n} back`,
   pb: (n) => `Celebrate ${n}'s new best`,
 }

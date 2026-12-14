@@ -161,7 +161,7 @@ export const NUDGES = {
   ],
   // Their program finishes soon (or just has).
   program: [
-    { label: 'Next block', body: "Hey {first name}, you're nearly through this program and I'm proud of the work. I'm putting your next block together. Anything you want more or less of?" },
+    { label: 'Next program', body: "Hey {first name}, you're nearly through this program and I'm proud of the work. I'm putting your next program together. Anything you want more or less of?" },
     { label: 'Finish strong', body: "Hey {first name}, last stretch of this program! Finish strong and I'll have the next one ready to go." },
   ],
   // A paused client's break has ended.

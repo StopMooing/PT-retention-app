@@ -1,8 +1,8 @@
-// Training tab: every program block this client has done, the current one and the one lined
-// up next, with dates and sessions done, plus the client's break if they had one. "New block"
-// builds the next one for this client (NewBlockSheet); private.start_queued_programs makes a
-// lined-up block their program on the start day. Blocks that belong to the client
-// (programs.client_id) open in the builder. Reads program_assignments itself (refreshKey
+// Training tab: every program this client has had, the current one and the one lined up next,
+// with dates and sessions done, plus the client's break if they had one. "New program" builds
+// the next one for this client (NewBlockSheet); private.start_queued_programs makes a lined-up
+// program theirs on its start day. Programs that belong to the client (programs.client_id)
+// open in the builder. Reads program_assignments itself (refreshKey
 // reloads it after a change).
 import { useEffect, useState } from 'react'
 import { Layers, Plus, X, Pencil, ChevronDown } from 'lucide-react'
@@ -70,16 +70,16 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
 
   return (
     <Panel
-      title="Program blocks"
+      title={`${client.full_name.split(' ')[0]}'s programs`}
       icon={Layers}
-      action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock(blocks.length)}><Plus size={16} /> New block</Button>}
+      action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock()}><Plus size={16} /> New program</Button>}
     >
       {closed && others > 0 && (
         <button onClick={() => setUnfolded(true)} className={`w-full flex items-center justify-between gap-2 text-[14px] font-semibold text-ink ${shown.length ? 'mb-1' : ''}`}>
-          All blocks ({others}){pause ? ' and break' : ''} <ChevronDown size={18} className="text-faint" />
+          See all programs{pause ? ' and their break' : ''} <ChevronDown size={18} className="text-faint" />
         </button>
       )}
-      {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No blocks yet. Build {client.full_name.split(' ')[0]}'s first one with New block.</p>}
+      {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No programs yet. Build {client.full_name.split(' ')[0]}'s first one with New program.</p>}
       <ol className="relative">
         {shown.map((b) => (
           <li key={b.id} className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
@@ -102,7 +102,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
               <Button
                 variant="ghost" size="sm" disabled={busy === b.id}
                 onClick={async () => { setBusy(b.id); await onUnqueue(b.row); setBusy(null) }}
-                aria-label={`Take ${b.name} off as the next block`}
+                aria-label={`Take ${b.name} off as the next program`}
               ><X size={15} /> Remove</Button>
             )}
           </li>
@@ -123,7 +123,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
         </button>
       )}
       {folded && unfolded && <button onClick={() => setUnfolded(false)} className="mt-1 text-[13px] font-semibold text-muted underline underline-offset-2">Fold away</button>}
-      {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current block. Start the next one with New block.</p>}
+      {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current program. Start one with New program.</p>}
     </Panel>
   )
 }

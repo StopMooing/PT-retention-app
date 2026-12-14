@@ -20,7 +20,7 @@ import { fetchWorkoutLibrary, addWorkoutToProgram } from './lib/programCopy'
 // has the on-demand columns (see onDemandOK below).
 const NEW_TYPES = [
   { value: 'coaching', label: 'Coaching program', hint: 'Built for you to assign to clients. Each client gets their own copy.' },
-  { value: 'coach_workout', label: 'Workout', hint: 'A single session for your Workouts. Add it to any block, and your clients can add it as an extra day.' },
+  { value: 'coach_workout', label: 'Workout', hint: 'A single session for your Workouts. Add it to any client program, and your clients can add it as an extra day.' },
   { value: 'program', label: 'On-demand program', hint: 'A multi-day plan every member can start.', publish: true },
   { value: 'workout', label: 'On-demand workout', hint: 'A single session every member can start.', publish: true },
 ]
@@ -204,14 +204,14 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     showToast(`${workout.name} added as day ${next}`)
   }
 
-  // A client's block kept for reuse: a copy in the coach's own programs.
+  // A client's program kept for reuse: a copy, as it is now, in the coach's own Programs.
   async function handleSaveToPrograms() {
     if (copying) return
     setCopying(true)
     const { data: id, error } = await supabase.rpc('copy_program', { p_program: selectedProgram.id })
     setCopying(false)
     if (error || !id) { console.error('copy_program', error); showToast('Could not save a copy. Try again.', 'bad'); return }
-    showToast('Saved a copy to your programs')
+    showToast('Saved to your Programs, ready to give anyone. Later changes here stay with this client.')
   }
 
   function openAssign() {
@@ -850,7 +850,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               </span>
             </Card>
             {coachWorkouts.length ? grid(coachWorkouts) : (
-              <Card><EmptyState icon={PlayCircle} title="No workouts yet" body="Build a session once, then add it to any client's block." action={newButton('New workout')} /></Card>
+              <Card><EmptyState icon={PlayCircle} title="No workouts yet" body="Build a session once, then add it to any client's program." action={newButton('New workout')} /></Card>
             )}
           </>
         ) : showLibrary ? (
@@ -1113,7 +1113,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               )}
               <p className="text-[13px] text-muted">
                 {weeks === 1
-                  ? `These sessions repeat every week of the block.${readOnly ? '' : ' To change sets or weights for a week (a wave, a deload), use Week by week on a session.'}`
+                  ? `These sessions repeat every week of the program.${readOnly ? '' : ' To change sets or weights for a week (a wave, a deload), use Week by week on a session.'}`
                   : `Week ${shownWeek} of ${weeks}. Clients do each week once, in order.`}
               </p>
             </div>

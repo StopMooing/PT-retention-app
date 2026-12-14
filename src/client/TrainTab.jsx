@@ -234,7 +234,7 @@ function ProgramHero({ assignment, progress, coachProgram, onOpen }) {
       )}
       <p className="text-[13px] font-semibold text-hero-muted mt-2 tabular-nums">
         {finished
-          ? `Block done: ${progress.done} of ${plural(progress.total, 'session')}. ${coachProgram ? 'Your coach is setting up what comes next.' : 'Start your next program in Programs.'}`
+          ? `Program done: ${progress.done} of ${plural(progress.total, 'session')}. ${coachProgram ? 'Your coach is setting up what comes next.' : 'Start your next program in Programs.'}`
           : progress.upcoming ? `Starts ${shortDayLabel(progress.start)}` : progress.week ? `Week ${progress.week} of ${progress.weeks}` : `${progress.done} of ${plural(progress.total, 'session')} done`}
       </p>
     </Hero>

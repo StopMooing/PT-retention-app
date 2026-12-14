@@ -1,7 +1,8 @@
-// Training tab: a new block built for this client, the way Trainerize builds phases inside a
-// client. Start blank (add days, or workouts from your Workouts), copy their current block,
-// or copy one of your programs. It becomes theirs alone (programs.client_id), starts after
-// the current block or replaces it now, and opens in the builder straight away.
+// Training tab: a new program built for this client, right inside their profile. Build a new
+// one (add days, or workouts from your Workouts), copy their current program, or start from
+// one of your programs. It becomes theirs alone (programs.client_id), starts after the
+// current program or replaces it now, and opens in the builder straight away. Save to my
+// programs in the builder keeps a copy for anyone else.
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button, Sheet, Field } from '../../ui'
@@ -28,11 +29,11 @@ function Choice({ on, onClick, title, hint, children }) {
   )
 }
 
-export default function NewBlockSheet({ open, onClose, client, clientName, programAssignment, nextBlockStart, blockCount, allPrograms, allProgramWorkouts, onCreate }) {
+export default function NewBlockSheet({ open, onClose, client, clientName, programAssignment, nextBlockStart, allPrograms, allProgramWorkouts, onCreate, startFrom = 'blank' }) {
   const today = toLocalDateStr()
   const current = programAssignment?.programs ?? null
-  const [name, setName] = useState(`Phase ${blockCount + 1}`)
-  const [from, setFrom] = useState(current ? 'current' : 'blank') // blank | current | program
+  const [typedName, setTypedName] = useState(null) // null: follows what it starts from
+  const [from, setFrom] = useState(startFrom) // blank | current | program
   const [programId, setProgramId] = useState('')
   const [when, setWhen] = useState(current ? 'after' : 'now') // after | now
   const [startDate, setStartDate] = useState(current && nextBlockStart ? nextBlockStart : defaultStartDate(today))
@@ -72,32 +73,35 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
     setStartDate(w === 'after' && nextBlockStart ? nextBlockStart : defaultStartDate(today))
   }
 
+  // The name follows the starting point until the coach types one.
+  const name = typedName ?? (from === 'blank' ? '' : source?.name ?? '')
   const ready = name.trim() && startDate && weeks > 0 && (from !== 'program' || source) && (!dayCount || planReady({ dayCount, startDate, trainingDays, minDate: null }))
 
   async function create() {
     if (!ready || saving) return
     setSaving(true)
     setError(null)
-    const res = await onCreate({ name: name.trim(), sourceId: source?.id ?? null, when: current ? when : 'now', startDate, trainingDays, weeks })
+    const res = await onCreate({ name: name.trim(), sourceId: source?.id ?? null, when: current ? when : 'now', startDate, trainingDays, weeks, open: from !== 'program' })
     setSaving(false)
-    if (!res?.ok) setError("Couldn't make the block. Try again.")
+    if (!res?.ok) setError("Couldn't make the program. Try again.")
   }
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={`New block for ${clientName}`}
-      footer={<Button block size="lg" onClick={create} disabled={!ready || saving}>{saving ? 'Making it' : 'Make it and open'}</Button>}
+      title={`New program for ${clientName}`}
+      footer={<Button block size="lg" onClick={create} disabled={!ready || saving}>{saving ? 'Making it' : from === 'blank' ? 'Build it' : from === 'program' ? `Give it to ${clientName}` : 'Make it and open'}</Button>}
     >
       <div className="flex flex-col gap-5">
-        <p className="text-[14px] text-muted -mt-1">Built for {clientName} only. It never shows in your Programs, and changing it never touches anything else.</p>
-        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Phase 7 - Strength" />
+        <p className="text-[14px] text-muted -mt-1">You build it here, for {clientName} only, so changing it never touches anyone else. To use it for others too, tap Save to my programs once it's built.</p>
+        <Field label="Name" value={name} onChange={(e) => setTypedName(e.target.value)} maxLength={80} placeholder="e.g. Phase 7: Strength" />
 
         <div role="radiogroup" aria-label="Start from" className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-ink mb-0.5">Start from</span>
+          <Choice on={from === 'blank'} onClick={() => setFrom('blank')} title="Build a new one" hint="Add days and exercises yourself, or workouts from your Workouts." />
           {current && (
-            <Choice on={from === 'current'} onClick={() => setFrom('current')} title={`A copy of ${current.name}`} hint="Their current block, ready to progress." />
+            <Choice on={from === 'current'} onClick={() => setFrom('current')} title={`A copy of ${current.name}`} hint="Their current program, ready to progress." />
           )}
           <Choice on={from === 'program'} onClick={() => setFrom('program')} title="One of your programs" hint="A copy, so the original stays as it is.">
             <select
@@ -109,7 +113,6 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
               {programs.some((p) => p.readyMade) && <optgroup label="UNFNSHD library">{programs.filter((p) => p.readyMade).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
             </select>
           </Choice>
-          <Choice on={from === 'blank'} onClick={() => setFrom('blank')} title="Blank" hint="Add days yourself, or workouts from your Workouts." />
         </div>
 
         {current && (
@@ -129,7 +132,7 @@ export default function NewBlockSheet({ open, onClose, client, clientName, progr
           <>
             <Field label="Start date" type="date" value={startDate} onChange={(e) => e.target.value && setStartDate(e.target.value)} />
             <LengthField weeks={weeks} onWeeks={setLength} startDate={startDate} />
-            <p className="text-[13px] text-muted -mt-2">Once it has workouts, Fill schedule on the Calendar puts them on {clientName}'s calendar.</p>
+            <p className="text-[13px] text-muted -mt-2">When you go back from the builder, its sessions go on {clientName}'s calendar on their training days.</p>
           </>
         )}
         {error && <p role="alert" className="text-[13px] font-semibold text-bad">{error}</p>}

@@ -22,7 +22,8 @@ import { fetchUnreadCounts, saveCheckinReply } from './lib/messages'
 import { useMessageEvent, READ, REPLIED } from './coach/messages/events'
 import WorkoutSheet from './coach/profile/WorkoutSheet'
 import EditDetailsSheet from './coach/profile/EditDetailsSheet'
-import { programPlan, planWeeks, planEndDate, defaultStartDate, assignmentWeeks, assignmentEndDate, blockWeekOf } from './lib/schedule.js'
+import { programPlan, planEndDate, defaultStartDate, assignmentWeeks, assignmentEndDate, blockWeekOf, daysPerWeek, trainingDaysFor, defaultTrainingDays } from './lib/schedule.js'
+import { fetchIntake } from './lib/intake'
 import { addDays } from './coach/lib'
 import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
 import { liftBests } from './lib/exerciseLoad.js'
@@ -552,24 +553,48 @@ export default function ClientProfile({ user }) {
     return { ok: true, id: data.program_id, queued: data.queued }
   }
 
-  // A new block built for this client (NewBlockSheet): a copy of a program or of their
-  // current block, or blank; after the current block or replacing it now.
+  // A new program for this client (NewBlockSheet, the only way to add or change one): built
+  // new, a copy of their current one or a copy of one of the coach's programs; after the
+  // current program or replacing it now.
   async function handleNewBlock({ name, sourceId, startDate, trainingDays, weeks }) {
     return giveBlock({ sourceId, name, copy: true, startDate, trainingDays, weeks })
   }
 
-  // Weeks a block runs: what the coach picked, else the program's own length.
-  const blockWeeksFor = (program, weeks) => weeks || planWeeks(program, allProgramWorkouts.filter((pw) => pw.program_id === program.id))
-
-  // Change program / Assign: starts on startDate (lined up if that is after today).
-  async function handleAssignProgram(picked, { startDate, trainingDays, weeks }) {
-    if (!picked) return { ok: false }
-    return giveBlock({ sourceId: picked.id, startDate, trainingDays, weeks: blockWeeksFor(picked, weeks) })
-  }
-
-  // Line up the next block: the same, with a start after the current block.
-  async function handleQueueProgram(picked, opts) {
-    return handleAssignProgram(picked, opts)
+  // Back from building one of this client's programs in their profile. A program built from
+  // scratch has no sessions on the calendar yet (it had no days when it was made), so when it
+  // is their current or next program, has days, and nothing of it is on the calendar from
+  // today, its sessions go on: on the days the client said they can train, else the usual
+  // spread. Anything already on the calendar is left alone. Returns how many went on.
+  async function handleBuilderClosed(programId) {
+    setBlocksKey((k) => k + 1)
+    setReloadKey((k) => k + 1)
+    if (!programId) return 0
+    try {
+      const today = toLocalDateStr()
+      const [{ data: rows }, { data: days }] = await Promise.all([
+        supabase.from('program_assignments').select('id, program_id, start_date, end_date, is_active, queued').eq('client_id', clientId).eq('program_id', programId),
+        supabase.from('program_workouts').select('id, name, day_number, week_number').eq('program_id', programId),
+      ])
+      const row = (rows ?? []).find((r) => r.is_active || r.queued)
+      if (!row || !days?.length) return 0
+      const { count: already } = await supabase.from('scheduled_workouts').select('id', { count: 'exact', head: true })
+        .eq('client_id', clientId).in('program_workout_id', days.map((d) => d.id)).gte('scheduled_date', today)
+      if (already > 0) return 0
+      const n = daysPerWeek(days)
+      const { data: intake } = await fetchIntake(clientId)
+      const preferred = intake?.training_days?.length ? intake.training_days : null
+      const trainingDays = preferred ? trainingDaysFor(n, preferred) : defaultTrainingDays(n)
+      const from = row.start_date > today ? row.start_date : today
+      const plan = programPlan({ days, weeks: assignmentWeeks(row, days), startDate: row.start_date, trainingDays }).filter((p) => p.scheduled_date >= from)
+      const { data: { user: me } } = await supabase.auth.getUser()
+      const { error, count } = await schedulePlan(plan, me.id)
+      if (error) throw error
+      setReloadKey((k) => k + 1)
+      return count
+    } catch (e) {
+      console.error('Fill after build error:', e)
+      return -1
+    }
   }
 
   // Takes the lined-up block off, with its sessions from its start day on.
@@ -887,16 +912,14 @@ export default function ClientProfile({ user }) {
             onOpenWorkout={openWorkout}
             onScheduleWorkout={handleSelectWorkout}
             onRemoveScheduled={handleRemoveScheduledWorkout}
-            onAssignProgram={handleAssignProgram}
             onRemoveProgram={handleRemoveProgram}
             onUpdateBlock={handleUpdateBlock}
             onRefreshExercises={refreshExercises}
             assignOpen={assignOpen}
             setAssignOpen={setAssignOpen}
             blocksKey={blocksKey}
-            onQueueProgram={handleQueueProgram}
             onNewBlock={handleNewBlock}
-            onBlocksChanged={() => { setBlocksKey((k) => k + 1); setReloadKey((k) => k + 1) }}
+            onBuilderClosed={handleBuilderClosed}
             coachId={user?.id}
             onUnqueueProgram={handleUnqueueProgram}
             nextBlockStart={nextBlockStart}

@@ -10,7 +10,7 @@ const CUT = (t, n = 140) => (t && t.length > n ? `${t.slice(0, n - 1).trimEnd()}
 const PART_LABEL = { waist_cm: 'waist', hips_cm: 'hips', chest_cm: 'chest', arm_cm: 'arm', thigh_cm: 'thigh' }
 const KIND_LINE = {
   missed: 'about missed sessions', quiet: 'after a quiet week', away: 'after time away', checkin: 'about their check-in',
-  program: 'about their next block', followup: 'to follow up', welcome: 'to welcome them back', general: '',
+  program: 'about their next program', followup: 'to follow up', welcome: 'to welcome them back', general: '',
 }
 
 // Each event: { at (ISO time or YYYY-MM-DD), group, type, title, body }.
