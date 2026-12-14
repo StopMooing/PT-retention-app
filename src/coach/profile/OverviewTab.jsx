@@ -13,7 +13,6 @@ import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
 import HabitsPanel from './HabitsPanel'
 import { InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
-import { InviteButton } from '../clientParts'
 import { isGenericName } from './sessionLabels'
 
 const PERIODS = [
@@ -22,8 +21,9 @@ const PERIODS = [
   { value: '90', label: '90 days' },
 ]
 
-// A client who hasn't set up the app yet: one card saying so, with their invite link, in
-// place of the empty check-in, daily check-in and food cards.
+// A client who hasn't set up the app yet: one card saying so, in place of the empty check-in,
+// daily check-in and food cards. Send invite and Copy link sit in the profile header, on
+// every tab, so they aren't repeated here.
 function NotOnApp({ client }) {
   const name = firstName(client.full_name)
   return (
@@ -32,10 +32,9 @@ function NotOnApp({ client }) {
         <span className="w-11 h-11 rounded-[14px] bg-accent-soft text-accent flex items-center justify-center shrink-0"><Smartphone size={20} /></span>
         <span className="min-w-0">
           <span className="block text-[15px] font-bold text-ink">{name} isn't on the app yet</span>
-          <span className="block text-[13px] text-muted">Once they set up their account, their check-ins, food and how they're feeling show here.</span>
+          <span className="block text-[13px] text-muted">Send their invite from the top of the page. Once they set up, their check-ins, food and how they're feeling show here.</span>
         </span>
       </span>
-      <InviteButton client={client} />
     </Card>
   )
 }
