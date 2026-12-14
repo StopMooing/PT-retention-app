@@ -409,19 +409,36 @@ export default function TrainingTab(props) {
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [editingSpan, setEditingSpan] = useState(null) // { programId, start, end } of the program open in the builder
+
+  // The dates of the program open in the builder, when it is the client's current or next one.
+  useEffect(() => {
+    if (!editingBlockId) return
+    let live = true
+    supabase.from('program_assignments').select('start_date, end_date, is_active, queued')
+      .eq('client_id', client.id).eq('program_id', editingBlockId)
+      .then(({ data }) => {
+        const row = (data ?? []).find((r) => r.is_active || r.queued)
+        if (live) setEditingSpan(row?.end_date ? { programId: editingBlockId, start: row.start_date, end: row.end_date } : null)
+      })
+    return () => { live = false }
+  }, [editingBlockId, client.id])
 
   // One sheet adds or changes a program: New program here, or Assign from elsewhere in the
   // app (assignOpen), which opens it on One of your programs.
   const sheetFrom = newBlock?.from ?? (assignOpen ? 'program' : null)
   const closeNewProgram = () => { setNewBlock(null); setAssignOpen(false) }
 
-  // A program of the client's open in the builder takes over the tab until Back.
+  // A program of the client's open in the builder takes over the tab until Back. While it is
+  // the client's current or next program, each day can be scheduled from the builder too.
   if (editingBlockId) {
+    const span = editingSpan?.programId === editingBlockId ? editingSpan : null
     return (
       <Suspense fallback={null}>
         <ProgramBuilder
           user={{ id: props.coachId }}
           openProgramId={editingBlockId}
+          onScheduleDay={span ? setScheduleFor : null}
           exitLabel={`${firstName(client.full_name)}'s training`}
           onExit={async () => {
             const id = editingBlockId
@@ -431,6 +448,21 @@ export default function TrainingTab(props) {
             else if (added < 0) setNotice("The program is saved, but its sessions didn't go on the calendar. Use Fill the calendar on the Calendar tab.")
           }}
         />
+        {scheduleFor && span && (
+          <ScheduleSessionSheet
+            open
+            onClose={() => setScheduleFor(null)}
+            session={scheduleFor}
+            sessionName={scheduleFor.name || `Day ${scheduleFor.day_number}`}
+            clientName={firstName(client.full_name)}
+            blockStart={span.start}
+            blockEnd={span.end}
+            scheduledWorkouts={scheduledWorkouts}
+            isDone={(sw) => workoutLogs.some((l) => l.completed && l.scheduled_workout_id === sw.id)}
+            onAdd={onScheduleWorkout}
+            onRemove={onRemoveScheduled}
+          />
+        )}
       </Suspense>
     )
   }

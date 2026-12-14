@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2, TrendingUp } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2, TrendingUp, CalendarDays } from 'lucide-react'
 import { supabase } from './supabase'
 import { fetchAllPages } from './lib/exerciseLibrary'
 import { PageTitle, Card, Button, Chip, Sheet, EmptyState, Field, Segmented, SectionLabel } from './ui'
@@ -51,7 +51,9 @@ function formatDate(dateStr) {
 
 // openProgramId: opened from a client's Training tab, straight into one of their blocks
 // (no program list, no Assign); onExit goes back there, exitLabel names it.
-export default function ProgramBuilder({ user, openProgramId = null, onExit = null, exitLabel = 'Programs' }) {
+// onScheduleDay (inside a client's profile): a Schedule button on each day, so the coach can
+// put that session on the client's calendar while building.
+export default function ProgramBuilder({ user, openProgramId = null, onExit = null, exitLabel = 'Programs', onScheduleDay = null }) {
   const embedded = !!openProgramId
   // Programs
   const [programs, setPrograms] = useState([])
@@ -925,7 +927,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           readOnly={readOnly}
           showToast={showToast}
           onBack={() => setEditingDayId(null)}
-          onSaved={() => fetchDayExercises(editingDay.id)}
+          onSaved={() => { fetchDayExercises(editingDay.id); setEditingDayId(null) }}
         />
         <Toast toast={toast} />
       </>
@@ -967,13 +969,18 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
             {!single && <p className="text-[13px] font-semibold text-accent">Day {day.day_number}</p>}
             <h2 className="text-[17px] font-bold text-ink truncate">{single ? 'Exercises' : day.name}</h2>
           </div>
-          <span className="flex items-center gap-1 shrink-0">
+          <span className="flex flex-col items-end gap-1.5 shrink-0">
+          {onScheduleDay && !single && (
+            <Button variant="secondary" size="sm" onClick={() => onScheduleDay(day)}><CalendarDays size={16} /> Schedule</Button>
+          )}
+          <span className="flex items-center gap-1">
             {list.length > 0 && <span className="text-[13px] text-muted">{plural(list.length, 'exercise')} · about {estMinutes(list)} min</span>}
             {!readOnly && !single && (
               <button onClick={() => openEditDay(day)} aria-label={`Rename or delete ${day.name}`} className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-surface-2">
                 <Pencil size={16} />
               </button>
             )}
+          </span>
           </span>
         </div>
         {list.length > 0 && (

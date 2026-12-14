@@ -5,7 +5,7 @@
 // open in the builder. Reads program_assignments itself (refreshKey
 // reloads it after a change).
 import { useEffect, useState } from 'react'
-import { Layers, Plus, X, Pencil, ChevronDown } from 'lucide-react'
+import { Layers, Plus, X, Pencil } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Button, Chip } from '../../ui'
 import { Panel } from './parts'
@@ -34,12 +34,11 @@ function buildBlocks(rows, days, logs, today = toLocalDateStr()) {
   })
 }
 
-// folded: the current block already shows above (Training tab banner), so only the one lined
-// up next shows until the coach opens the rest.
+// folded: the current program already shows above (Training tab banner), so this lists the
+// one lined up next and the past ones, and leaves the current one out.
 export default function ProgramBlocks({ client, programAssignment, refreshKey, onNewBlock, onOpen, onUnqueue, folded = false }) {
   const [data, setData] = useState(null)
   const [showAll, setShowAll] = useState(false)
-  const [unfolded, setUnfolded] = useState(false)
   const [busy, setBusy] = useState(null)
 
   useEffect(() => {
@@ -63,10 +62,9 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
   const blocks = buildBlocks(data.rows, data.days, data.logs)
   // The client's break, shown among the blocks where it falls.
   const pause = client.paused_at ? { start: dayOf(client.paused_at), end: client.pause_until || null } : null
-  const list = [...blocks].reverse() // newest first
-  const closed = folded && !unfolded
-  const shown = closed ? list.filter((b) => b.state === 'next') : showAll ? list : list.slice(0, 4)
-  const others = list.filter((b) => b.state !== 'next').length
+  const list = [...blocks].reverse().filter((b) => !(folded && b.state === 'current')) // newest first
+  const shown = showAll ? list : list.slice(0, 4)
+  const current = blocks.find((b) => b.state === 'current')
 
   return (
     <Panel
@@ -74,12 +72,8 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
       icon={Layers}
       action={onNewBlock && <Button variant="secondary" size="sm" onClick={() => onNewBlock()}><Plus size={16} /> New program</Button>}
     >
-      {closed && others > 0 && (
-        <button onClick={() => setUnfolded(true)} className={`w-full flex items-center justify-between gap-2 text-[14px] font-semibold text-ink ${shown.length ? 'mb-1' : ''}`}>
-          See all programs{pause ? ' and their break' : ''} <ChevronDown size={18} className="text-faint" />
-        </button>
-      )}
       {blocks.length === 0 && !pause && <p className="text-[14px] text-muted">No programs yet. Build {client.full_name.split(' ')[0]}'s first one with New program.</p>}
+      {folded && current && list.length === 0 && !pause && <p className="text-[14px] text-muted">{current.name} is their first program. The ones before and after it show here.</p>}
       <ol className="relative">
         {shown.map((b) => (
           <li key={b.id} className="flex items-start gap-3 py-2.5 border-t border-line first:border-t-0">
@@ -107,7 +101,7 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
             )}
           </li>
         ))}
-        {pause && !closed && (
+        {pause && (
           <li className="flex items-start gap-3 py-2.5 border-t border-line">
             <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-surface-2 border border-line-strong" />
             <span className="flex-1 min-w-0">
@@ -117,12 +111,11 @@ export default function ProgramBlocks({ client, programAssignment, refreshKey, o
           </li>
         )}
       </ol>
-      {!closed && list.length > 4 && (
+      {list.length > 4 && (
         <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] font-semibold text-ink underline underline-offset-2">
           {showAll ? 'Show fewer' : `Show all ${list.length}`}
         </button>
       )}
-      {folded && unfolded && <button onClick={() => setUnfolded(false)} className="mt-1 text-[13px] font-semibold text-muted underline underline-offset-2">Fold away</button>}
       {!programAssignment && blocks.length > 0 && <p className="text-[13px] text-muted mt-2">No current program. Start one with New program.</p>}
     </Panel>
   )

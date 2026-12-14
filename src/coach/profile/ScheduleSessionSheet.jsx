@@ -39,7 +39,7 @@ export default function ScheduleSessionSheet({ open, onClose, session, sessionNa
   return (
     <Sheet open={open} onClose={onClose} title={`Schedule ${sessionName}`}>
       <p className="text-[14px] text-muted -mt-1 mb-4">
-        Tap a day to add {sessionName} or take it off. {mine.length} planned in this block. {clientName} can still move sessions in their app.
+        Tap a day to add {sessionName} or take it off. {mine.length} planned in this program. {clientName} can still move sessions in their app.
       </p>
       <div className="flex items-center justify-between mb-2">
         <button onClick={() => setMonth((m) => shiftMonth(m, -1))} disabled={!canBack} aria-label="Earlier month" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronLeft size={20} /></button>
