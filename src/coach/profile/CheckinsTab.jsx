@@ -91,7 +91,13 @@ function Weekly({ checkins, client, reply }) {
   if (checkins.length === 0) {
     return (
       <Card>
-        <EmptyState icon={MessageSquare} title="No weekly check-ins yet" body={`${firstName(client.full_name)} checks in from the app once their account is active.`} />
+        <EmptyState
+          icon={MessageSquare}
+          title="No weekly check-ins yet"
+          body={client.user_id
+            ? `${firstName(client.full_name)} sends one from the app each week. It shows here, ready for your reply.`
+            : `${firstName(client.full_name)} can check in once they're on the app. Send their invite from the top of this page.`}
+        />
       </Card>
     )
   }

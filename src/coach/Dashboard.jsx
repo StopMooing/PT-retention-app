@@ -446,7 +446,7 @@ export default function Dashboard({ user }) {
             </p>
           </div>
           {groups.length > 0 && (
-            <div className="flex gap-1.5 mt-3.5 overflow-x-auto [scrollbar-width:none] -mx-1 px-1" role="tablist" aria-label="Who needs you">
+            <div className="flex gap-1.5 mt-3.5 overflow-x-auto [scrollbar-width:none] -mx-1 px-1 max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)]" role="tablist" aria-label="Who needs you">
               {groups.map((g) => {
                 const on = g.id === group.id
                 return (
@@ -480,8 +480,8 @@ export default function Dashboard({ user }) {
         </Hero>
         {/* On a phone the week comes straight after Needs you; on a computer it sits in the
             right column. */}
-        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />
+        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <div className="lg:hidden"><KeepingClients clients={enriched} reachOuts={reachOuts} /></div>
         </div>
 

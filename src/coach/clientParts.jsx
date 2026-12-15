@@ -67,7 +67,7 @@ export function InviteButton({ client, compact, header = false, onSent }) {
       <span className="inline-flex items-center gap-1.5">
         <Button variant="secondary" size="sm" onClick={handleSend} disabled={sending} title={sentAt ? 'Email the invite again' : 'Email the invite to the client'}>
           <Send size={15} />
-          {sending ? 'Sending' : sentAt ? (compact ? 'Again' : header ? 'Resend invite' : 'Send again') : compact ? 'Send' : 'Send invite'}
+          {sending ? 'Sending' : sentAt ? (compact ? 'Resend' : header ? 'Resend invite' : 'Send again') : compact ? 'Invite' : 'Send invite'}
         </Button>
         <Button variant="ghost" size="sm" onClick={handleCopy} title="Copy the invite link to send yourself" aria-label="Copy invite link">
           {copied ? <Check size={16} className="text-accent" /> : <Link2 size={16} />}

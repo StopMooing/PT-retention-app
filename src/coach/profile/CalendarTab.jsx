@@ -483,7 +483,8 @@ export default function CalendarTab(props) {
                 <span className="flex-1 min-w-0 flex flex-col gap-1.5 justify-center min-h-[44px]">
                   {items.map((sw) => {
                     const done = isDone(sw)
-                    const missed = !done && ds < today
+                    // A day before they joined isn't a missed session.
+                    const missed = !done && ds < today && ds >= dayOf(client.created_at)
                     return (
                       <button
                         key={sw.id}

@@ -3,15 +3,17 @@
 // check-in tasks, starting answers and your latest notes. Open profile goes the full way.
 // Numbers come from the same helpers as the list views (ClientsPage buildViews).
 import { useEffect, useState } from 'react'
-import { MessageSquare, ChevronRight } from 'lucide-react'
+import { MessageSquare, ChevronRight, MessageCircle, Mail } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Button, Chip, Avatar } from '../ui'
 import { STATUS, relativeDay, formatDate, checkinNote, missedLine } from './lib'
 import { WeekBars } from './clientParts'
-import { fetchIntake, intakeLines } from '../lib/intake'
+import { fetchIntake, intakeLines, INTAKE_GOALS } from '../lib/intake'
 import { TASK_KINDS, taskLine } from '../lib/clientTasks'
 import { fmtKg } from '../client/metrics'
 
+// A link that looks like the secondary button (Text, Email).
+const LINK_BTN = 'flex-1 inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full font-bold text-[15px] bg-surface text-ink border border-line-strong hover:bg-surface-2'
 const fmt = (d) => formatDate(d, { weekday: 'short', day: 'numeric', month: 'short' })
 
 function Section({ title, children }) {
@@ -41,13 +43,23 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
   const best = helpers.best(c)
   const ci = c.ownCheckins?.[0] ?? null
   const answers = ready ? intakeLines(more.intake) : []
+  // No goal written on their record: their first goal from the starting answers.
+  const firstGoal = ready ? INTAKE_GOALS.find(([k]) => k === more.intake?.goals?.[0])?.[1] : null
+  const weekTotal = (weeks ?? []).reduce((a, b) => a + (Number(b) || 0), 0)
 
   return (
     <Sheet
       open onClose={onClose} title={c.full_name}
       footer={
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onMessage}><MessageSquare size={17} /> Message</Button>
+          {/* App messages only reach clients on the app; for the rest, a text or an email. */}
+          {c.user_id ? (
+            <Button variant="secondary" className="flex-1" onClick={onMessage}><MessageSquare size={17} /> Message</Button>
+          ) : c.phone ? (
+            <a className={LINK_BTN} href={`sms:${c.phone.replace(/\s+/g, '')}`}><MessageCircle size={17} /> Text</a>
+          ) : c.email ? (
+            <a className={LINK_BTN} href={`mailto:${c.email}`}><Mail size={17} /> Email</a>
+          ) : null}
           <Button className="flex-1" onClick={onOpen}>Open profile <ChevronRight size={17} /></Button>
         </div>
       }
@@ -59,13 +71,13 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
             {c.archived_at ? <Chip>Archived</Chip> : <Chip tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Chip>}
             <span className="text-[13px] text-muted">{c.lastActive ? `Active ${relativeDay(c.lastActive).toLowerCase()}` : 'Not active yet'}</span>
           </div>
-          <p className="text-[14px] text-ink mt-1 truncate">{c.goal || 'No goal set'}</p>
+          <p className="text-[14px] text-ink mt-1 truncate">{c.goal || firstGoal || 'No goal set'}</p>
         </div>
       </div>
 
       <Section title="Training">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[14px] text-ink">Sessions, last 4 weeks</span>
+          <span className="text-[14px] text-ink">{weekTotal === 1 ? '1 session' : `${weekTotal} sessions`} in the last 4 weeks</span>
           <WeekBars weeks={weeks} />
         </div>
         {program && <p className="text-[14px] text-ink mt-1.5"><span className="font-bold">{program.name}</span>{program.line && <span className="text-muted"> · {program.line}</span>}</p>}

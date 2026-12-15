@@ -11,6 +11,8 @@ import { Card } from '../ui'
 import { firstName, messageTime, sessionFelt } from './lib'
 
 const DAYS = 7
+// "Training 4/5 · Energy 4/5", the same scores the Needs you row shows.
+const checkinScores = (c) => [c.training_score != null && `Training ${c.training_score}/5`, c.energy_score != null && `Energy ${c.energy_score}/5`].filter(Boolean).join(' · ')
 const SHOW = 8
 
 export default function RecentActivity({ clients, checkins, personalBests, onOpen }) {
@@ -62,7 +64,7 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
     }
     for (const c of checkins ?? []) {
       if (c.submitted_at < since) continue
-      out.push({ id: `c-${c.id}`, client: byId[c.client_id], at: c.submitted_at, icon: ClipboardCheck, title: 'sent their weekly check-in', body: '' })
+      out.push({ id: `c-${c.id}`, client: byId[c.client_id], at: c.submitted_at, icon: ClipboardCheck, title: 'sent their weekly check-in', body: checkinScores(c) })
     }
     for (const d of rows.daily) out.push({ id: `d-${d.id}`, client: byId[d.client_id], at: d.created_at, icon: Activity, title: 'checked in for the day', body: dailyLine(d) })
     for (const w of rows.weights) {

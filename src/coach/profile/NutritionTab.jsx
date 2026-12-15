@@ -216,6 +216,9 @@ function Targets({ tv, onSave, onCancel, saving }) {
             <Button variant="ghost" onClick={cancel}>Cancel</Button>
           </div>
         </div>
+      ) : !(tv.calorieTarget || tv.proteinTarget || tv.carbsTarget || tv.fatsTarget) ? (
+        // Nothing set but water: one line instead of four empty tiles.
+        <p className="text-[15px] text-muted">No food targets yet{tv.waterTarget ? `. Water ${formatMl(tv.waterTarget)} a day` : ''}. Edit to set calories and macros, or pick a meal plan below.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {[
@@ -279,7 +282,7 @@ export default function NutritionTab(props) {
         <Panel
           title="Meal plan"
           icon={BookOpen}
-          action={<Button variant="ghost" size="sm" onClick={() => setPickOpen(true)}>{chosen ? 'Change' : 'Choose a plan'}</Button>}
+          action={chosen && <Button variant="ghost" size="sm" onClick={() => setPickOpen(true)}>Change</Button>}
         >
           {/* A custom plan wins over a ready-made one, as in the client's app. */}
           {chosen && !mealPlan && (
@@ -373,7 +376,8 @@ export default function NutritionTab(props) {
               />
             </>
           )}
-          <Segmented className="mt-4" value={period} onChange={setPeriod} options={PERIODS} />
+          {/* Ranges only once there's food to look back over. */}
+          {foodLogs?.length > 0 && <Segmented className="mt-4" value={period} onChange={setPeriod} options={PERIODS} />}
         </Panel>
 
         <Panel title="Food log" icon={Utensils} sub={inPeriod.length ? `${inPeriod.length} entries` : undefined} padded={false}>

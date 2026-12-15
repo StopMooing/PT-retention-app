@@ -329,7 +329,7 @@ function SessionCard({ pw, exercises, open, onToggle, next, onSchedule, onProgre
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-bold text-ink truncate">{name}</span>
           <span className="block text-[13px] text-muted">
-            {list.length} {list.length === 1 ? 'exercise' : 'exercises'}{mins ? ` · about ${mins} min` : ''}{next ? ` · next ${shortDay(next)}` : ''}
+            {list.length} {list.length === 1 ? 'exercise' : 'exercises'}{mins ? ` · about ${mins} min` : ''}{next ? ` · next ${formatDate(next, { weekday: 'short', day: 'numeric' })}` : ''}
           </span>
         </span>
         <ChevronDown size={18} className={`text-faint shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />

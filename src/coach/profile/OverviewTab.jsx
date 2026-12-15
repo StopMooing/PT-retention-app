@@ -331,11 +331,28 @@ function HistoryLink({ client, onOpenTab }) {
   )
 }
 
+// A client with nothing logged yet: one card saying what will show up, instead of a stack
+// of empty panels (check-ins, daily check-ins, weight, food).
+function WaitingCard({ client }) {
+  const first = firstName(client.full_name)
+  return (
+    <Card>
+      <p className="text-[15px] font-bold text-ink">Waiting on {first}</p>
+      <p className="text-[14px] text-muted mt-1">
+        {client.user_id
+          ? `Weekly and daily check-ins, weigh-ins, food and finished sessions show here as ${first} logs them in the app.`
+          : `Once ${first} is on the app, their check-ins, weigh-ins and food show here. Sessions you log for them show straight away.`}
+      </p>
+    </Card>
+  )
+}
+
 export default function OverviewTab(props) {
+  const fresh = !props.checkins?.length && !props.dailyCheckins?.length && !props.weightLogs?.length && !props.foodLogs?.length && !props.workoutLogs?.some((l) => l.completed)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
       <div className="space-y-3 lg:space-y-4 min-w-0">
-        <LatestCheckin {...props} />
+        {fresh ? <WaitingCard client={props.client} /> : <LatestCheckin {...props} />}
         <ThisWeek {...props} />
         <HabitsPanel {...props} />
         <CoachNotes {...props} />
@@ -346,10 +363,10 @@ export default function OverviewTab(props) {
         <InjuriesPanel {...props} />
         <StartingAnswers clientId={props.client.id} />
         <CheckinTasks client={props.client} coachId={props.client.pt_id} />
-        {(props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}
+        {!fresh && (props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />
-        {(props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
+        {!fresh && (props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
       </div>
     </div>
   )
