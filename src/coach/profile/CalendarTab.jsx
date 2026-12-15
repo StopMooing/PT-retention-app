@@ -6,7 +6,7 @@
 // A month on bigger screens, a week at a time on a phone. Saving lives in ClientProfile.jsx.
 import { useEffect, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, closestCenter, useDraggable, useDroppable } from '@dnd-kit/core'
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, X, Check, Search, CalendarPlus, MessageSquare, Scale, Ruler, Camera, Utensils, ListChecks, BookOpen, Repeat } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, X, Check, Search, CalendarPlus, MessageSquare, Scale, Ruler, Camera, Utensils, ListChecks, BookOpen, Repeat, SlidersHorizontal } from 'lucide-react'
 import { Button, Card, Chip, Sheet } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, firstName, dayNutrition } from '../lib'
@@ -255,6 +255,7 @@ export default function CalendarTab(props) {
   const [on, setOn] = useState(() => new Set(FILTERS.map((f) => f.key)))
   const [addDate, setAddDate] = useState(null)
   const [fillOpen, setFillOpen] = useState(() => !!props.openFill) // Needs you: Fill the calendar
+  const [showOpen, setShowOpen] = useState(false) // phone: the Show filters sheet
   const [canTrain, setCanTrain] = useState(null)
   useEffect(() => {
     let live = true
@@ -383,7 +384,27 @@ export default function CalendarTab(props) {
 
   return (
     <div className="space-y-3 lg:space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Phone: one row, a Show button (the filters open in a sheet) and Fill the calendar. */}
+      <div className="md:hidden flex items-center gap-2">
+        <Button variant="secondary" size="sm" className="min-w-0" onClick={() => setShowOpen(true)}>
+          <SlidersHorizontal size={16} /> <span className="truncate">{on.size === FILTERS.length ? 'Showing everything' : `Showing ${on.size} of ${FILTERS.length}`}</span>
+        </Button>
+        {programAssignment && programWorkouts.length > 0 && (
+          <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={() => setFillOpen(true)}><CalendarPlus size={16} /> Fill the calendar</Button>
+        )}
+      </div>
+      <Sheet open={showOpen} onClose={() => setShowOpen(false)} title="Show on the calendar">
+        <div className="flex flex-col gap-1 -mx-1">
+          {FILTERS.map((f) => (
+            <button key={f.key} type="button" aria-pressed={on.has(f.key)} onClick={() => toggleFilter(f.key)} className="flex items-center gap-3 px-3 h-12 rounded-[14px] text-left text-[16px] font-bold text-ink hover:bg-surface-2">
+              <span className={`w-6 h-6 rounded-[7px] border-2 flex items-center justify-center ${on.has(f.key) ? 'bg-accent border-accent text-on-accent' : 'border-line-strong'}`}>{on.has(f.key) && <Check size={14} strokeWidth={3} />}</span>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-[13px] text-muted mt-3">At least one stays on.</p>
+      </Sheet>
+      <div className="max-md:hidden flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold text-muted">Show</span>
         {FILTERS.map((f) => (
           <button key={f.key} type="button" aria-pressed={on.has(f.key)} onClick={() => toggleFilter(f.key)} className={`h-9 px-3 rounded-full text-sm font-bold inline-flex items-center gap-1.5 border transition-colors ${on.has(f.key) ? 'bg-accent-soft text-ink border-accent' : 'bg-transparent text-muted border-line-strong hover:text-ink'}`}>
@@ -449,21 +470,29 @@ export default function CalendarTab(props) {
             const evs = eventsFor(ds)
             return (
               <li key={ds} className="flex gap-3 px-4 py-2.5">
-                <span className={`w-10 shrink-0 text-center pt-1 ${ds === today ? 'text-accent' : 'text-muted'}`}>
+                {/* Tapping the date adds something on that day; a day with nothing on it says so. */}
+                <button
+                  type="button"
+                  onClick={() => setChooseFor(ds)}
+                  aria-label={`Add something on ${dayLabel(ds, { weekday: 'long', day: 'numeric', month: 'long' })}`}
+                  className={`w-10 shrink-0 text-center pt-1 rounded-[10px] self-start ${ds === today ? 'text-accent' : 'text-muted'}`}
+                >
                   <span className="block text-[11px] font-bold">{dayLabel(ds, { weekday: 'short' })}</span>
                   <span className="block font-display text-lg leading-tight">{parseDay(ds).getDate()}</span>
-                </span>
+                </button>
                 <span className="flex-1 min-w-0 flex flex-col gap-1.5 justify-center min-h-[44px]">
                   {items.map((sw) => {
                     const done = isDone(sw)
                     const missed = !done && ds < today
                     return (
-                      <span key={sw.id} className={`flex items-center rounded-[12px] ${done ? 'bg-accent text-on-accent' : missed ? 'bg-surface-2 text-muted' : 'bg-accent-soft text-accent'}`}>
-                        <button onClick={() => openSw(sw)} className="flex-1 min-w-0 text-left px-3 py-2 text-sm font-bold truncate">
-                          {done && <Check size={13} strokeWidth={3} className="inline -mt-0.5 mr-1" />}{sw._displayName}
-                        </button>
-                        {!done && <button onClick={() => removeSw(sw)} aria-label={`Take ${sw._displayName} off the calendar`} className="w-10 h-10 flex items-center justify-center opacity-70"><X size={15} /></button>}
-                      </span>
+                      <button
+                        key={sw.id}
+                        onClick={() => openSw(sw)}
+                        className={`w-full min-w-0 text-left px-3 py-2.5 rounded-[12px] text-sm font-bold truncate ${done ? 'bg-accent text-on-accent' : missed ? 'border border-dashed border-line-strong text-muted' : 'bg-accent-soft text-accent'}`}
+                      >
+                        {done && <Check size={13} strokeWidth={3} className="inline -mt-0.5 mr-1" />}{sw._displayName}
+                        {missed && <span className="font-semibold"> · Not done</span>}
+                      </button>
                     )
                   })}
                   {evs.length > 0 && (
@@ -471,10 +500,12 @@ export default function CalendarTab(props) {
                       {evs.map((ev, i) => <EventLine key={i} ev={ev} onOpenTab={onOpenTab} />)}
                     </span>
                   )}
+                  {canAdd && items.length === 0 && evs.length === 0 && (
+                    <button type="button" onClick={() => setChooseFor(ds)} className="h-10 rounded-[12px] text-[13px] font-semibold text-faint hover:text-ink hover:bg-surface-2 inline-flex items-center gap-1.5 px-3 self-start">
+                      <Plus size={14} /> Add
+                    </button>
+                  )}
                 </span>
-                {canAdd && (
-                  <button onClick={() => setChooseFor(ds)} aria-label={`Add something on ${dayLabel(ds, { weekday: 'long', day: 'numeric', month: 'long' })}`} className="w-10 h-10 self-center rounded-full flex items-center justify-center text-muted hover:bg-surface-2"><Plus size={18} /></button>
-                )}
               </li>
             )
           })}

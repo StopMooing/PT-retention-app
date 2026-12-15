@@ -1,11 +1,12 @@
 // Recent activity: what clients did in the last 7 days, newest first. Finished sessions
 // (with how they felt and any new personal bests), weekly and daily check-ins and
-// weigh-ins. Tapping a row opens that client. Check-ins and personal bests come from the
+// weigh-ins, and clients finishing their app setup (the starting questions). Tapping a row opens that client. Check-ins and personal bests come from the
 // dashboard (it already loads them); sessions, daily check-ins and weigh-ins load here.
 import { useEffect, useMemo, useState } from 'react'
-import { Dumbbell, ClipboardCheck, Activity, Scale, Trophy } from 'lucide-react'
+import { Dumbbell, ClipboardCheck, Activity, Scale, Trophy, Sparkles } from 'lucide-react'
 import { supabase } from '../supabase'
 import { dailyLine } from '../lib/messages'
+import { INTAKE_GOALS } from '../lib/intake'
 import { Card } from '../ui'
 import { firstName, messageTime, sessionFelt } from './lib'
 
@@ -34,7 +35,10 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
       supabase.from('body_weight_logs').select('id, client_id, logged_by, weight_kg, created_at')
         .in('client_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(40)
         .then((r) => r.data ?? []),
-    ]).then(([sessions, daily, weights]) => { if (!gone) setRows({ sessions, daily, weights, since }) })
+      supabase.from('client_intake').select('client_id, created_at, goals, days_per_week, training_days')
+        .in('client_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(40)
+        .then((r) => r.data ?? []),
+    ]).then(([sessions, daily, weights, setups]) => { if (!gone) setRows({ sessions, daily, weights, setups, since }) })
     return () => { gone = true }
     // ids is derived from clients; key keeps it from refetching on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -66,6 +70,15 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
       // Only weigh-ins the client logged themselves.
       if (!c?.user_id || w.logged_by !== c.user_id) continue
       out.push({ id: `w-${w.id}`, client: c, at: w.created_at, icon: Scale, title: `weighed in at ${Number(w.weight_kg).toFixed(1).replace(/\.0$/, '')} kg`, body: '' })
+    }
+    for (const i of rows.setups ?? []) {
+      const goal = INTAKE_GOALS.find(([k]) => k === i.goals?.[0])?.[1]
+      const days = i.training_days?.length || i.days_per_week
+      out.push({
+        id: `i-${i.client_id}`, client: byId[i.client_id], at: i.created_at, icon: Sparkles, win: true,
+        title: 'finished setting up their app',
+        body: [goal, days ? `${days} ${days === 1 ? 'day' : 'days'} a week` : ''].filter(Boolean).join(' · ') || 'Their starting answers are on Overview',
+      })
     }
     return out.filter((e) => e.client && e.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 30)
   }, [rows, clients, checkins, personalBests])

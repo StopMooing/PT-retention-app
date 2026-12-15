@@ -1,7 +1,7 @@
 // One scheduled workout: preview it, log it live for the client, or fix a logged session.
 // The data logic here is unchanged from the original calendar day modal; only the look moved.
 import { useEffect, useState } from 'react'
-import { Clock, Dumbbell, CheckCircle2, ArrowLeftRight } from 'lucide-react'
+import { Clock, Dumbbell, CheckCircle2, ArrowLeftRight, Trash2 } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { Sheet, Button, Chip, SectionLabel, Field } from '../../ui'
 import { sessionFelt } from '../lib'
@@ -50,7 +50,7 @@ function SetRow({ label, weight, reps, onWeight, onReps, placeholder }) {
 
 // onStartLogging(workout, date): logging a program session opens the client's own logging
 // screen (same rules and numbers as the client app); AI workouts are logged here.
-export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkoutDone, onMove, onStartLogging }) {
+export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkoutDone, onMove, onRemove, onStartLogging }) {
   const [loggedSets, setLoggedSets] = useState([])
   const [editedSets, setEditedSets] = useState({})
   const [loadingSets, setLoadingSets] = useState(false)
@@ -428,6 +428,25 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
           <Field label="Move to" type="date" className="flex-1" value={moveDate || selectedDay.date} onChange={(e) => setMoveDate(e.target.value)} />
           <Button type="submit" variant="secondary" disabled={moving || !moveDate || moveDate === selectedDay.date}>{moving ? 'Moving' : 'Move'}</Button>
         </form>
+      )}
+      {/* Taking a session off the calendar lives here, not as a small cross on the calendar. */}
+      {!completedLog && !loggingMode && onRemove && workout.id && (
+        <button
+          type="button"
+          disabled={moving}
+          onClick={async () => {
+            if (!window.confirm(`Take ${workout.name} off the calendar?`)) return
+            setMoving(true)
+            setSheetError(null)
+            const err = await onRemove(workout.id)
+            setMoving(false)
+            if (err) setSheetError(err)
+            else onClose()
+          }}
+          className="mt-2 h-10 inline-flex items-center gap-1.5 text-[14px] font-semibold text-bad"
+        >
+          <Trash2 size={15} /> Take off the calendar
+        </button>
       )}
 
       {completedLog?.notes?.trim() && (

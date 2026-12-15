@@ -3,7 +3,7 @@
 // programs folded away, then logged sessions and personal bests. The calendar lives on the
 // Calendar tab. All saving happens in ClientProfile.jsx.
 import { useState, useEffect, lazy, Suspense } from 'react'
-import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp } from 'lucide-react'
+import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, Trophy, Search, Check, Dumbbell, AlertCircle, Pencil, CalendarDays, TrendingUp, Repeat } from 'lucide-react'
 import { Button, Card, Chip, Segmented, Sheet, EmptyState, Field, Hero, Ring } from '../../ui'
 import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt, programWeekLine } from '../lib'
@@ -276,6 +276,8 @@ const shortDay = (d) => formatDate(d, { weekday: 'short', day: 'numeric', month:
 
 // The current program: open ring, name, dates and week. Edit workouts opens the builder (their
 // own program only), Dates and days its start, length and training days, Change a new one.
+const HERO_ACTION = 'min-h-[52px] px-2 py-2 rounded-[16px] bg-hero-chip text-[12.5px] font-bold leading-tight hover:opacity-90 flex flex-col items-center justify-center gap-1 text-center'
+
 function BlockBanner({ client, assignment, days, onBuild, onEdit, onChange }) {
   const today = toLocalDateStr()
   const weeks = assignmentWeeks(assignment, days)
@@ -284,23 +286,26 @@ function BlockBanner({ client, assignment, days, onBuild, onEdit, onChange }) {
   const value = !week ? 0 : today > end ? 1 : Math.min(week, weeks) / weeks
   const byClient = startedByClient(assignment, client)
   return (
-    <Hero className="flex items-center gap-4 sm:gap-5">
-      <Ring value={value} size={92} stroke={10} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)">
+    // Ring and name side by side, then the three actions as an even row across the card (on
+    // a phone they used to wrap unevenly next to the ring).
+    <Hero className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:gap-x-5">
+      <Ring value={value} size={80} stroke={9} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)" className="sm:row-span-2">
         {week && today <= end
-          ? <span className="font-display text-[30px] leading-none tabular-nums">{Math.min(week, weeks)}<span className="text-[16px] text-hero-muted">/{weeks}</span></span>
-          : <ClipboardList size={26} />}
+          ? <span className="font-display text-[26px] leading-none tabular-nums">{Math.min(week, weeks)}<span className="text-[14px] text-hero-muted">/{weeks}</span></span>
+          : <ClipboardList size={24} />}
       </Ring>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <p className="font-display text-[24px] sm:text-[28px] leading-[1.05] line-clamp-2">{assignment.programs?.name || 'Program'}</p>
         <p className="text-[14px] text-hero-muted mt-1.5 tabular-nums">
-          {shortDay(assignment.start_date)} to {shortDay(end)} · {programWeekLine({ assignment, days })}
+          {shortDay(assignment.start_date)} to {shortDay(end)}
+          <span className="whitespace-nowrap"> · {programWeekLine({ assignment, days })}</span>
         </p>
         {byClient && <p className="text-[13px] text-hero-muted mt-0.5">Started by {firstName(client.full_name)}{assignment.programs?.created_by === client.user_id ? ', their own program' : ' (on demand)'}</p>}
-        <div className="flex flex-wrap gap-2 mt-3">
-          {onBuild && <button onClick={onBuild} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90 inline-flex items-center gap-1.5"><Pencil size={14} /> Edit workouts</button>}
-          <button onClick={onEdit} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90 inline-flex items-center gap-1.5"><CalendarDays size={14} /> Dates and days</button>
-          <button onClick={onChange} className="h-9 px-4 rounded-full bg-hero-chip text-[13px] font-bold hover:opacity-90">Change</button>
-        </div>
+      </div>
+      <div className={`col-span-2 sm:col-span-1 sm:col-start-2 grid gap-2 sm:max-w-[440px] ${onBuild ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {onBuild && <button onClick={onBuild} className={HERO_ACTION}><Pencil size={16} /> Edit workouts</button>}
+        <button onClick={onEdit} className={HERO_ACTION}><CalendarDays size={16} /> Dates and days</button>
+        <button onClick={onChange} className={HERO_ACTION}><Repeat size={16} /> Change</button>
       </div>
     </Hero>
   )

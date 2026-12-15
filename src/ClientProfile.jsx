@@ -1,6 +1,6 @@
 // Coach view of one client. This file loads the data and owns every save; the tabs in
 // src/coach/profile/ only draw it. Reply to a check-in is the first thing on Overview.
-import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronLeft, Mail, MessageCircle, MessageSquare, Pencil, MessageCircleHeart, Sun, Pause, MoreHorizontal, Archive } from 'lucide-react'
 import { supabase } from './supabase'
@@ -30,17 +30,61 @@ import { liftBests } from './lib/exerciseLoad.js'
 import { InviteButton } from './coach/clientParts'
 import { GoalLine } from './coach/profile/AboutPanels'
 
-// Six tabs. Goal, injuries, notes, photos, starting answers, tasks and habits live on
-// Overview; messages open from the Message button over whichever tab is showing. The
-// Calendar holds the client's month (sessions, check-ins, body, food); Training the block.
+// Five tabs, so they fit across a phone. Goal, injuries, notes, photos, starting answers,
+// tasks and habits live on Overview; messages open from the Message button over whichever
+// tab is showing. The Calendar holds the client's month (sessions, check-ins, body, food);
+// Training the programs. The full history (Timeline) opens from Overview, with no tab.
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'checkins', label: 'Check-ins' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'training', label: 'Training' },
   { id: 'nutrition', label: 'Nutrition' },
-  { id: 'timeline', label: 'Timeline' },
 ]
+const VIEWS = [...TABS.map((t) => t.id), 'timeline']
+
+// The tab row. Fades at an edge only when tabs are hidden past it (a narrow phone).
+function TabRow({ tabs, active, awaiting, onPick }) {
+  const ref = useRef(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', check); ro.disconnect() }
+  }, [])
+  const mask = edges.left || edges.right
+    ? `linear-gradient(to right, ${edges.left ? 'transparent, black 32px' : 'black'}, ${edges.right ? 'black calc(100% - 32px), transparent' : 'black'})`
+    : undefined
+  return (
+    <div ref={ref} role="tablist" className="border-b border-line overflow-x-auto [scrollbar-width:none]" style={{ maskImage: mask, WebkitMaskImage: mask }}>
+      <div className="flex md:gap-1 min-w-max max-md:min-w-full">
+        {tabs.map((t) => {
+          const on = active === t.id
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={on}
+              onClick={(e) => { onPick(t.id); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }) }}
+              className={`relative h-11 px-2 md:px-3 max-md:flex-1 text-[14px] md:text-[15px] font-bold whitespace-nowrap transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`}
+            >
+              {t.label}
+              {t.id === 'checkins' && awaiting > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warn-soft text-warn text-xs tabular-nums">{awaiting}</span>
+              )}
+              {on && <span className="absolute left-1.5 right-1.5 md:left-2 md:right-2 -bottom-px h-[3px] rounded-full bg-ink" />}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 // The header's More button: a small list of less used actions.
 function MoreMenu({ items }) {
@@ -79,7 +123,16 @@ export default function ClientProfile({ user }) {
   const [loading, setLoading] = useState(true)
   // Other screens can open a tab directly (the Nutrition page's ready-made plans link).
   const location = useLocation()
-  const [activeTab, setActiveTab] = useState(() => (TABS.some((t) => t.id === location.state?.tab) ? location.state.tab : 'overview'))
+  const [activeTab, setActiveTab] = useState(() => (VIEWS.includes(location.state?.tab) ? location.state.tab : 'overview'))
+  // Phone: once the header scrolls away, the tab row shows the client's name.
+  const [headerEl, headerRef] = useState(null)
+  const [compact, setCompact] = useState(false)
+  useEffect(() => {
+    if (!headerEl) return
+    const io = new IntersectionObserver(([e]) => setCompact(!e.isIntersecting), { threshold: 0 })
+    io.observe(headerEl)
+    return () => io.disconnect()
+  }, [headerEl])
   // Check-ins tab view: 'weekly' or 'daily'. The Overview feeling card opens 'daily'.
   const [checkinsView, setCheckinsView] = useState('weekly')
   const [client, setClient] = useState(null)
@@ -764,20 +817,25 @@ export default function ClientProfile({ user }) {
 
       {/* Header */}
       <div className="mt-2 flex flex-col md:flex-row md:items-start gap-4">
-        <div className="flex items-start gap-4 flex-1 min-w-0">
-          <Avatar name={client.full_name} src={client.profile_photo_url} size={64} />
+        <div ref={headerRef} className="flex items-start gap-3 md:gap-4 flex-1 min-w-0">
+          <Avatar name={client.full_name} src={client.profile_photo_url} size={48} className="md:hidden" />
+          <Avatar name={client.full_name} src={client.profile_photo_url} size={64} className="max-md:hidden" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-display text-[32px] md:text-[40px] leading-none text-ink">{client.full_name}</h1>
+              <h1 className="font-display text-[28px] md:text-[40px] leading-none text-ink">{client.full_name}</h1>
               <Chip tone={STATUS[status].tone}>{STATUS[status].label}</Chip>
             </div>
             <GoalLine clientGoal={clientGoal} onSaveGoal={handleSaveGoal} />
             <p className="text-[13px] text-muted mt-0.5">
+              {/* A phone keeps the two facts that change week to week; the program name is on
+                  Training and the join month on a bigger screen. */}
               {checkins.length ? `Weekly check-in ${relativeDay(checkins[0].submitted_at).toLowerCase()}` : 'No weekly check-ins yet'}
               {' · '}{week} {week === 1 ? 'session' : 'sessions'} in 7 days
-              {programAssignment?.programs?.name ? ` · ${programAssignment.programs.name}` : ''}
-              {programAssignment?.programs?.name && startedByClient(programAssignment, client) ? `, started by ${firstName(client.full_name)} (on demand)` : ''}
-              {' · '}Joined {formatDate(client.created_at, { month: 'short', year: 'numeric' })}
+              <span className="max-md:hidden">
+                {programAssignment?.programs?.name ? ` · ${programAssignment.programs.name}` : ''}
+                {programAssignment?.programs?.name && startedByClient(programAssignment, client) ? `, started by ${firstName(client.full_name)} (on demand)` : ''}
+                {status !== 'New' && <>{' · '}Joined {formatDate(client.created_at, { month: 'short', year: 'numeric' })}</>}
+              </span>
               {!client.user_id && client.invite_sent_at ? ` · Invite sent ${formatDate(client.invite_sent_at, { day: 'numeric', month: 'short' })}` : ''}
             </p>
           </div>
@@ -841,31 +899,26 @@ export default function ClientProfile({ user }) {
         onLogged={(rows) => { if (rows.length) handlePause(false) }}
       />
 
-      {/* Tabs */}
-      {/* On a phone the tabs scroll sideways: the right edge fades so the rest show there's more. */}
-      <div className="mt-5 -mx-4 md:mx-0 px-4 md:px-0 border-b border-line overflow-x-auto [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,black_85%,transparent)]" role="tablist">
-        <div className="flex gap-1 min-w-max max-md:pr-12">
-          {TABS.map((t) => {
-            const active = activeTab === t.id
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={active}
-                onClick={(e) => { setActiveTab(t.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}
-                className={`relative h-11 px-3 text-[15px] font-bold whitespace-nowrap transition-colors ${active ? 'text-ink' : 'text-muted hover:text-ink'}`}
-              >
-                {t.label}
-                {t.id === 'checkins' && awaiting > 0 && (
-                  <span className="ml-1.5 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warn-soft text-warn text-xs tabular-nums">{awaiting}</span>
-                )}
-                {active && <span className="absolute left-2 right-2 -bottom-px h-[3px] rounded-full bg-ink" />}
-              </button>
-            )
-          })}
-        </div>
+      {/* Tabs. On a phone they stay at the top while scrolling, with the client's name once the
+          header has gone past. The row only fades at an edge when there is more that way. */}
+      <div className="mt-4 md:mt-5 -mx-4 md:mx-0 px-4 md:px-0 max-md:sticky max-md:top-0 max-md:z-20 bg-bg">
+        {compact && (
+          <div className="md:hidden flex items-center gap-2.5 pt-2.5 pb-1">
+            <Avatar name={client.full_name} src={client.profile_photo_url} size={28} />
+            <p className="flex-1 min-w-0 text-[16px] font-bold text-ink truncate">{client.full_name}</p>
+            {client.user_id && (
+              <button onClick={() => setReplyOpen(true)} aria-label={`Message ${firstName(client.full_name)}`} className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-surface-2"><MessageSquare size={18} /></button>
+            )}
+          </div>
+        )}
+        <TabRow tabs={TABS} active={activeTab === 'timeline' ? 'overview' : activeTab} awaiting={awaiting} onPick={setActiveTab} />
       </div>
 
+      {activeTab === 'timeline' && (
+        <button onClick={() => setActiveTab('overview')} className="mt-3 inline-flex items-center gap-1 -ml-1 h-9 pr-2 text-sm font-semibold text-muted hover:text-ink">
+          <ChevronLeft size={18} /> Full history
+        </button>
+      )}
       <div key={activeTab} className="mt-4 md:mt-5 animate-[rise-in_320ms_cubic-bezier(.2,.8,.2,1)]">
         {activeTab === 'overview' && <OverviewTab {...shared} />}
         {activeTab === 'timeline' && (
@@ -976,6 +1029,7 @@ export default function ClientProfile({ user }) {
         onClose={() => setSelectedCalendarDay(null)}
         onWorkoutDone={(newLog) => { if (newLog) setWorkoutLogs((prev) => [newLog, ...prev]) }}
         onMove={handleMoveWorkout}
+        onRemove={handleRemoveScheduledWorkout}
         onStartLogging={(workout, date) => {
           setSelectedCalendarDay(null)
           setCoachLogging({

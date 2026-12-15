@@ -7,6 +7,7 @@ import { supabase } from '../../supabase'
 import { fetchThread } from '../../lib/messages'
 import { fetchMeasurements } from '../../lib/measurements'
 import { Card, EmptyState, Mark } from '../../ui'
+import { FilterChips } from '../../tools/kit'
 import { buildTimeline, TIMELINE_FILTERS } from '../timeline'
 import { firstName, messageDayLabel, clockTime, formatDate } from '../lib'
 
@@ -65,19 +66,8 @@ export default function TimelineTab({ client, coachId, checkins, dailyCheckins, 
 
   return (
     <div className="max-w-[760px]">
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Show">
-        {TIMELINE_FILTERS.map((f) => (
-          <button
-            key={f.value}
-            role="radio"
-            aria-checked={filter === f.value}
-            onClick={() => { setFilter(f.value); setShown(PAGE) }}
-            className={`h-9 px-3.5 rounded-full text-[13px] font-bold transition-colors ${filter === f.value ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:text-ink'}`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      {/* One row: on a phone it scrolls sideways instead of wrapping onto a second line. */}
+      <FilterChips options={TIMELINE_FILTERS} value={filter} onChange={(v) => { setFilter(v); setShown(PAGE) }} />
 
       {list.length === 0 ? (
         <Card className="mt-4">

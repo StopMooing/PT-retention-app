@@ -3,7 +3,7 @@
 // habits and notes. Beside it, who they are (injuries, starting answers, tasks), a one-line
 // daily check-in summary and how their body and food are tracking.
 import { Fragment, useState } from 'react'
-import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone } from 'lucide-react'
+import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone, History, ChevronRight } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
 import { Panel, LineChart, UnitInput, Bar } from './parts'
 import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
@@ -314,6 +314,23 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily, compact = fal
   )
 }
 
+// Everything they have done, newest first (the Timeline). It has no tab of its own, so the
+// tab row fits a phone; this opens it.
+function HistoryLink({ client, onOpenTab }) {
+  return (
+    <Card padded={false}>
+      <button onClick={() => onOpenTab('timeline')} className="w-full flex items-center gap-3 px-5 py-4 text-left hover:bg-surface-2 rounded-[inherit]">
+        <span className="w-10 h-10 rounded-full bg-surface-2 text-ink flex items-center justify-center shrink-0"><History size={18} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold text-ink">Full history</span>
+          <span className="block text-[13px] text-muted">Every session, check-in, message and weigh-in from {firstName(client.full_name)}</span>
+        </span>
+        <ChevronRight size={18} className="text-muted shrink-0" />
+      </button>
+    </Card>
+  )
+}
+
 export default function OverviewTab(props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
@@ -323,6 +340,7 @@ export default function OverviewTab(props) {
         <HabitsPanel {...props} />
         <CoachNotes {...props} />
         <PhotosPanel {...props} />
+        <HistoryLink {...props} />
       </div>
       <div className="space-y-3 lg:space-y-4 min-w-0">
         <InjuriesPanel {...props} />
