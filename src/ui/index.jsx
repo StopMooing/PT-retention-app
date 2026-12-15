@@ -348,6 +348,55 @@ export function TabBar({ items, className }) {
   )
 }
 
+/* Desktop navigation for both apps: a floating pill on the left edge, open ring logo on
+   top, icon buttons, and the page you're on named in a little tag beside its icon (other
+   names show on hover or keyboard focus). Hidden on phones, where TabBar takes over.
+   items: { key, label, icon, active, badge, onClick } or the string 'divider'.
+   Pages beside it need left padding of var(--rail-space) from md up. */
+export function SideRail({ items, footer, className }) {
+  return (
+    <nav aria-label="Main" className={cx('hidden md:flex fixed left-5 top-1/2 -translate-y-1/2 z-30', className)}>
+      <div className="flex flex-col items-center gap-1.5 px-2 py-3 rounded-full bg-surface border border-line shadow-[0_12px_32px_var(--shadow)]">
+        <span className="mb-1.5 text-ink"><Mark size={32} /></span>
+        {items.map((item, i) => {
+          if (item === 'divider') return <span key={`d${i}`} aria-hidden="true" className="w-6 h-px bg-line my-1" />
+          const { key, label, icon: Icon, active, badge, onClick } = item
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={onClick}
+              aria-label={badge > 0 ? `${label}, ${badge} unread` : label}
+              aria-current={active ? 'page' : undefined}
+              className={cx(
+                'group relative w-12 h-12 rounded-full flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-accent',
+                active ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink hover:bg-surface-2',
+              )}
+            >
+              <Icon size={21} strokeWidth={active ? 2.4 : 2} />
+              {badge > 0 && (
+                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-tan text-on-tan text-[11px] font-bold leading-[18px] text-center tabular-nums ring-2 ring-surface">
+                  {badge > 9 ? '9+' : badge}
+                </span>
+              )}
+              <span
+                aria-hidden="true"
+                className={cx(
+                  'absolute left-[calc(100%+16px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-surface border border-line px-3 py-1.5 text-[13px] font-semibold text-ink shadow-[0_8px_22px_var(--shadow)] pointer-events-none transition-opacity',
+                  active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+                )}
+              >
+                {label}
+              </span>
+            </button>
+          )
+        })}
+        {footer && <span className="mt-1.5">{footer}</span>}
+      </div>
+    </nav>
+  )
+}
+
 /* Newer iPhones draw the page under the clock and battery. This strip, the height of
    that area, keeps scrolled content from showing through behind them. Both apps. */
 export function StatusBarCover() {

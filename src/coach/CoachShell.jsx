@@ -1,16 +1,16 @@
-// The frame around every coach page: a slim sidebar on desktop, a floating tab bar on
-// phones. Pages render their own PageTitle inside the frame.
+// The frame around every coach page: a floating rail on the left on desktop, a floating
+// tab bar on phones. Pages render their own PageTitle inside the frame.
 // Phone tabs follow what a coach does daily: Overview, Clients, Messages, Tools (Programs,
 // Exercises, Nutrition, Habits, with a switcher on top). Account and appearance open from
-// the photo on the Overview (useOutletContext().openSettings) or the sidebar.
+// the photo on the Overview (useOutletContext().openSettings) or the rail.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, Settings, MessageSquare, LibraryBig, ListChecks, ChevronRight } from 'lucide-react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, MessageSquare, LibraryBig, ListChecks, ChevronRight } from 'lucide-react'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
 import { NotificationSettingsRow } from '../lib/Notifications'
 import { supabase } from '../supabase'
 import { fetchUnreadCounts } from '../lib/messages'
-import { Logo, Avatar, Sheet, ThemeSwitch, Button, TabBar, StatusBarCover } from '../ui'
+import { Avatar, Sheet, ThemeSwitch, Button, TabBar, SideRail, StatusBarCover } from '../ui'
 import { totalUnread } from './lib'
 import { emit, useMessageEvent, READ, INCOMING } from './messages/events'
 
@@ -22,7 +22,7 @@ const EXERCISES = { label: 'Exercises', icon: Dumbbell, path: '/exercise-library
 const NUTRITION = { label: 'Nutrition', icon: Utensils, path: '/nutrition' }
 const HABITS = { label: 'Habits', icon: Heart, path: '/habits' }
 
-// Desktop sidebar: the daily three, then the Library (what a coach builds once and reuses).
+// Desktop rail: the daily three, then the Library (what a coach builds once and reuses).
 const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES]
 const LIBRARY = [PROGRAMS, EXERCISES, NUTRITION, HABITS]
 
@@ -30,16 +30,7 @@ function isActive(item, pathname) {
   return pathname === item.path || (item.also ?? []).some((p) => pathname.startsWith(p + '/'))
 }
 
-function Badge({ count, className = '' }) {
-  if (!count) return null
-  return (
-    <span className={`min-w-[18px] h-[18px] px-1 rounded-full bg-tan text-on-tan text-[11px] font-bold leading-none inline-flex items-center justify-center tabular-nums ${className}`} aria-label={`${count} unread`}>
-      {count > 9 ? '9+' : count}
-    </span>
-  )
-}
-
-// Account, appearance and sign out. Desktop opens it from the sidebar, phones from "You".
+// Account, appearance and sign out. Desktop opens it from the photo on the rail, phones from "You".
 function SettingsSheet({ open, onClose, userId, email, onSignOut }) {
   const [questionsOpen, setQuestionsOpen] = useState(false)
   // Your name as clients see it ("A few questions from Luke", their Messages header).
@@ -164,6 +155,15 @@ export default function CoachShell({ user }) {
   const name = user?.user_metadata?.full_name ?? ''
   const userId = user?.id
 
+  // Your photo on the rail, same one clients see.
+  const [photo, setPhoto] = useState(null)
+  useEffect(() => {
+    if (!userId) return
+    let live = true
+    supabase.from('profiles').select('photo_url').eq('id', userId).maybeSingle().then(({ data }) => { if (live) setPhoto(data?.photo_url ?? null) })
+    return () => { live = false }
+  }, [userId, settingsOpen])
+
   const refreshUnread = useCallback(() => {
     if (!userId) return
     fetchUnreadCounts({ readerId: userId }).then((c) => setUnread(totalUnread(c)))
@@ -193,53 +193,10 @@ export default function CoachShell({ user }) {
 
   return (
     <div className="flex h-dvh bg-bg text-ink overflow-hidden">
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-60 shrink-0 flex-col bg-surface-2">
-        <div className="h-16 flex items-center px-5">
-          <Logo size={22} />
-        </div>
-        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto" aria-label="Main">
-          {[...SIDEBAR, 'library', ...LIBRARY].map((item) => {
-            if (item === 'library') return <p key="library" className="px-3 pt-5 pb-1.5 text-[13px] font-semibold text-muted">Library</p>
-            const active = isActive(item, pathname)
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 h-11 px-3 rounded-full text-[15px] font-semibold transition-colors ${active ? 'bg-accent text-on-accent' : 'text-ink hover:bg-surface'}`}
-              >
-                <Icon size={20} strokeWidth={2} />
-                <span className="flex-1">{item.label}</span>
-                {item.badge && <Badge count={unread} />}
-              </NavLink>
-            )
-          })}
-        </nav>
-        <div className="p-3 border-t border-line space-y-0.5">
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="w-full flex items-center gap-3 px-2 py-2 rounded-[14px] hover:bg-surface text-left transition-colors"
-          >
-            <Avatar name={name || email} size={36} />
-            <span className="min-w-0 flex-1">
-              {name && <span className="block text-sm font-bold text-ink truncate">{name}</span>}
-              <span className="block text-xs text-muted truncate">{email}</span>
-            </span>
-            <Settings size={18} className="text-muted shrink-0" />
-          </button>
-          <button
-            onClick={signOut}
-            className="w-full flex items-center gap-3 h-10 px-3 rounded-full text-sm font-semibold text-muted hover:text-ink hover:bg-surface transition-colors"
-          >
-            <LogOut size={18} /> Sign out
-          </button>
-        </div>
-      </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
         <StatusBarCover />
-        <main className="flex-1 min-h-0 overflow-y-auto max-md:pb-[var(--tabbar-space)]">
+        <main className="flex-1 min-h-0 overflow-y-auto max-md:pb-[var(--tabbar-space)] md:pl-[var(--rail-space)]">
           {/* min-h-full, not h-full: a page taller than the screen has to grow this box, or
               the bottom padding above sits at screen height and the tab bar covers the end
               of the page. Messages fills the screen exactly, so it keeps h-full. */}
@@ -248,6 +205,19 @@ export default function CoachShell({ user }) {
             <Outlet context={{ openSettings: () => setSettingsOpen(true) }} />
           </div>
         </main>
+
+        {/* Desktop: floating rail on the left. The daily three, then the library. */}
+        <SideRail
+          items={[...SIDEBAR, 'divider', ...LIBRARY].map((item) => item === 'divider' ? item : ({
+            key: item.path, label: item.label, icon: item.icon, active: !settingsOpen && isActive(item, pathname),
+            badge: item.badge ? unread : 0, onClick: () => navigate(item.path),
+          }))}
+          footer={(
+            <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Your account and settings" className="block rounded-full focus-visible:outline-2 focus-visible:outline-accent">
+              <Avatar name={name || email} src={photo} size={42} />
+            </button>
+          )}
+        />
 
         {/* Phone tab bar */}
         <TabBar

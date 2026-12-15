@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Home, Dumbbell, Utensils, TrendingUp, MessageCircle } from 'lucide-react'
 import { supabase } from './supabase'
-import { Button, TabBar, StatusBarCover } from './ui'
+import { Button, TabBar, SideRail, Avatar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
 import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
 import {
@@ -509,10 +509,15 @@ export default function ClientApp() {
     overlay = <ResourcesPage resources={resources} onBack={() => setResourcesOpen(false)} />
   }
 
+  const navItems = TABS.filter((t) => !t.coachOnly || client.pt_id).map(({ id, label, icon }) => ({
+    key: id, label, icon, active: tab === id, onClick: () => goTab(id),
+    badge: id === 'messages' && tab !== id ? unreadMessages + unseenReplies : 0,
+  }))
+
   return (
     <div className="min-h-screen bg-bg">
       <StatusBarCover />
-      <main className="max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)]">
+      <main className="max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12">
         {tab === 'home' && (
           <HomeTab
             {...shared}
@@ -593,11 +598,15 @@ export default function ClientApp() {
         )}
       </main>
 
-      <TabBar
-        items={TABS.filter((t) => !t.coachOnly || client.pt_id).map(({ id, label, icon }) => ({
-          key: id, label, icon, active: tab === id, onClick: () => goTab(id),
-          badge: id === 'messages' && tab !== id ? unreadMessages + unseenReplies : 0,
-        }))}
+      {/* Bottom bar on phones, floating rail on the left on desktop. Same tabs. */}
+      <TabBar className="md:hidden" items={navItems} />
+      <SideRail
+        items={navItems}
+        footer={(
+          <button type="button" onClick={() => setProfileOpen(true)} aria-label="You and settings" className="block rounded-full focus-visible:outline-2 focus-visible:outline-accent">
+            <Avatar name={client.full_name} src={client.profile_photo_url} size={42} />
+          </button>
+        )}
       />
 
       <ProfileSheet
