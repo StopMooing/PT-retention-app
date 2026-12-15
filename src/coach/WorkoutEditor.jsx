@@ -6,7 +6,7 @@
 // is exactly what the client will see in their app. Nothing is saved until Save, and
 // then the whole day saves in one step (save_program_day), so it is never half saved.
 import { useMemo, useState } from 'react'
-import { Plus, Minus, ChevronUp, ChevronDown, Trash2, Link2, Unlink, X, Check } from 'lucide-react'
+import { Plus, Minus, Trash2, Link2, Unlink, X, Check, ArrowUpDown } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Button, Card, Chip, Segmented } from '../ui'
 import { BackLink, ConfirmRemove } from '../tools/kit'
@@ -16,6 +16,8 @@ import {
 } from '../lib/setTargets.js'
 import { estMinutes, totalSets } from '../client/metrics'
 import { takesWeight } from '../lib/exerciseLoad.js'
+import ReorderList from './ReorderList'
+import { arrayMove } from '@dnd-kit/sortable'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -196,6 +198,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(false)
   const [view, setView] = useState('edit')
+  const [reordering, setReordering] = useState(false) // the short drag list in place of the cards
   const preview = asRows(items)
   const marks = supersets(preview)
   const exLabels = exerciseLabels(preview)
@@ -234,13 +237,15 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
     list.splice(i, 1)
     return list
   })
-  const move = (i, dir) => change((list) => {
-    const j = i + dir
-    if (j < 0 || j >= list.length) return list
-    // Moving takes the two exercises out of any superset; join them again if wanted.
-    for (const k of [i - 1, i, j - 1, j]) if (list[k]) list[k].linkNext = false
-    ;[list[i], list[j]] = [list[j], list[i]]
-    return list
+  // Dragged from one place to another (Reorder). A moved exercise leaves any superset it was
+  // in, and nothing joins it at its new place; link them again if wanted.
+  const moveTo = (from, to) => change((list) => {
+    if (from === to || from < 0 || to < 0) return list
+    for (const k of [from - 1, from]) if (list[k]) list[k].linkNext = false
+    const moved = arrayMove(list, from, to)
+    const at = moved.indexOf(list[from])
+    for (const k of [at - 1, at]) if (moved[k]) moved[k].linkNext = false
+    return moved
   })
   const toggleLink = (i) => change((list) => { list[i].linkNext = !list[i].linkNext; return list })
 
@@ -278,8 +283,26 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
     onSaved()
   }
 
-  const editor = (
+  const reorderList = (
+    <div className="flex flex-col gap-3 min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] text-muted min-w-0">Hold the handle and drag to move an exercise.</p>
+        <Button size="sm" className="shrink-0" onClick={() => setReordering(false)}><Check size={16} /> Done</Button>
+      </div>
+      <ReorderList
+        rows={items.map((it, i) => ({ id: it.key, badge: exLabels[preview[i].id], name: it.exercises?.name ?? 'Exercise', detail: prescriptionText(preview[i]) }))}
+        onMove={moveTo}
+      />
+    </div>
+  )
+
+  const editor = reordering ? reorderList : (
     <div className="flex flex-col gap-3">
+      {!readOnly && items.length > 1 && (
+        <div className="flex justify-end">
+          <Button variant="secondary" size="sm" onClick={() => setReordering(true)}><ArrowUpDown size={16} /> Reorder</Button>
+        </div>
+      )}
       {items.length === 0 && (
         <Card><p className="text-[15px] text-muted text-center py-4">No exercises yet. Add the first one below.</p></Card>
       )}
@@ -301,8 +324,6 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
                 </div>
                 {!readOnly && (
                   <div className="flex items-center -mr-2 shrink-0">
-                    <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="w-9 h-9 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronUp size={19} /></button>
-                    <button type="button" aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="w-9 h-9 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 disabled:opacity-30"><ChevronDown size={19} /></button>
                     <ConfirmRemove icon={Trash2} label={`Remove ${it.exercises?.name ?? 'exercise'}`} onConfirm={() => removeExercise(i)} />
                   </div>
                 )}
@@ -404,7 +425,7 @@ export default function WorkoutEditor({ dayLabel, title, day, rows, library, rea
       />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-        <div className={cx(view === 'preview' && 'max-lg:hidden')}>{editor}</div>
+        <div className={cx('min-w-0', view === 'preview' && 'max-lg:hidden')}>{editor}</div>
         <aside className={cx('lg:sticky lg:top-4', view === 'edit' && 'max-lg:hidden')}>
           <p className="text-[13px] font-bold text-muted mb-2 px-1 max-lg:hidden">{forClient ? 'How it looks in your workout' : 'What your client sees'}</p>
           <div className="rounded-[28px] bg-bg border border-line p-3">

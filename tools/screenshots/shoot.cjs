@@ -25,6 +25,16 @@ const BASE = process.env.BASE || 'http://localhost:4173'
         if (s.fill) await page.locator(s.fill[0]).first().fill(s.fill[1])
         if (s.select) await page.locator(s.select[0]).first().selectOption({ index: s.select[1] })
         if (s.scroll) await page.mouse.wheel(0, s.scroll)
+        if (s.drag) {
+          // [from selector, to selector]: press, move in small steps, release (works with drag libraries).
+          const from = await page.locator(s.drag[0]).first().boundingBox()
+          const to = await page.locator(s.drag[1]).first().boundingBox()
+          await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+          await page.mouse.down()
+          await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 10, { steps: 3 })
+          await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 + 6, { steps: 12 })
+          await page.mouse.up()
+        }
         await page.waitForTimeout(s.wait || 700)
       } catch (e) { errors.push('STEP ' + JSON.stringify(s) + ' ' + e.message.split('\n')[0]) }
     }
