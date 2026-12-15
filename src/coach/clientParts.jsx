@@ -20,7 +20,10 @@ export function Pager({ page, pages, onPage, tone }) {
 
 // A client who has not claimed an account needs their invite link. Once they have one
 // they check in inside the app, so there is nothing to hand them.
-export function InviteButton({ client, compact }) {
+// header: the profile header's version. Full labels, one row the height of the buttons
+// beside it (no "Sent" line under them: the header's detail line says when it went), and
+// onSent tells the profile the new date.
+export function InviteButton({ client, compact, header = false, onSent }) {
   const [copied, setCopied] = useState(false)
   const [sending, setSending] = useState(false)
   const [sentAt, setSentAt] = useState(client.invite_sent_at ?? null)
@@ -53,7 +56,7 @@ export function InviteButton({ client, compact }) {
     setProblem(null)
     const { data, error } = await supabase.functions.invoke('send-invite', { body: { clientId: client.id } })
     setSending(false)
-    if (data?.ok) { setSentAt(data.sentAt); return }
+    if (data?.ok) { setSentAt(data.sentAt); onSent?.(data.sentAt); return }
     let code = data?.error
     if (!code && error?.context?.json) { try { code = (await error.context.json())?.error } catch { /* not JSON */ } }
     setProblem(code === 'email_not_set_up' ? "Email isn't switched on yet. Copy the link instead." : code === 'already_on_app' ? 'Already on the app.' : "Couldn't send. Try again, or copy the link.")
@@ -64,14 +67,14 @@ export function InviteButton({ client, compact }) {
       <span className="inline-flex items-center gap-1.5">
         <Button variant="secondary" size="sm" onClick={handleSend} disabled={sending} title={sentAt ? 'Email the invite again' : 'Email the invite to the client'}>
           <Send size={15} />
-          {sending ? 'Sending' : sentAt ? (compact ? 'Again' : 'Send again') : compact ? 'Send' : 'Send invite'}
+          {sending ? 'Sending' : sentAt ? (compact ? 'Again' : header ? 'Resend invite' : 'Send again') : compact ? 'Send' : 'Send invite'}
         </Button>
         <Button variant="ghost" size="sm" onClick={handleCopy} title="Copy the invite link to send yourself" aria-label="Copy invite link">
           {copied ? <Check size={16} className="text-accent" /> : <Link2 size={16} />}
           {!compact && (copied ? 'Copied' : 'Copy link')}
         </Button>
       </span>
-      {(problem || sentLabel) && <span className={`text-[12px] font-semibold ${problem ? 'text-bad' : 'text-muted'}`}>{problem ?? sentLabel}</span>}
+      {(problem || (sentLabel && !header)) && <span className={`text-[12px] font-semibold ${problem ? 'text-bad' : 'text-muted'}`}>{problem ?? sentLabel}</span>}
     </span>
   )
 }

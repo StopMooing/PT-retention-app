@@ -6,6 +6,7 @@ import { ChevronLeft, MessageSquare, Search, UserRound, Send, ChevronRight } fro
 import { supabase } from '../../supabase'
 import { fetchLatestActivity, fetchUnreadCounts } from '../../lib/messages'
 import { PageTitle, Card, Avatar, EmptyState, Mark, SectionLabel } from '../../ui'
+import { useScrollLock } from '../../ui/scrollLock'
 import { messageTime, firstName } from '../lib'
 import Thread from './Thread'
 import { useMessageEvent, useIsDesktop, READ, INCOMING, REPLIED } from './events'
@@ -59,6 +60,12 @@ function ThreadHeader({ client, onBack }) {
       </Link>
     </div>
   )
+}
+
+// On a phone the open conversation covers the list; the list behind can't scroll meanwhile.
+function PhoneThread({ children }) {
+  useScrollLock(true)
+  return <div className="fixed inset-0 z-40 flex flex-col bg-bg pt-[env(safe-area-inset-top)]">{children}</div>
 }
 
 export default function MessagesPage({ user }) {
@@ -192,10 +199,10 @@ export default function MessagesPage({ user }) {
         <PageTitle title="Messages" />
         <div className="mt-5">{list}</div>
         {open && (
-          <div className="fixed inset-0 z-40 flex flex-col bg-bg pt-[env(safe-area-inset-top)]">
+          <PhoneThread>
             <ThreadHeader client={open} onBack={() => navigate('/messages')} />
             <Thread key={open.id} clientId={open.id} userId={user.id} clientName={open.full_name} onChange={onThreadChange} className="flex-1" replyCheckinId={replyCheckinId} />
-          </div>
+          </PhoneThread>
         )}
       </div>
     )

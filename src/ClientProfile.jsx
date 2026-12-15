@@ -778,6 +778,7 @@ export default function ClientProfile({ user }) {
               {programAssignment?.programs?.name ? ` · ${programAssignment.programs.name}` : ''}
               {programAssignment?.programs?.name && startedByClient(programAssignment, client) ? `, started by ${firstName(client.full_name)} (on demand)` : ''}
               {' · '}Joined {formatDate(client.created_at, { month: 'short', year: 'numeric' })}
+              {!client.user_id && client.invite_sent_at ? ` · Invite sent ${formatDate(client.invite_sent_at, { day: 'numeric', month: 'short' })}` : ''}
             </p>
           </div>
         </div>
@@ -790,7 +791,7 @@ export default function ClientProfile({ user }) {
           ) : !client.email ? (
             <Button variant="soft" size="sm" onClick={() => setEditOpen('details')}><Mail size={16} /> Add an email to invite</Button>
           ) : (
-            <InviteButton client={client} compact />
+            <InviteButton client={client} header onSent={(at) => setClient((c) => ({ ...c, invite_sent_at: at }))} />
           )}
           <MoreMenu
             items={[

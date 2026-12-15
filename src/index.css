@@ -242,6 +242,12 @@
 html {
   background: var(--bg);
 }
+/* A scrolling area inside a sheet or full-screen layer keeps its swipes: reaching its end
+   never starts scrolling the page behind. */
+.fixed .overflow-y-auto,
+.fixed .overflow-auto {
+  overscroll-behavior: contain;
+}
 body {
   margin: 0;
   background: var(--bg);

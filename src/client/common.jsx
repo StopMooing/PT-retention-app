@@ -1,6 +1,7 @@
 // Small pieces shared by the client screens. Built from src/ui so they match the app.
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, UserRound } from 'lucide-react'
 import { Mark, Ring, Avatar } from '../ui'
+import { useScrollLock } from '../ui/scrollLock'
 import { toLocalDateStr, addDays, parseDay, formatDateLabel } from './dates'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -23,8 +24,10 @@ export function Loading({ full }) {
   )
 }
 
-/* Full-screen page that sits over the tabs (workout preview, logging, chat). */
+/* Full-screen page that sits over the tabs (workout preview, logging, chat). The page
+   behind is locked while it is open, so every swipe scrolls this page. */
 export function Overlay({ children, z = 'z-40' }) {
+  useScrollLock(true)
   return (
     <div className={cx('fixed inset-0 bg-bg', z)}>
       <div className="h-full max-w-[480px] mx-auto flex flex-col">{children}</div>

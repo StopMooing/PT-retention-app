@@ -5,6 +5,7 @@
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { useTheme } from '../theme'
+import { useScrollLock } from './scrollLock'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 
@@ -200,16 +201,12 @@ export function Avatar({ name = '', src, size = 40, className }) {
 /* Bottom sheet on phones, centred dialog on wider screens. actions: optional buttons in
    the header, before the close button. wide: a wider dialog on bigger screens (grids). */
 export function Sheet({ open, onClose, title, children, footer, actions, wide = false }) {
+  useScrollLock(!!open)
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
   if (!open) return null
   return (
@@ -239,15 +236,11 @@ export function Sheet({ open, onClose, title, children, footer, actions, wide = 
 /* A photo filling the screen, for tapping a thumbnail to see it big. Dark backdrop in
    both modes (it's a photo viewer). footer: optional actions under the photo. */
 export function PhotoViewer({ src, caption, onClose, footer }) {
+  useScrollLock(true)
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose?.()
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
+    return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
     <div role="dialog" aria-modal="true" aria-label={caption || 'Photo'} className="fixed inset-0 z-[70] flex flex-col" style={{ backgroundColor: '#000', color: 'rgba(255,255,255,0.95)' }}>
