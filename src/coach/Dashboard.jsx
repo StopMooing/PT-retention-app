@@ -58,6 +58,7 @@ const HEALTH = [
   { value: 'Drifting', label: 'Drifting', bar: 'bg-warn' },
   { value: 'At Risk', label: 'At risk', bar: 'bg-bad' },
   { value: 'New', label: 'New', bar: 'bg-faint' },
+  { value: 'Inactive', label: 'Inactive', bar: 'bg-line-strong' },
 ]
 
 // The week in one card: sessions in the last 7 days and how many clients did them, where
@@ -121,7 +122,8 @@ function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen }) {
 function KeepingClients({ clients, reachOuts }) {
   const r = retention({ clients, reachOuts })
   const rows = [
-    r.keptOf > 0 && { label: 'Kept this month', value: `${r.kept} of ${r.keptOf}` },
+    // Of the clients you had on the 1st, how many are still with you (new ones this month aren't counted).
+    r.keptOf > 0 && { label: `Kept since 1 ${new Date().toLocaleDateString('en-AU', { month: 'short' })}`, value: `${r.kept} of ${r.keptOf}` },
     r.stayMonths >= 0.5 && { label: 'Average stay', value: `${r.stayMonths < 10 ? r.stayMonths.toFixed(1) : Math.round(r.stayMonths)} months` },
   ].filter(Boolean)
   if (rows.length === 0) return null

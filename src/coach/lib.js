@@ -58,17 +58,20 @@ export function addDays(dayStr, n) {
 }
 
 /* ---------- Client status: one rule for the dashboard and the profile ---------- */
-// Showing up counts, not just the weekly check-in: the latest check-in OR finished
-// session is their last activity.
+// Showing up counts, not just the weekly check-in: the latest check-in, finished session or
+// message they sent is their last activity.
 //   New       nothing yet
+//   Inactive  nothing for 90+ days (most likely finished with you: out of Needs you and the
+//             slipping counts, never archived on its own; the coach decides)
 //   At Risk   nothing for 14+ days
 //   Drifting  nothing for 7+ days, or the last 2 planned sessions were both missed
 //   Engaged   otherwise
 // Sessions put on a day that had already passed (a backdated start) are never "missed".
 // since: the day a break ended (breakEnd). Time on a break never counts against anyone:
 // that day counts as activity, and sessions planned during the break aren't "missed".
-export function lastActivity({ lastCheckIn, workoutLogs, since = null }) {
-  const days = [dayOf(lastCheckIn), since, ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
+export const INACTIVE_DAYS = 90
+export function lastActivity({ lastCheckIn, workoutLogs, since = null, lastMessageAt = null }) {
+  const days = [dayOf(lastCheckIn), since, dayOf(lastMessageAt), ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
   return days.length ? days.sort().at(-1) : null
 }
 
@@ -83,10 +86,11 @@ export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDa
   return n
 }
 
-export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null } = {}) {
-  const last = lastActivity({ lastCheckIn, workoutLogs, since })
+export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null, lastMessageAt = null } = {}) {
+  const last = lastActivity({ lastCheckIn, workoutLogs, since, lastMessageAt })
   if (!last) return 'New'
   const days = daysSince(last)
+  if (days >= INACTIVE_DAYS) return 'Inactive'
   if (days >= 14) return 'At Risk'
   if (days >= 7) return 'Drifting'
   if (missedInARow({ scheduledWorkouts, workoutLogs, since }) >= 2) return 'Drifting'
@@ -107,6 +111,7 @@ export const STATUS = {
   'At Risk': { tone: 'bad', label: 'At risk' },
   New: { tone: 'neutral', label: 'New' },
   Paused: { tone: 'neutral', label: 'Paused' },
+  Inactive: { tone: 'neutral', label: 'Inactive' },
 }
 
 /* ---------- Nudges: helping a slipping client back ---------- */
@@ -120,6 +125,12 @@ export function nudgeKind({ status, lastActive, missed }) {
   if (status === 'At Risk') return 'away'
   if (status === 'Drifting') return missed >= 2 && daysSince(lastActive) < 7 ? 'missed' : 'quiet'
   return 'general'
+}
+
+// onApp false: a client you train in person (you log their sessions), so missed sessions
+// read as sessions you haven't logged.
+export function missedLine(missed, onApp) {
+  return onApp ? `Missed the last ${missed} planned sessions` : `Last ${missed} planned sessions not logged yet`
 }
 
 export function nudgeReason({ status, lastActive, missed }) {

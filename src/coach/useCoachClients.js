@@ -176,6 +176,9 @@ export function useCoachClients(user) {
     const paused = isPaused(c)
     const since = breakEnd(c)
     const assignment = assignments.find((a) => a.client_id === c.id) ?? null
+    // A message the client sent counts as activity (the latest in the thread, when it's theirs).
+    const m = latestMsg[c.id]
+    const lastMessageAt = c.user_id && m && m.sender_id === c.user_id ? m.created_at : null
     const ownTasks = tasks.filter((t) => t.client_id === c.id)
     return {
       ...c,
@@ -185,11 +188,11 @@ export function useCoachClients(user) {
       assignment,
       // Only their latest check-in is owed a reply (shared rule with the profile).
       awaitingCheckin: awaitingReply(own),
-      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs, since }),
+      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs, since, lastMessageAt }),
       missed: missedInARow({ scheduledWorkouts: sched, workoutLogs: logs, since }),
       unreadMessages: unread[c.id] || 0,
       sessions: sessionsLast7(logs),
-      status: paused ? 'Paused' : clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: sched, since }),
+      status: paused ? 'Paused' : clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: sched, since, lastMessageAt }),
       paused,
       breakOver: pauseEnded(c),
       reach: latestReach[c.id] ?? null,

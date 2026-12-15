@@ -18,9 +18,9 @@ import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTarget
 import { liftBests } from '../lib/exerciseLoad.js'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
-const PER_PAGE = 5
+const PER_PAGE = 20
 // Worst first when sorting by status.
-const STATUS_ORDER = { 'At Risk': 0, Drifting: 1, New: 2, Engaged: 3, Paused: 4 }
+const STATUS_ORDER = { 'At Risk': 0, Drifting: 1, New: 2, Engaged: 3, Paused: 4, Inactive: 5 }
 
 // What the views need beyond the shared client data: weigh-ins (60 days), food logged and
 // daily check-ins (7 days) and personal bests (30 days). Loaded once when the page opens.
@@ -173,6 +173,7 @@ export default function ClientsPage({ user }) {
     const y = col.sort(b)
     return (x < y ? -1 : x > y ? 1 : byName(a, b)) * sort.dir
   })
+  const onApp = list.filter((c) => c.user_id)
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE))
   const pageSafe = Math.min(page, pages - 1)
   const shown = list.slice(pageSafe * PER_PAGE, (pageSafe + 1) * PER_PAGE)
@@ -259,6 +260,7 @@ export default function ClientsPage({ user }) {
                 { value: 'New', label: 'New' },
                 { value: 'Engaged', label: 'Engaged' },
                 ...(active.some((c) => c.paused) ? [{ value: 'Paused', label: 'Paused' }] : []),
+                ...(active.some((c) => c.status === 'Inactive') ? [{ value: 'Inactive', label: 'Inactive' }] : []),
               ]}
             /></div>
           )}
@@ -266,9 +268,10 @@ export default function ClientsPage({ user }) {
 
         <div className="flex items-center justify-between gap-3 px-1 mb-2">
           <p className="text-[13px] font-semibold text-muted">{showArchived ? 'Archived clients' : filter === 'All' && !q ? `All ${list.length}` : `${list.length} ${list.length === 1 ? 'client' : 'clients'}`}</p>
-          {!showArchived && list.length > 1 && (
-            <button onClick={() => setNudge(list)} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink hover:underline underline-offset-2">
-              <Send size={14} /> Message {filter === 'All' && !q ? `all ${list.length}` : `these ${list.length}`}
+          {/* App messages only reach clients on the app, so the button counts only them. */}
+          {!showArchived && onApp.length > 1 && (
+            <button onClick={() => setNudge(onApp)} className="inline-flex items-center gap-1.5 text-[13px] font-bold text-ink hover:underline underline-offset-2">
+              <Send size={14} /> Message {onApp.length === list.length && filter === 'All' && !q ? `all ${onApp.length}` : `the ${onApp.length} on the app`}
             </button>
           )}
         </div>

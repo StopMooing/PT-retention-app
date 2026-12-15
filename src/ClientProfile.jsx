@@ -18,7 +18,7 @@ import CalendarTab from './coach/profile/CalendarTab'
 import TrainingTab from './coach/profile/TrainingTab'
 import NutritionTab from './coach/profile/NutritionTab'
 import ReplySheet from './coach/ReplySheet'
-import { fetchUnreadCounts, saveCheckinReply } from './lib/messages'
+import { fetchUnreadCounts, saveCheckinReply, fetchLatestPerThread } from './lib/messages'
 import { useMessageEvent, READ, REPLIED } from './coach/messages/events'
 import WorkoutSheet from './coach/profile/WorkoutSheet'
 import EditDetailsSheet from './coach/profile/EditDetailsSheet'
@@ -124,6 +124,14 @@ export default function ClientProfile({ user }) {
   // Other screens can open a tab directly (the Nutrition page's ready-made plans link).
   const location = useLocation()
   const [activeTab, setActiveTab] = useState(() => (VIEWS.includes(location.state?.tab) ? location.state.tab : 'overview'))
+  // The latest message in their thread: one they sent counts as activity (same rule as
+  // the Clients list and Overview, so the status matches).
+  const [latestMsg, setLatestMsg] = useState(null)
+  useEffect(() => {
+    let live = true
+    fetchLatestPerThread([clientId]).then((l) => { if (live) setLatestMsg(l[clientId] ?? null) })
+    return () => { live = false }
+  }, [clientId])
   // Phone: once the header scrolls away, the tab row shows the client's name.
   const [headerEl, headerRef] = useState(null)
   const [compact, setCompact] = useState(false)
@@ -768,10 +776,11 @@ export default function ClientProfile({ user }) {
   const paused = isPaused(client)
   const breakOver = pauseEnded(client)
   const since = breakEnd(client)
-  const status = paused ? 'Paused' : clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts, since })
+  const lastMessageAt = client?.user_id && latestMsg?.sender_id === client.user_id ? latestMsg.created_at : null
+  const status = paused ? 'Paused' : clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts, since, lastMessageAt })
   // Same reason line and ready messages as the dashboard's Needs you list.
   const slipping = (status === 'Drifting' || status === 'At Risk') && !client?.archived_at && !breakOver
-  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, since }), missed: missedInARow({ scheduledWorkouts, workoutLogs, since }) }
+  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, since, lastMessageAt }), missed: missedInARow({ scheduledWorkouts, workoutLogs, since }) }
   const awaiting = awaitingReply(checkins) ? 1 : 0
   const week = sessionsLast7(workoutLogs)
   const reply = {

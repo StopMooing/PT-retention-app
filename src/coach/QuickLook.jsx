@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { MessageSquare, ChevronRight } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Button, Chip, Avatar } from '../ui'
-import { STATUS, relativeDay, formatDate, checkinNote } from './lib'
+import { STATUS, relativeDay, formatDate, checkinNote, missedLine } from './lib'
 import { WeekBars } from './clientParts'
 import { fetchIntake, intakeLines } from '../lib/intake'
 import { TASK_KINDS, taskLine } from '../lib/clientTasks'
@@ -70,7 +70,7 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
         </div>
         {program && <p className="text-[14px] text-ink mt-1.5"><span className="font-bold">{program.name}</span>{program.line && <span className="text-muted"> · {program.line}</span>}</p>}
         {c.queued && <p className="text-[13px] text-muted">Up next: {c.queued.programs?.name || 'next program'} from {fmt(c.queued.start_date)}</p>}
-        {c.missed >= 2 && <p className="text-[13px] font-semibold text-warn mt-1">Missed the last {c.missed} planned sessions</p>}
+        {c.missed >= 2 && <p className="text-[13px] font-semibold text-warn mt-1">{missedLine(c.missed, !!c.user_id)}</p>}
         {best && <p className="text-[13px] text-muted mt-1">Latest best: {best.exercises?.name || 'a lift'}, {fmtKg(best.value)} kg est. 1RM, {relativeDay(best.achieved_at).toLowerCase()}</p>}
       </Section>
 
