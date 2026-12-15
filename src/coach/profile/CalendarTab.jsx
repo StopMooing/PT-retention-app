@@ -387,7 +387,7 @@ export default function CalendarTab(props) {
       {/* Phone: one row, a Show button (the filters open in a sheet) and Fill the calendar. */}
       <div className="md:hidden flex items-center gap-2">
         <Button variant="secondary" size="sm" className="min-w-0" onClick={() => setShowOpen(true)}>
-          <SlidersHorizontal size={16} /> <span className="truncate">{on.size === FILTERS.length ? 'Showing everything' : `Showing ${on.size} of ${FILTERS.length}`}</span>
+          <SlidersHorizontal size={16} /> <span className="truncate">{on.size === FILTERS.length ? 'Show: all' : `Show: ${on.size} of ${FILTERS.length}`}</span>
         </Button>
         {programAssignment && programWorkouts.length > 0 && (
           <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={() => setFillOpen(true)}><CalendarPlus size={16} /> Fill the calendar</Button>

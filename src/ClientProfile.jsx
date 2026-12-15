@@ -71,7 +71,7 @@ function TabRow({ tabs, active, awaiting, onPick }) {
               role="tab"
               aria-selected={on}
               onClick={(e) => { onPick(t.id); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }) }}
-              className={`relative h-11 px-2 md:px-3 max-md:flex-1 text-[14px] md:text-[15px] font-bold whitespace-nowrap transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`}
+              className={`relative h-11 px-1 md:px-3 max-md:flex-1 text-[13px] md:text-[15px] font-bold whitespace-nowrap transition-colors ${on ? 'text-ink' : 'text-muted hover:text-ink'}`}
             >
               {t.label}
               {t.id === 'checkins' && awaiting > 0 && (

@@ -297,7 +297,7 @@ function BlockBanner({ client, assignment, days, onBuild, onEdit, onChange }) {
       <div className="min-w-0">
         <p className="font-display text-[24px] sm:text-[28px] leading-[1.05] line-clamp-2">{assignment.programs?.name || 'Program'}</p>
         <p className="text-[14px] text-hero-muted mt-1.5 tabular-nums">
-          {shortDay(assignment.start_date)} to {shortDay(end)}
+          <span className="whitespace-nowrap">{shortDay(assignment.start_date)}</span> to <span className="whitespace-nowrap">{shortDay(end)}</span>
           <span className="whitespace-nowrap"> · {programWeekLine({ assignment, days })}</span>
         </p>
         {byClient && <p className="text-[13px] text-hero-muted mt-0.5">Started by {firstName(client.full_name)}{assignment.programs?.created_by === client.user_id ? ', their own program' : ' (on demand)'}</p>}

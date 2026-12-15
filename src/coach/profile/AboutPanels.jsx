@@ -138,7 +138,7 @@ export function CoachNotes({ client, savedNotes, onSaveNote }) {
     <Panel
       title="Coach notes"
       icon={FileText}
-      sub="Only you see these"
+      sub={<span className="max-sm:hidden">Only you see these</span>}
       action={!adding && <Button variant="soft" size="sm" onClick={() => setAdding(true)}><Plus size={16} /> Add</Button>}
       padded={false}
     >
@@ -152,7 +152,7 @@ export function CoachNotes({ client, savedNotes, onSaveNote }) {
         </div>
       )}
       {savedNotes.length === 0 && !adding ? (
-        <p className="px-4 pb-4 text-[15px] text-muted">Life events, what motivates {name}, anything worth remembering.</p>
+        <p className="px-4 pb-4 text-[15px] text-muted">Life events, what motivates {name}, anything worth remembering. Only you see these.</p>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
           {shown.map((note, i) => (
