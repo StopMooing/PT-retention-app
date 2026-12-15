@@ -349,8 +349,8 @@ export function TabBar({ items, className }) {
 }
 
 /* Desktop navigation for both apps: a floating pill on the left edge, open ring logo on
-   top, icon buttons, and the page you're on named in a little tag beside its icon (other
-   names show on hover or keyboard focus). Hidden on phones, where TabBar takes over.
+   top, icon buttons. Hovering (or keyboard focus on) another page's icon shows its name in
+   a little tag beside it; the page you're on is just the filled icon, no tag. Hidden on phones, where TabBar takes over.
    items: { key, label, icon, active, badge, onClick } or the string 'divider'.
    Pages beside it need left padding of var(--rail-space) from md up. */
 export function SideRail({ items, footer, className }) {
@@ -383,7 +383,8 @@ export function SideRail({ items, footer, className }) {
                 aria-hidden="true"
                 className={cx(
                   'absolute left-[calc(100%+16px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-surface border border-line px-3 py-1.5 text-[13px] font-semibold text-ink shadow-[0_8px_22px_var(--shadow)] pointer-events-none transition-opacity',
-                  active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+                  // Only a preview of where a tap goes: never on the page you're already on.
+                  active ? 'hidden' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
                 )}
               >
                 {label}
