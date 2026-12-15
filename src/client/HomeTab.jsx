@@ -233,7 +233,15 @@ export default function HomeTab({
     const sw = todays[0]
     todayCard = {
       title: workoutName(sw),
-      body: <span className="inline-flex items-center gap-1 font-bold text-on-hero"><Check size={15} strokeWidth={3} /> Done. Nice work.</span>,
+      body: (
+        <span className="block">
+          <span className="inline-flex items-center gap-1 font-bold text-on-hero"><Check size={15} strokeWidth={3} /> Done. Nice work.</span>
+          {/* What comes next, so a finished day still points forward. */}
+          {next && next.scheduled_date > today && (
+            <span className="block text-hero-muted mt-0.5">Next: {workoutName(next)}, {daysBetween(today, next.scheduled_date) < 7 ? weekdayName(next.scheduled_date) : formatShortDate(next.scheduled_date)}</span>
+          )}
+        </span>
+      ),
       onClick: () => onOpenWorkout(sw),
     }
   } else {

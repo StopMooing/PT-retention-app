@@ -1,10 +1,11 @@
 // Profile and settings: photo, name, light or dark mode, resources, sign out.
 import { useEffect, useRef, useState } from 'react'
-import { Camera, BookOpen, ChevronRight, LogOut } from 'lucide-react'
+import { Camera, BookOpen, ChevronRight, LogOut, ClipboardList } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Avatar, ThemeSwitch, Button } from '../ui'
 import { NotificationSettingsRow } from '../lib/Notifications'
-import { fetchIntake, saveTrainingDays } from '../lib/intake'
+import { fetchIntake, saveTrainingDays, intakeLines } from '../lib/intake'
+import { IntakeSheet } from './IntakeCard'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -55,7 +56,16 @@ function TrainingDaysRow({ client }) {
   )
 }
 
-export default function ProfileSheet({ open, onClose, client, setClient, hasResources, onOpenResources }) {
+export default function ProfileSheet({ open, onClose, client, setClient, hasResources, onOpenResources, coachName }) {
+  // Your coach, and the starting answers you gave them (change them any time).
+  const [intake, setIntake] = useState(undefined)
+  const [answersOpen, setAnswersOpen] = useState(false)
+  useEffect(() => {
+    if (!open || !client.pt_id) return
+    let live = true
+    fetchIntake(client.id).then(({ data }) => { if (live) setIntake(data ?? null) })
+    return () => { live = false }
+  }, [open, client.id, client.pt_id])
   const fileRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState(null)
@@ -107,6 +117,34 @@ export default function ProfileSheet({ open, onClose, client, setClient, hasReso
           <ThemeSwitch />
         </div>
 
+        {client.pt_id && (
+          <div className="rounded-[20px] bg-surface-2 divide-y divide-line">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span className="w-9 h-9 rounded-full bg-tan text-on-tan flex items-center justify-center shrink-0 font-bold text-[14px]">{(coachName || 'C').trim()[0]?.toUpperCase()}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-bold text-ink truncate">{coachName || 'Your coach'}</span>
+                <span className="block text-[13px] text-muted">Your coach</span>
+              </span>
+            </div>
+            {intake !== undefined && (
+              <button onClick={() => setAnswersOpen(true)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:brightness-95">
+                <ClipboardList size={18} className="text-muted shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-bold text-ink">{intake ? 'Your goals and answers' : 'Answer a few questions'}</span>
+                  <span className="block text-[13px] text-muted truncate">{intake ? intakeLines(intake).map((l) => l.text).slice(0, 2).join(' · ') : `So ${coachName || 'your coach'} can fit your training to you`}</span>
+                </span>
+                <ChevronRight size={18} className="text-faint shrink-0" />
+              </button>
+            )}
+          </div>
+        )}
+        {answersOpen && (
+          <IntakeSheet
+            open onClose={() => setAnswersOpen(false)} clientId={client.id} coach={coachName || 'your coach'} initial={intake}
+            onSaved={(row) => { setIntake(row); setAnswersOpen(false) }}
+          />
+        )}
+
         <TrainingDaysRow client={client} />
 
         <NotificationSettingsRow role="client" />
@@ -122,13 +160,12 @@ export default function ProfileSheet({ open, onClose, client, setClient, hasReso
           </button>
         )}
 
-        <Button
-          variant="danger"
-          block
+        <button
           onClick={async () => { await supabase.auth.signOut(); window.location.href = '/' }}
+          className="self-center mx-auto h-10 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink"
         >
-          <LogOut size={18} /> Sign out
-        </Button>
+          <LogOut size={16} /> Sign out
+        </button>
       </div>
     </Sheet>
   )

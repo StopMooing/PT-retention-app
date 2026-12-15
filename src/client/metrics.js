@@ -242,7 +242,8 @@ export function currentWeight(weightLogs) {
 export function weightAverage7(weightLogs, today = toLocalDateStr()) {
   const from = addDays(today, -6)
   const recent = dailyWeights(weightLogs).filter((w) => w.logged_date >= from && w.logged_date <= today)
-  if (!recent.length) return null
+  // Fewer than 3 weigh-ins in the week isn't much of an average: show the latest instead.
+  if (recent.length < 3) return null
   return Math.round((recent.reduce((s, w) => s + kg(w), 0) / recent.length) * 10) / 10
 }
 

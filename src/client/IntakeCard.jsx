@@ -31,8 +31,12 @@ function Question({ title, hint, children }) {
 
 const area = 'w-full min-h-[84px] px-4 py-3 rounded-[16px] border border-line-strong bg-surface text-ink text-[16px] placeholder:text-faint outline-none focus:border-accent resize-none'
 
-function IntakeSheet({ open, onClose, clientId, coach, onSaved }) {
-  const [a, setA] = useState({ goals: [], goal_note: '', injuries: '', training_days: [], equipment: null, experience: null })
+// initial: answers already given (Profile > Your answers), to change them.
+export function IntakeSheet({ open, onClose, clientId, coach, onSaved, initial = null }) {
+  const [a, setA] = useState(() => ({
+    goals: initial?.goals ?? [], goal_note: initial?.goal_note ?? '', injuries: initial?.injuries ?? '',
+    training_days: initial?.training_days ?? [], equipment: initial?.equipment ?? null, experience: initial?.experience ?? null,
+  }))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const set = (k, v) => setA((p) => ({ ...p, [k]: v }))
@@ -51,11 +55,11 @@ function IntakeSheet({ open, onClose, clientId, coach, onSaved }) {
 
   return (
     <Sheet
-      open={open} onClose={onClose} title={`A few questions from ${coach}`}
+      open={open} onClose={onClose} title={initial ? 'Your answers' : `A few questions from ${coach}`}
       footer={
         <div>
           {error && <p role="alert" className="text-[13px] font-semibold text-bad mb-2">{error}</p>}
-          <Button block size="lg" onClick={save} disabled={!ready || saving}>{saving ? 'Saving...' : `Send to ${coach}`}</Button>
+          <Button block size="lg" onClick={save} disabled={!ready || saving}>{saving ? 'Saving...' : initial ? 'Save' : `Send to ${coach}`}</Button>
         </div>
       }
     >

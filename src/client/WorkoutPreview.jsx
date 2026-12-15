@@ -22,7 +22,7 @@ function StatsRow({ items }) {
   )
 }
 
-function ExerciseRow({ label, name, muscle, detail, notes, onInfo, superset }) {
+function ExerciseRow({ label, name, detail, notes, onInfo, superset }) {
   const Tag = onInfo ? 'button' : 'div'
   return (
     <Tag onClick={onInfo} className="w-full text-left flex items-start gap-3 px-4 py-3.5">
@@ -36,7 +36,6 @@ function ExerciseRow({ label, name, muscle, detail, notes, onInfo, superset }) {
         <p className="text-[13px] text-muted mt-0.5">{detail}</p>
         {notes && <p className="text-[13px] text-muted mt-1 italic">{notes}</p>}
       </div>
-      {muscle && <Chip className="mt-0.5">{muscle}</Chip>}
     </Tag>
   )
 }

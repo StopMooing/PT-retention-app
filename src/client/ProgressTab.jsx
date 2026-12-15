@@ -355,13 +355,17 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
           <Card padded={false} className="px-4 py-1.5">
             <p className="text-[13px] font-semibold text-muted pt-2.5 pb-1">Best lifts</p>
             {shownLifts.map((l) => {
-              const top = l.e1rm > 0 ? l.e1rm : l.bestKg
+              // An estimated max means little on a machine or cable stack: show the heaviest
+              // weight used there, and round estimates to the nearest half kilo.
+              const machine = /\((machine|cable|smith)/i.test(l.name)
+              const est = !machine && l.e1rm > 0
+              const top = est ? Math.round(l.e1rm * 2) / 2 : l.bestKg || l.e1rm
               return (
                 <button key={l.exerciseId} onClick={() => setChartLift(l)} className="w-full text-left flex items-center gap-2.5 py-2.5 border-t border-line">
                   <span className="flex-1 min-w-0 text-[15px] font-semibold text-ink truncate">{l.name}</span>
                   <span className="text-right shrink-0">
                     <span className="block font-display text-[22px] leading-none text-ink tabular-nums">{top > 0 ? fmtKg(top) : ''}<span className="text-[13px]"> kg</span></span>
-                    <span className="block text-[11px] font-semibold text-muted mt-0.5">{l.e1rm > 0 ? 'est. max' : 'heaviest'}</span>
+                    <span className="block text-[11px] font-semibold text-muted mt-0.5">{est ? 'est. max' : 'heaviest'}</span>
                   </span>
                   <ChevronRight size={16} className="text-faint shrink-0" />
                 </button>

@@ -7,7 +7,7 @@ import {
   ChevronRight, Plus, Sparkles, CalendarPlus, Check, Dumbbell, Bookmark, Play, Copy, Pencil,
 } from 'lucide-react'
 import { supabase } from '../supabase'
-import { Card, Button, Segmented, Sheet, SectionLabel, Chip, Hero, Field } from '../ui'
+import { Card, Button, Segmented, Sheet, SectionLabel, Chip, Field } from '../ui'
 import { toLocalDateStr, formatShortDate, addDays, mondayOf, weekDays, weekLabel, shortDayLabel, dayMonth, parseDay } from './dates'
 import { SCHEDULE_WINDOW, fetchMyPrograms } from './data'
 import {
@@ -219,26 +219,31 @@ function ProgramHero({ assignment, progress, coachProgram, onOpen }) {
   const finished = !!progress.end && toLocalDateStr() > progress.end
   const current = finished ? weeks + 1 : progress.week || 0
   return (
-    <Hero as="button" onClick={onOpen} className="w-full text-left !py-[18px]">
-      <p className="text-[13px] font-semibold text-hero-muted flex items-center justify-between gap-2">{coachProgram ? 'Set by your coach' : 'Started by you'}<span className="inline-flex items-center gap-0.5">All its days <ChevronRight size={15} /></span></p>
-      <p className="font-display text-[28px] leading-none mt-0.5">{assignment.programs?.name}</p>
+    // A slim line: the full program card lives on Programs (All its days), so it isn't shown twice.
+    <Card as="button" onClick={onOpen} className="w-full text-left block !py-3.5">
+      <span className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-semibold text-muted">{coachProgram ? 'Your program' : 'Started by you'}</span>
+          <span className="block text-[16px] font-bold text-ink truncate">{assignment.programs?.name}</span>
+        </span>
+        <span className="text-[13px] font-semibold text-muted tabular-nums whitespace-nowrap inline-flex items-center gap-0.5">
+          {finished ? 'Done' : progress.upcoming ? `Starts ${shortDayLabel(progress.start)}` : progress.week ? `Week ${progress.week} of ${progress.weeks}` : `${progress.done} of ${progress.total}`}
+          <ChevronRight size={16} className="text-faint" />
+        </span>
+      </span>
       {weeks > 0 && (
-        <div className="mt-3.5 grid gap-1" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
+        <span className="mt-2.5 grid gap-1" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
           {Array.from({ length: weeks }, (_, i) => (
             <span
               key={i}
-              className="h-2 rounded-full"
-              style={{ backgroundColor: i + 1 < current ? 'var(--on-hero)' : i + 1 === current ? 'var(--tan)' : 'var(--hero-track)' }}
+              className="h-1.5 rounded-full"
+              style={{ backgroundColor: i + 1 < current ? 'var(--ink)' : i + 1 === current ? 'var(--tan)' : 'var(--surface-2)' }}
             />
           ))}
-        </div>
+        </span>
       )}
-      <p className="text-[13px] font-semibold text-hero-muted mt-2 tabular-nums">
-        {finished
-          ? `Program done: ${progress.done} of ${plural(progress.total, 'session')}. ${coachProgram ? 'Your coach is setting up what comes next.' : 'Start your next program in Programs.'}`
-          : progress.upcoming ? `Starts ${shortDayLabel(progress.start)}` : progress.week ? `Week ${progress.week} of ${progress.weeks}` : `${progress.done} of ${plural(progress.total, 'session')} done`}
-      </p>
-    </Hero>
+      {finished && <span className="block text-[13px] text-muted mt-2">{`${progress.done} of ${plural(progress.total, 'session')} done. ${coachProgram ? 'Your coach is setting up what comes next.' : 'Start your next program in Programs.'}`}</span>}
+    </Card>
   )
 }
 
@@ -260,6 +265,7 @@ export default function TrainTab({
   const [dateMode, setDateMode] = useState(null) // 'move' | 'duplicate'
   const [pickedDate, setPickedDate] = useState(today)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [pickerMore, setPickerMore] = useState({}) // picker groups opened past their first few
   const [pickerSelected, setPickerSelected] = useState(null)
   const [addDate, setAddDate] = useState(today)
 
@@ -318,7 +324,8 @@ export default function TrainTab({
     if (sw.program_workout_id) coachExtras.push(programItem({ id: sw.program_workout_id, name: workoutName(sw) }, exMap, { eyebrow: 'From your coach' }))
     else if (sw._customWorkout) coachExtras.push(savedItem(sw._customWorkout, { eyebrow: 'From your coach' }))
   }
-  const coachWorkoutItems = onDemand.workouts.filter((p) => p.fromCoach).map((p) => programItem(p.days[0], exMap, { key: `cw_${p.id}`, name: p.name, eyebrow: 'From your coach', onDemand: true }))
+  // One of each name (the coach's library can hold copies), newest first as listed.
+  const coachWorkoutItems = onDemand.workouts.filter((p) => p.fromCoach).filter((p, i, all) => all.findIndex((x) => x.name?.trim().toLowerCase() === p.name?.trim().toLowerCase()) === i).map((p) => programItem(p.days[0], exMap, { key: `cw_${p.id}`, name: p.name, eyebrow: 'From your coach', onDemand: true }))
   const onDemandItems = onDemand.workouts.filter((p) => !p.fromCoach).map((p) => programItem(p.days[0], exMap, { key: `od_${p.id}`, name: p.name, eyebrow: 'On demand', onDemand: true }))
   const savedItems = savedWorkouts.map((w) => savedItem(w))
   // Programs is always there: a client can make their own even with nothing else to show.
@@ -329,6 +336,7 @@ export default function TrainTab({
   const canAdd = days[6] >= earliestAdd // keep the 7-days-back limit
 
   function openPicker() {
+    setPickerMore({})
     setSheetError(null)
     setPickerSelected(null)
     const first = days.includes(today) ? today : days[0]
@@ -828,11 +836,15 @@ export default function TrainTab({
                 )
               })}
             </div>
-            {pickerGroups.map(([label, list]) => (
+            {pickerGroups.map(([label, list]) => {
+              // Long lists (the coach's whole workout library) start short.
+              const long = list.length > 5 && !pickerMore[label]
+              const shownItems = long ? list.slice(0, 4) : list
+              return (
               <div key={label}>
                 <p className="text-[13px] font-semibold text-muted mb-2">{label}</p>
                 <div className="rounded-[16px] border border-line divide-y divide-line overflow-hidden">
-                  {list.map((it) => {
+                  {shownItems.map((it) => {
                     const on = pickerSelected?.key === it.key
                     return (
                       <button key={it.key} onClick={() => setPickerSelected(it)} className={cx('w-full text-left flex items-center gap-3 px-4 py-3 min-h-[56px]', on ? 'bg-accent-soft' : 'hover:bg-surface-2')}>
@@ -845,8 +857,14 @@ export default function TrainTab({
                     )
                   })}
                 </div>
+                {long && (
+                  <button onClick={() => setPickerMore((m) => ({ ...m, [label]: true }))} className="mt-2 text-[13px] font-bold text-accent">
+                    Show {list.length - 4} more
+                  </button>
+                )}
               </div>
-            ))}
+              )
+            })}
             {sheetError && <p role="alert" className="text-[13px] font-semibold text-bad">{sheetError}</p>}
             <Button variant="soft" block onClick={() => { setPickerOpen(false); onBuildWorkout() }}><Sparkles size={16} /> Or build one with AI</Button>
           </div>

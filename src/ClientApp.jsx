@@ -598,6 +598,7 @@ export default function ClientApp() {
         setClient={setClient}
         hasResources={resources.length > 0}
         onOpenResources={() => { setProfileOpen(false); setResourcesOpen(true) }}
+        coachName={coachName}
       />
 
       {overlay}
