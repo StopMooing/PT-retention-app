@@ -136,7 +136,7 @@ export function NutritionSummary({ totals, targets, compact }) {
   const centre = (
     <>
       <span className={cx('font-display leading-none text-ink tabular-nums', compact ? 'text-[22px]' : 'text-[28px]')}>{totals.kcal.toLocaleString('en-AU')}</span>
-      <span className="text-[11px] font-bold text-muted mt-1">{targets.kcal > 0 ? `of ${targets.kcal.toLocaleString('en-AU')} kcal` : 'kcal'}</span>
+      <span className="text-[11px] font-bold text-muted mt-1">{targets.kcal > 0 ? `of ${targets.kcal.toLocaleString('en-AU')}${compact ? '' : ' kcal'}` : 'kcal'}</span>
     </>
   )
   return (

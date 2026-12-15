@@ -347,6 +347,15 @@ export function latestPB(personalBests, days = 14, today = toLocalDateStr()) {
 
 export const fmtKg = (n) => (n == null ? '' : `${Math.round(n * 10) / 10}`)
 
+// The number shown for a lift everywhere (Progress, Home): the estimated max to the nearest
+// half kilo, or the heaviest weight used for machine, cable and smith lifts, where an
+// estimated max means little. { kg, est }
+export function liftShown(l) {
+  const machine = /\((machine|cable|smith)/i.test(l.name)
+  const est = !machine && l.e1rm > 0
+  return { kg: est ? Math.round(l.e1rm * 2) / 2 : l.bestKg || l.e1rm, est }
+}
+
 /* ---------- This week (the Home rings) ---------- */
 
 // Days with food logged that make a full week: 5, so the ring can close without
@@ -359,6 +368,36 @@ export const DAILY_SCALES = [
   { key: 'sleep', label: 'Sleep', low: 'Rough', high: 'Great' },
   { key: 'soreness', label: 'Soreness', low: 'None', high: 'Very sore' },
 ]
+
+// The day's Ready score from the daily check-in: energy and sleep count up, soreness counts
+// down, each out of 5, so 20 (flat, no sleep, very sore) to 100. With a short title and one
+// practical tip, always pointing at what to do today. Null without a full check-in.
+export function readiness(daily) {
+  const e = Number(daily?.energy) || 0
+  const s = Number(daily?.sleep) || 0
+  const so = Number(daily?.soreness) || 0
+  if (!e || !s || !so) return null
+  const score = Math.round(((e + s + (6 - so)) / 15) * 100)
+  const title = score >= 75 ? 'Ready to go.' : score >= 55 ? 'Good to train. Ease the pace.' : 'Go easy today.'
+  let tip
+  if (s <= 2) tip = 'Sleep was short, so keep the heavy sets around RPE 7.'
+  else if (so >= 4) tip = "You're sore, so warm up longer and go a little lighter."
+  else if (e <= 2) tip = 'Energy is low. Keep it light today. It still counts.'
+  else if (score >= 75) tip = 'A good day to push your top sets.'
+  else tip = 'Train as planned and listen to your body.'
+  return { score, title, tip }
+}
+
+// This week so far (Monday to today): kilos moved across finished sessions, and lifts with
+// a new estimated-max best (counted the same way as weekRecap).
+export function weekSoFar({ workoutLogs, personalBests, today = toLocalDateStr() }) {
+  const monday = mondayOf(today)
+  const inWeek = (d) => d >= monday && d <= today
+  const logs = (workoutLogs ?? []).filter((l) => l.completed !== false && l.logged_at && inWeek(toLocalDateStr(new Date(l.logged_at))))
+  const kg = Math.round(logs.reduce((t, l) => t + (parseFloat(l.total_volume_kg) || 0), 0))
+  const bests = new Set((personalBests ?? []).filter((pb) => pb.pb_type === '1rm' && pb.achieved_at && inWeek(toLocalDateStr(new Date(pb.achieved_at)))).map((pb) => pb.exercise_id)).size
+  return { kg, bests }
+}
 
 // Today's daily check-in ("How are you today?"), or null.
 export function dailyCheckinFor(dailyCheckins, dateStr = toLocalDateStr()) {

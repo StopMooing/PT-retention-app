@@ -517,7 +517,8 @@ export default function ClientApp() {
   return (
     <div className="min-h-screen bg-bg">
       <StatusBarCover />
-      <main className="max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12">
+      {/* Home uses the full desktop width; the other tabs stay phone width until they're redone. */}
+      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${tab === 'home' ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
         {tab === 'home' && (
           <HomeTab
             {...shared}
@@ -532,8 +533,12 @@ export default function ClientApp() {
             onOpenWorkout={openWorkout}
             onStartWorkout={beginSession}
             onOpenProfile={() => setProfileOpen(true)}
-            onLogFood={() => { setFoodView('log'); setAddFoodOpen(true); goTab('food') }}
             waterLogs={waterByDate[toLocalDateStr()]}
+            setWaterLogs={(update) => setWaterFor(toLocalDateStr(), update)}
+            coachPhoto={coachPhoto}
+            weightLogs={weightLogs}
+            strength={strength}
+            programWorkouts={programWorkouts}
             onGoTab={goTab}
           />
         )}

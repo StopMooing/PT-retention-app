@@ -10,7 +10,7 @@ import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented } from '../ui'
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
-  weightSeries, currentWeight, weightAverage7, weightForDay, plural, liftBests, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
+  weightSeries, currentWeight, weightAverage7, weightForDay, plural, liftBests, liftShown, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
 } from './metrics'
 import { MilestonesRow, MilestoneCard, WeekRecapCard } from './Milestones'
 import LiftChartSheet from './LiftChart'
@@ -355,11 +355,7 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
           <Card padded={false} className="px-4 py-1.5">
             <p className="text-[13px] font-semibold text-muted pt-2.5 pb-1">Best lifts</p>
             {shownLifts.map((l) => {
-              // An estimated max means little on a machine or cable stack: show the heaviest
-              // weight used there, and round estimates to the nearest half kilo.
-              const machine = /\((machine|cable|smith)/i.test(l.name)
-              const est = !machine && l.e1rm > 0
-              const top = est ? Math.round(l.e1rm * 2) / 2 : l.bestKg || l.e1rm
+              const { kg: top, est } = liftShown(l)
               return (
                 <button key={l.exerciseId} onClick={() => setChartLift(l)} className="w-full text-left flex items-center gap-2.5 py-2.5 border-t border-line">
                   <span className="flex-1 min-w-0 text-[15px] font-semibold text-ink truncate">{l.name}</span>

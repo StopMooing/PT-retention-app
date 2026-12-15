@@ -61,7 +61,7 @@ export async function fetchExercisesFor(programWorkoutIds) {
 export async function fetchWorkoutLogs(clientId) {
   const { data } = await supabase
     .from('workout_logs')
-    .select('id, completed, program_workout_id, scheduled_workout_id, logged_at, completed_at')
+    .select('id, completed, program_workout_id, scheduled_workout_id, logged_at, completed_at, total_volume_kg')
     .eq('client_id', clientId)
     .eq('completed', true)
   return data ?? []
@@ -280,4 +280,14 @@ export function readClientHint(userId) {
 }
 export function writeClientHint(userId, row) {
   try { localStorage.setItem(hintKey(userId), JSON.stringify({ id: row.id, pt_id: row.pt_id ?? null })) } catch { /* storage unavailable */ }
+}
+
+// One glass (or bottle) of water for a day, logged by the client. Returns the new row, or
+// null when it didn't save. Home and the Nutrition water card both add through this.
+export async function addWater(client, date, ml) {
+  const { data, error } = await supabase.from('water_logs')
+    .insert({ client_id: client.id, logged_by: client.user_id, amount_ml: ml, logged_date: date })
+    .select('id, amount_ml, logged_by, created_at').single()
+  if (error) { console.error('Water add error:', error); return null }
+  return data
 }

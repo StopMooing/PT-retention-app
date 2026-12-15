@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Undo2 } from 'lucide-react'
 import { supabase } from '../supabase'
 import { fmtLitres } from './metrics'
+import { addWater } from './data'
 
 // The rows live in the client app (shared with the Home tile); this card reads them fresh
 // for its day and keeps them up to date as water is added or undone.
@@ -21,12 +22,10 @@ export default function WaterCard({ client, date, showToast, logs: dayLogs, setL
   async function add(ml) {
     if (busy) return
     setBusy(true)
-    const { data, error } = await supabase.from('water_logs')
-      .insert({ client_id: client.id, logged_by: client.user_id, amount_ml: ml, logged_date: date })
-      .select('id, amount_ml, logged_by, created_at').single()
+    const row = await addWater(client, date, ml)
     setBusy(false)
-    if (error) { console.error('Water add error:', error); showToast?.("Couldn't add that. Try again."); return }
-    setLogs((prev) => [...prev, data])
+    if (!row) { showToast?.("Couldn't add that. Try again."); return }
+    setLogs((prev) => [...prev, row])
   }
 
   async function undo() {
