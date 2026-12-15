@@ -15,7 +15,7 @@
   /* Room the floating tab bar takes at the bottom of a phone screen (TabBar in src/ui). */
   --tabbar-space: calc(max(env(safe-area-inset-bottom), 12px) + 76px);
   /* Room the floating side rail takes on the left of a desktop screen (SideRail in src/ui). */
-  --rail-space: 112px;
+  --rail-space: 176px;
   color-scheme: light;
   --bg: #F7F2EA;
   --surface: #FFFFFF;
