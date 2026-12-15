@@ -7,8 +7,8 @@ import { toLocalDateStr, addDays, parseDay, formatDateLabel } from './dates'
 const cx = (...c) => c.filter(Boolean).join(' ')
 
 /* The coach: initials when we know their name, a plain person icon when we don't. */
-export function CoachAvatar({ name, size = 36 }) {
-  if (name) return <Avatar name={name} size={size} />
+export function CoachAvatar({ name, src, size = 36 }) {
+  if (name || src) return <Avatar name={name || ''} src={src} size={size} />
   return (
     <span className="rounded-full bg-accent-soft text-accent inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <UserRound size={size * 0.5} />

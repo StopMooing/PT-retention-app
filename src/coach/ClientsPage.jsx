@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Search, ChevronRight, Plus, Upload, Send, MessageCircle, Users, ArrowUp, ArrowDown } from 'lucide-react'
 import { supabase } from '../supabase'
-import { Card, Button, Chip, Segmented, Avatar, EmptyState, Mark } from '../ui'
+import { Card, Button, Chip, Segmented, Avatar, EmptyState } from '../ui'
 import { STATUS, relativeDay, formatDate, toLocalDateStr, addDays, programWeekLine } from './lib'
 import { useCoachClients } from './useCoachClients'
 import { Pager, InviteButton, AddClientSheet, WeekBars } from './clientParts'
@@ -184,8 +184,26 @@ export default function ClientsPage({ user }) {
     setPage(0)
   }
 
+  // While it loads: the page's shape straight away (title and rows), not a blank spinner.
   if (loading) {
-    return <div className="h-full flex items-center justify-center"><Mark size={40} className="text-ink animate-pulse" /></div>
+    return (
+      <div aria-busy="true" aria-label="Loading clients">
+        <h1 className="font-display text-[clamp(34px,8vw,44px)] leading-none text-ink">Clients</h1>
+        <div className="mt-6 flex gap-1.5">{[88, 80, 90, 64, 88].map((w, i) => <span key={i} className="h-10 rounded-full bg-surface animate-pulse" style={{ width: w }} />)}</div>
+        <div className="mt-3 h-11 rounded-full bg-surface animate-pulse" />
+        <Card padded={false} className="mt-3 divide-y divide-line overflow-hidden">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <span className="w-10 h-10 rounded-full bg-surface-2 animate-pulse shrink-0" />
+              <span className="flex-1 space-y-2">
+                <span className="block h-3.5 w-40 max-w-[60%] rounded-full bg-surface-2 animate-pulse" />
+                <span className="block h-3 w-24 rounded-full bg-surface-2 animate-pulse" />
+              </span>
+            </div>
+          ))}
+        </Card>
+      </div>
+    )
   }
 
   const SortIcon = sort.dir === 1 ? ArrowUp : ArrowDown

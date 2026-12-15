@@ -46,14 +46,19 @@ export function useCoachClients(user) {
     // Each client's most recent session, asked for alongside everything else (not after):
     // a client with no session in the 30-day window still has a last session further
     // back, and the status rule needs it (the profile sees it too, so both screens agree).
-    const lastLogs = Promise.all(clientIds.map((id) => supabase
-      .from('workout_logs')
-      .select('client_id, logged_at, completed, scheduled_workout_id')
-      .eq('client_id', id)
-      .eq('completed', true)
-      .order('logged_at', { ascending: false })
-      .limit(1)
-      .then(({ data }) => data?.[0] ?? null)))
+    // One call for everyone (last_completed_logs); one per client only if that fails.
+    const lastLogs = supabase.rpc('last_completed_logs', { p_client_ids: clientIds }).then(({ data, error }) => {
+      if (!error) return data ?? []
+      console.error('Last sessions load error:', error)
+      return Promise.all(clientIds.map((id) => supabase
+        .from('workout_logs')
+        .select('client_id, logged_at, completed, scheduled_workout_id')
+        .eq('client_id', id)
+        .eq('completed', true)
+        .order('logged_at', { ascending: false })
+        .limit(1)
+        .then(({ data: rows }) => rows?.[0] ?? null)))
+    })
     // Active and queued programs and their days, for "finishes this week" (weeks come from
     // the days) and what's lined up next.
     const programs = supabase

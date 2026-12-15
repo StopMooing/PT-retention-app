@@ -11,6 +11,7 @@ import { Mark, Button } from '../../ui'
 import { dayOf, messageDayLabel, clockTime, firstName, formatDate } from '../lib'
 import { emit, READ, REPLIED } from './events'
 import { ChatAttachment, AttachButton, PendingAttachment } from '../../lib/ChatAttachments'
+import { SavedRepliesButton } from './SavedReplies'
 import { uploadErrorText, defaultCaption, useChatAttachment } from '../../lib/chatMedia'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -245,6 +246,7 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
         {!replyCi && <PendingAttachment att={att} onRemove={clear} />}
         <div className="flex items-end gap-2">
           {!replyCi && <AttachButton onPick={pick} disabled={sending || loading} />}
+          <SavedRepliesButton draft={draft} disabled={sending || loading} onPick={(body) => { setDraft((d) => (d.trim() ? `${d.trimEnd()} ${body}` : body)); inputRef.current?.focus() }} />
           <label className="flex-1 min-w-0">
             <span className="sr-only">{replyCi ? `Reply to ${first}'s check-in` : `Message ${first}`}</span>
             <textarea

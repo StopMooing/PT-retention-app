@@ -56,7 +56,7 @@ function TrainingDaysRow({ client }) {
   )
 }
 
-export default function ProfileSheet({ open, onClose, client, setClient, hasResources, onOpenResources, coachName }) {
+export default function ProfileSheet({ open, onClose, client, setClient, hasResources, onOpenResources, coachName, coachPhoto }) {
   // Your coach, and the starting answers you gave them (change them any time).
   const [intake, setIntake] = useState(undefined)
   const [answersOpen, setAnswersOpen] = useState(false)
@@ -120,7 +120,7 @@ export default function ProfileSheet({ open, onClose, client, setClient, hasReso
         {client.pt_id && (
           <div className="rounded-[20px] bg-surface-2 divide-y divide-line">
             <div className="flex items-center gap-3 px-4 py-3">
-              <span className="w-9 h-9 rounded-full bg-tan text-on-tan flex items-center justify-center shrink-0 font-bold text-[14px]">{(coachName || 'C').trim()[0]?.toUpperCase()}</span>
+              <Avatar name={coachName || 'Coach'} src={coachPhoto} size={36} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[15px] font-bold text-ink truncate">{coachName || 'Your coach'}</span>
                 <span className="block text-[13px] text-muted">Your coach</span>

@@ -137,6 +137,16 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
         const names = b.p_names || b.names || Object.values(b)[0] || []
         return json(200, names.map((nm) => { const e = db.exercises.find((x) => x.name.toLowerCase() === String(nm).toLowerCase()); return { input_name: nm, name: nm, exercise_id: e ? e.id : null } }))
       }
+      // Each client's latest finished session (last_completed_logs).
+      if (fn === 'last_completed_logs') {
+        const ids = new Set(b.p_client_ids || [])
+        const best = {}
+        for (const l of db.workout_logs || []) {
+          if (!l.completed || !ids.has(l.client_id)) continue
+          if (!best[l.client_id] || l.logged_at > best[l.client_id].logged_at) best[l.client_id] = l
+        }
+        return json(200, Object.values(best).map((l) => ({ client_id: l.client_id, logged_at: l.logged_at, completed: true, scheduled_workout_id: l.scheduled_workout_id ?? null })))
+      }
       // Inbox: the latest row per client, like the database functions.
       const LATEST = { latest_message_per_client: ['coach_messages', 'created_at'], latest_checkin_per_client: ['checkins', 'submitted_at'], latest_daily_checkin_per_client: ['daily_checkins', 'created_at'] }
       if (LATEST[fn]) {

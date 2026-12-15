@@ -26,8 +26,10 @@ function byDay(items) {
   return out
 }
 
-export default function MessagesTab({ clientId, userId, coachName }) {
+export default function MessagesTab({ clientId, userId, coachName, coachPhoto }) {
   const { items, loading, error, send } = useConversation({ clientId, userId, viewer: 'client' })
+  // The client's latest message: 'Seen' under it once the coach has read it.
+  const lastMineId = [...items].reverse().find((it) => it.kind === 'message' && it.mine)?.key ?? null
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState(null)
@@ -75,7 +77,7 @@ export default function MessagesTab({ clientId, userId, coachName }) {
   return (
     <div className="min-h-[calc(100vh-128px)] flex flex-col">
       <header className="sticky top-0 z-20 bg-bg border-b border-line px-5 pt-[max(env(safe-area-inset-top),20px)] pb-3 flex items-center gap-3">
-        <CoachAvatar name={coachName} size={48} />
+        <CoachAvatar name={coachName} src={coachPhoto} size={48} />
         <div className="min-w-0">
           <h1 className="font-display text-[28px] text-ink leading-none truncate">{coachName || 'Your coach'}</h1>
           <p className="text-[13px] text-muted">Your coach</p>
@@ -89,7 +91,7 @@ export default function MessagesTab({ clientId, userId, coachName }) {
           <p className="text-[15px] text-muted text-center py-16">{error} Try again in a moment.</p>
         ) : items.length === 0 ? (
           <div className="text-center py-16 px-6">
-            <span className="inline-flex mb-3"><CoachAvatar name={coachName} size={56} /></span>
+            <span className="inline-flex mb-3"><CoachAvatar name={coachName} src={coachPhoto} size={56} /></span>
             <p className="text-[17px] font-bold text-ink">Say hi to {name}.</p>
             <p className="text-[15px] text-muted mt-1">Questions, wins, form checks, anything.</p>
           </div>
@@ -124,7 +126,7 @@ export default function MessagesTab({ clientId, userId, coachName }) {
                           )}
                         </>
                       )}
-                      {showTime && <span className="text-[11px] text-faint mt-1 px-1">{clockTime(it.at)}</span>}
+                      {showTime && <span className="text-[11px] text-faint mt-1 px-1">{clockTime(it.at)}{it.key === lastMineId && it.m?.read_at ? ' · Seen' : ''}</span>}
                     </div>
                   )
                 })}

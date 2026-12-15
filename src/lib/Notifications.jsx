@@ -20,6 +20,26 @@ const KINDS = {
   ],
 }
 
+// For a coach, messages and check-ins need a reply; finished sessions are news (they're in
+// Recent activity too). Only the first kind lights the bell, and they're listed first.
+const NEEDS_REPLY = ['message', 'checkin']
+const needsReply = (role, n) => role !== 'coach' || NEEDS_REPLY.includes(n.kind)
+
+function NotificationRow({ n, onOpenItem }) {
+  return (
+    <li>
+      <button onClick={() => onOpenItem(n)} className="w-full flex items-start gap-3 px-1 py-3 text-left rounded-[12px] hover:bg-surface-2">
+        <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read_at ? 'bg-transparent' : 'bg-accent'}`} />
+        <span className="flex-1 min-w-0">
+          <span className={`block text-[15px] text-ink ${n.read_at ? 'font-semibold' : 'font-bold'}`}>{n.title}</span>
+          {n.body && <span className="text-[14px] text-muted line-clamp-2">{n.body}</span>}
+          <span className="block text-[12px] text-faint mt-0.5">{ago(n.created_at)}</span>
+        </span>
+      </button>
+    </li>
+  )
+}
+
 function ago(iso) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
   if (mins < 1) return 'Just now'
@@ -137,20 +157,20 @@ export function NotificationsSheet({ open, onClose, role, items, onOpenItem, sta
             <Button variant="secondary" size="sm" className="mt-4" onClick={() => setView('settings')}><BellRing size={16} /> Phone notifications</Button>
           </div>
         ) : (
-          <ul className="-mx-1">
-            {items.map((n) => (
-              <li key={n.id}>
-                <button onClick={() => onOpenItem(n)} className="w-full flex items-start gap-3 px-1 py-3 text-left rounded-[12px] hover:bg-surface-2">
-                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read_at ? 'bg-transparent' : 'bg-accent'}`} />
-                  <span className="flex-1 min-w-0">
-                    <span className={`block text-[15px] text-ink ${n.read_at ? 'font-semibold' : 'font-bold'}`}>{n.title}</span>
-                    {n.body && <span className="text-[14px] text-muted line-clamp-2">{n.body}</span>}
-                    <span className="block text-[12px] text-faint mt-0.5">{ago(n.created_at)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          role === 'coach' ? (
+            <div className="space-y-4">
+              {[['Messages and check-ins', items.filter((n) => needsReply(role, n))], ['Sessions', items.filter((n) => !needsReply(role, n))]]
+                .filter(([, list]) => list.length > 0)
+                .map(([label, list]) => (
+                  <section key={label}>
+                    <p className="text-[13px] font-semibold text-muted mb-0.5">{label}</p>
+                    <ul className="-mx-1">{list.slice(0, 15).map((n) => <NotificationRow key={n.id} n={n} onOpenItem={onOpenItem} />)}</ul>
+                  </section>
+                ))}
+            </div>
+          ) : (
+            <ul className="-mx-1">{items.map((n) => <NotificationRow key={n.id} n={n} onOpenItem={onOpenItem} />)}</ul>
+          )
         )
       )}
     </Sheet>
@@ -172,6 +192,7 @@ export default function NotificationBell({ role, onNavigate, className = '', ton
   }, [load])
 
   const unread = items.filter((n) => !n.read_at)
+  const waiting = unread.filter((n) => needsReply(role, n))
   function show() {
     setOpen(true)
     if (unread.length) {
@@ -184,11 +205,11 @@ export default function NotificationBell({ role, onNavigate, className = '', ton
     <>
       <button
         onClick={show}
-        aria-label={unread.length ? `Notifications, ${unread.length} new` : 'Notifications'}
+        aria-label={waiting.length ? `Notifications, ${waiting.length} new` : 'Notifications'}
         className={`relative w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${tone === 'chip' ? 'bg-surface border border-line hover:bg-surface-2' : 'hover:bg-surface-2'} text-ink ${className}`}
       >
         <Bell size={20} />
-        {unread.length > 0 && <span className="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-tan ring-2 ring-bg" />}
+        {waiting.length > 0 && <span className="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-tan ring-2 ring-bg" />}
       </button>
       <NotificationsSheet
         open={open}

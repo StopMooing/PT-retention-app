@@ -9,7 +9,7 @@ import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
 import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
-  fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchDailyCheckins, FOOD_DAYS,
+  fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchCoachPhoto, fetchDailyCheckins, FOOD_DAYS,
   fetchClientRow, readClientHint, writeClientHint, fetchWaterLogs, fetchCoachMealPlan,
 } from './client/data'
 import { fetchUnreadCounts, unseenReplyCount, markConversationOpened } from './lib/messages'
@@ -92,6 +92,7 @@ export default function ClientApp() {
   const [coachMealPlan, setCoachMealPlan] = useState(null)
   const [onDemand, setOnDemand] = useState({ workouts: [], programs: [], exercises: {} })
   const [coachName, setCoachName] = useState(null)
+  const [coachPhoto, setCoachPhoto] = useState(null)
   const [userId, setUserId] = useState(null)
   const [dailyCheckins, setDailyCheckins] = useState([])
   // Messages tab badge: unread coach messages plus check-in replies since Messages was last opened.
@@ -223,6 +224,14 @@ export default function ClientApp() {
   // to the app re-checks messages and check-in replies.
   const tabRef = useRef(tab)
   useEffect(() => { tabRef.current = tab }, [tab])
+  // Their coach's photo, once the client record is in (Messages and Profile show it).
+  const coachId = client?.pt_id ?? null
+  useEffect(() => {
+    if (!coachId) return
+    let live = true
+    fetchCoachPhoto(coachId).then((url) => { if (live) setCoachPhoto(url) })
+    return () => { live = false }
+  }, [coachId])
   useEffect(() => {
     if (!client?.id || !client.pt_id || !userId) return
     const id = client.id
@@ -580,7 +589,7 @@ export default function ClientApp() {
           />
         )}
         {tab === 'messages' && client.pt_id && (
-          <MessagesTab clientId={client.id} userId={userId} coachName={coachName} />
+          <MessagesTab clientId={client.id} userId={userId} coachName={coachName} coachPhoto={coachPhoto} />
         )}
       </main>
 
@@ -599,6 +608,7 @@ export default function ClientApp() {
         hasResources={resources.length > 0}
         onOpenResources={() => { setProfileOpen(false); setResourcesOpen(true) }}
         coachName={coachName}
+        coachPhoto={coachPhoto}
       />
 
       {overlay}

@@ -189,6 +189,14 @@ export async function fetchMyPrograms(userId) {
   return { programs, exercises }
 }
 
+// The coach's photo (profiles.photo_url), or null.
+export async function fetchCoachPhoto(ptId) {
+  if (!ptId) return null
+  const { data, error } = await supabase.from('profiles').select('photo_url').eq('id', ptId).maybeSingle()
+  if (error) { console.warn('Coach photo not available:', error.message); return null }
+  return data?.photo_url || null
+}
+
 // The coach's first name for Home. Clients can read it once the on_demand_library
 // migration is applied; until then no row comes back and Home says "your coach".
 export async function fetchCoachName(ptId) {

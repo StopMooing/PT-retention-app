@@ -3,7 +3,7 @@
 // Phone tabs follow what a coach does daily: Overview, Clients, Messages, Tools (Programs,
 // Exercises, Nutrition, Habits, with a switcher on top). Account and appearance open from
 // the photo on the Overview (useOutletContext().openSettings) or the sidebar.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, Settings, MessageSquare, LibraryBig, ListChecks, ChevronRight } from 'lucide-react'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
@@ -46,14 +46,35 @@ function SettingsSheet({ open, onClose, userId, email, onSignOut }) {
   const [name, setName] = useState('')
   const [saved, setSaved] = useState('')
   const [nameState, setNameState] = useState(null) // 'saving' | 'saved' | 'error'
+  // Your photo, also shown to clients (Messages, Profile).
+  const [photo, setPhoto] = useState(null)
+  const [photoState, setPhotoState] = useState(null) // 'uploading' | 'error'
+  const fileRef = useRef(null)
   useEffect(() => {
     if (!open || !userId) return
     let live = true
-    supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle().then(({ data }) => {
-      if (live) { setName(data?.full_name ?? ''); setSaved(data?.full_name ?? '') }
+    supabase.from('profiles').select('full_name, photo_url').eq('id', userId).maybeSingle().then(({ data }) => {
+      if (live) { setName(data?.full_name ?? ''); setSaved(data?.full_name ?? ''); setPhoto(data?.photo_url ?? null) }
     })
     return () => { live = false }
   }, [open, userId])
+  async function uploadPhoto(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setPhotoState('error'); return }
+    setPhotoState('uploading')
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+    const path = `${userId}/coach.${ext}`
+    const { error: upErr } = await supabase.storage.from('profile-photos').upload(path, file, { upsert: true })
+    if (upErr) { console.error('Coach photo upload error:', upErr); setPhotoState('error'); return }
+    // Same path each time: a version on the end makes phones load the new one.
+    const url = `${supabase.storage.from('profile-photos').getPublicUrl(path).data.publicUrl}?v=${Date.now()}`
+    const { error } = await supabase.from('profiles').update({ photo_url: url }).eq('id', userId)
+    if (error) { console.error('Coach photo save error:', error); setPhotoState('error'); return }
+    setPhoto(url)
+    setPhotoState(null)
+  }
   async function saveName() {
     const next = name.trim().slice(0, 80)
     if (!next || next === saved) return
@@ -67,10 +88,15 @@ function SettingsSheet({ open, onClose, userId, email, onSignOut }) {
   return (
     <Sheet open={open} onClose={onClose} title="You">
       <div className="flex items-center gap-3 py-2">
-        <Avatar name={saved || email} size={44} />
+        <Avatar name={saved || email} src={photo} size={56} />
         <div className="min-w-0">
           {saved && <p className="font-bold text-ink truncate">{saved}</p>}
           <p className="text-[13px] text-muted truncate">{email}</p>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={uploadPhoto} />
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={photoState === 'uploading'} className="text-[13px] font-semibold text-ink underline underline-offset-2 mt-1">
+            {photoState === 'uploading' ? 'Uploading...' : photo ? 'Change photo' : 'Add a photo'}
+          </button>
+          {photoState === 'error' && <p role="alert" className="text-[13px] text-bad font-semibold">Couldn't save that photo. Try a JPG or PNG.</p>}
         </div>
       </div>
       <label className="block mt-3">
