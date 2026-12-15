@@ -40,18 +40,54 @@ function Badge({ count, className = '' }) {
 }
 
 // Account, appearance and sign out. Desktop opens it from the sidebar, phones from "You".
-function SettingsSheet({ open, onClose, name, email, onSignOut }) {
+function SettingsSheet({ open, onClose, userId, email, onSignOut }) {
   const [questionsOpen, setQuestionsOpen] = useState(false)
+  // Your name as clients see it ("A few questions from Luke", their Messages header).
+  const [name, setName] = useState('')
+  const [saved, setSaved] = useState('')
+  const [nameState, setNameState] = useState(null) // 'saving' | 'saved' | 'error'
+  useEffect(() => {
+    if (!open || !userId) return
+    let live = true
+    supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle().then(({ data }) => {
+      if (live) { setName(data?.full_name ?? ''); setSaved(data?.full_name ?? '') }
+    })
+    return () => { live = false }
+  }, [open, userId])
+  async function saveName() {
+    const next = name.trim().slice(0, 80)
+    if (!next || next === saved) return
+    setNameState('saving')
+    const { error } = await supabase.from('profiles').update({ full_name: next }).eq('id', userId)
+    if (error) { console.error('Save name error:', error); setNameState('error'); return }
+    setSaved(next)
+    setNameState('saved')
+  }
   if (questionsOpen) return <CheckinQuestionsSheet open onClose={() => setQuestionsOpen(false)} />
   return (
     <Sheet open={open} onClose={onClose} title="You">
       <div className="flex items-center gap-3 py-2">
-        <Avatar name={name || email} size={44} />
+        <Avatar name={saved || email} size={44} />
         <div className="min-w-0">
-          {name && <p className="font-bold text-ink truncate">{name}</p>}
+          {saved && <p className="font-bold text-ink truncate">{saved}</p>}
           <p className="text-[13px] text-muted truncate">{email}</p>
         </div>
       </div>
+      <label className="block mt-3">
+        <span className="text-sm font-semibold text-ink">Your name</span>
+        <span className="block text-[13px] text-muted mb-1.5">Clients see this in their app.</span>
+        <span className="flex gap-2">
+          <input
+            value={name}
+            onChange={(e) => { setName(e.target.value); setNameState(null) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') saveName() }}
+            className="flex-1 min-w-0 h-11 px-4 rounded-full border border-line-strong bg-surface text-ink outline-none focus:border-accent"
+          />
+          <Button variant="secondary" onClick={saveName} disabled={!name.trim() || name.trim() === saved || nameState === 'saving'}>{nameState === 'saving' ? 'Saving' : 'Save'}</Button>
+        </span>
+        {nameState === 'saved' && <span className="block text-[13px] text-accent font-semibold mt-1">Saved</span>}
+        {nameState === 'error' && <span role="alert" className="block text-[13px] text-bad font-semibold mt-1">Couldn't save your name. Try again.</span>}
+      </label>
       <p className="text-sm font-semibold text-ink mt-5 mb-2">Coaching</p>
       <button onClick={() => setQuestionsOpen(true)} className="w-full flex items-center gap-3 px-4 py-3 rounded-[16px] bg-surface-2 text-left hover:brightness-95">
         <ListChecks size={18} className="text-muted shrink-0" />
@@ -199,7 +235,7 @@ export default function CoachShell({ user }) {
         />
       </div>
 
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} name={name} email={email} onSignOut={signOut} />
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} userId={user?.id} email={email} onSignOut={signOut} />
     </div>
   )
 }

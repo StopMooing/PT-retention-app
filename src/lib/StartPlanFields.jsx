@@ -49,8 +49,9 @@ const formatLong = (d) => parseDay(d).toLocaleDateString('en-AU', { weekday: 'sh
 export default function StartPlanFields({ dayCount, weeks, onWeeks = null, startDate, onStartDate, trainingDays, onTrainingDays, today = toLocalDateStr(), minDate = today, pastNote = null }) {
   const need = requiredDays(dayCount)
   const nextMonday = isoWeekday(today) === 1 ? addDays(today, 7) : defaultStartDate(today)
-  const thisMonday = isoWeekday(today) === 1 ? [] : [['This Monday', mondayOf(today)]]
-  const quick = [...thisMonday, ['Today', today], ['Tomorrow', addDays(today, 1)], ['Next Monday', nextMonday]]
+  // Monday just gone lines the program up with this week (sessions already past aren't missed).
+  const thisMonday = isoWeekday(today) === 1 ? [] : [['Start of this week', mondayOf(today)]]
+  const quick = [['Today', today], ['Next Monday', nextMonday], ...thisMonday]
     .filter(([, d], i, all) => (!minDate || d >= minDate) && all.findIndex(([, x]) => x === d) === i)
   const picked = trainingDays.length
   const ready = planReady({ dayCount, startDate, trainingDays, minDate })

@@ -22,8 +22,8 @@ import CopyDaysSheet from './coach/CopyDaysSheet'
 const NEW_TYPES = [
   { value: 'coaching', label: 'Coaching program', hint: 'Built for you to assign to clients. Each client gets their own copy.' },
   { value: 'coach_workout', label: 'Workout', hint: 'A single session for your Workouts. Add it to any client program, and your clients can add it as an extra day.' },
-  { value: 'program', label: 'On-demand program', hint: 'A multi-day plan every member can start.', publish: true },
-  { value: 'workout', label: 'On-demand workout', hint: 'A single session every member can start.', publish: true },
+  { value: 'program', label: 'On-demand program', hint: 'A multi-day plan anyone on the app can start.', publish: true },
+  { value: 'workout', label: 'On-demand workout', hint: 'A single session anyone on the app can start.', publish: true },
 ]
 const EMPTY_NEW_PROGRAM = { name: '', description: '', type: 'coaching' }
 
@@ -655,11 +655,12 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
     <Sheet open={sheet === 'editProgram'} onClose={() => setSheet(null)} title="Edit">
       <form onSubmit={handleUpdateProgram} className="flex flex-col gap-4">
         <Field label="Name" required value={editProgram.name} onChange={e => setEditProgram(p => ({ ...p, name: e.target.value }))} />
-        <TextArea label="What is it for? (optional)" rows={2} value={editProgram.description} onChange={e => setEditProgram(p => ({ ...p, description: e.target.value }))} />
+        <TextArea label="What is it for? (optional)" rows={4} value={editProgram.description} onChange={e => setEditProgram(p => ({ ...p, description: e.target.value }))} />
         <Button type="submit" size="lg" block disabled={savingEdits || !editProgram.name.trim()}>{savingEdits ? 'Saving...' : 'Save'}</Button>
-        <Button type="button" variant="danger" block onClick={handleDeleteProgram} disabled={savingEdits}>
-          <Trash2 size={18} /> Delete
-        </Button>
+        {/* Deleting is rare and can't be undone: a quiet link, well away from Save. */}
+        <button type="button" onClick={handleDeleteProgram} disabled={savingEdits} className="self-center mt-2 h-10 px-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-bad hover:underline underline-offset-2">
+          <Trash2 size={15} /> Delete this {selectedProgram && isSingleWorkout(selectedProgram) ? 'workout' : 'program'}
+        </button>
       </form>
     </Sheet>
   )
@@ -816,10 +817,10 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
             <Icon size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[17px] leading-snug font-bold text-ink line-clamp-2">{program.name}</span>
-            {program.description && <span className="block text-[13px] text-muted line-clamp-2">{program.description}</span>}
+            <span className="text-[17px] leading-snug font-bold text-ink line-clamp-2">{program.name}</span>
+            {program.description && <span className="text-[13px] text-muted line-clamp-2">{program.description}</span>}
             <span className="flex flex-wrap items-center gap-2 mt-0.5">
-              <span className="text-[13px] text-muted">{single ? 'Single workout' : daysLine(program)}</span>
+              <span className="text-[13px] text-muted">{single ? (program.description ? '' : 'One session') : daysLine(program)}</span>
               {inUse[program.id] > 0 && <Chip tone="accent">{plural(inUse[program.id], 'client')}</Chip>}
             </span>
           </span>
@@ -838,7 +839,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
 
     return (
       <div className="flex flex-col gap-6">
-        <PageTitle title="Programs" action={showLibrary ? (canPublish ? newButton('New') : null) : newButton(listView === 'workouts' ? 'New workout' : 'New program')} />
+        <PageTitle title="Programs" action={showLibrary ? (canPublish ? newButton('New program') : null) : newButton(listView === 'workouts' ? 'New workout' : 'New program')} />
         <Segmented
           className="max-w-[480px] -mt-2"
           value={listView}
@@ -869,8 +870,8 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
                 <span className="block text-[14px] text-muted mt-0.5">
                   {plural(libPrograms.length, 'program')}{libWorkouts.length ? ` and ${plural(libWorkouts.length, 'single workout')}` : ''}, beginner to advanced.{' '}
                   {canPublish
-                    ? 'You made these: members without a coach can start them in the app, and every coach can assign them.'
-                    : 'Assign one to a client as it is, or copy it into your programs to change it. Members without a coach can also start these themselves in the app.'}
+                    ? 'You made these: anyone on the app without a coach can start them, and every coach can assign them.'
+                    : 'Assign one to a client as it is, or copy it into your programs to change it. Anyone on the app without a coach can also start these themselves.'}
                   {libInUse > 0 && ` ${plural(libInUse, 'client')} of yours ${libInUse === 1 ? 'is' : 'are'} on one now.`}
                 </span>
               </span>
@@ -1071,13 +1072,13 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold text-ink">On demand</span>
-            <span className="block text-[13px] text-muted">Every member can see and start this.</span>
+            <span className="block text-[13px] text-muted">Every client can see and start this in their app.</span>
           </span>
           <Toggle
             checked={!!selectedProgram.is_on_demand}
             onChange={handleToggleOnDemand}
             disabled={savingOnDemand}
-            label="On demand: every member can see and start this"
+            label="On demand: every client can see and start this"
           />
         </Card>
       )}
@@ -1137,7 +1138,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
           {!single && !readOnly && (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={openNewDay}>
-                <Plus size={18} /> Add day to week {shownWeek}
+                <Plus size={18} /> {weeks > 1 ? `Add day to week ${shownWeek}` : 'Add a session'}
               </Button>
               <Button variant="secondary" onClick={openWorkoutPicker}>
                 <PlayCircle size={18} /> Add from workouts

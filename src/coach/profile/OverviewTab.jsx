@@ -66,7 +66,7 @@ function LatestCheckin({ checkins, client, onOpenTab }) {
         <span className="min-w-0">
           <span className="block text-[15px] font-bold text-ink">{owed ? 'Weekly check-in waiting for your reply' : 'Weekly check-in, replied'}</span>
           <span className="block text-[13px] text-muted">{relativeDay(dayOf(ci.submitted_at))}{scores ? ` · ${scores}` : ''}</span>
-          {note && <span className="block text-[14px] text-ink mt-1 line-clamp-2">"{note}"</span>}
+          {note && <span className="text-[14px] text-ink mt-1 line-clamp-2">"{note}"</span>}
         </span>
       </span>
       <Button size="sm" variant={owed ? 'primary' : 'secondary'} onClick={() => onOpenTab('checkins')}>{owed ? 'Reply' : 'Check-ins'}</Button>

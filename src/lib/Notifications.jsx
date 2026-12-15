@@ -123,7 +123,8 @@ export function NotificationsSheet({ open, onClose, role, items, onOpenItem, sta
       open
       onClose={onClose}
       title={view === 'settings' ? 'Notification settings' : 'Notifications'}
-      actions={view === 'list'
+      // Opened straight to settings (from Profile or You): no list to go back to, just close.
+      actions={startOnSettings ? null : view === 'list'
         ? <button onClick={() => setView('settings')} aria-label="Notification settings" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2"><Settings2 size={18} /></button>
         : <button onClick={() => setView('list')} aria-label="Back to notifications" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2"><ChevronLeft size={20} /></button>}
     >
@@ -143,7 +144,7 @@ export function NotificationsSheet({ open, onClose, role, items, onOpenItem, sta
                   <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read_at ? 'bg-transparent' : 'bg-accent'}`} />
                   <span className="flex-1 min-w-0">
                     <span className={`block text-[15px] text-ink ${n.read_at ? 'font-semibold' : 'font-bold'}`}>{n.title}</span>
-                    {n.body && <span className="block text-[14px] text-muted line-clamp-2">{n.body}</span>}
+                    {n.body && <span className="text-[14px] text-muted line-clamp-2">{n.body}</span>}
                     <span className="block text-[12px] text-faint mt-0.5">{ago(n.created_at)}</span>
                   </span>
                 </button>

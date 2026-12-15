@@ -414,7 +414,7 @@ export default function HabitTracker() {
                   <HabitGridRow key={habit.id} habit={habit} days={days} isDone={isDone} onToggleToday={() => handleToggleComplete(habit)} />
                 ))}
               </div>
-              <p className="text-[12px] text-faint mt-3 px-1">Tap today's circle to tick a habit off for your client.</p>
+              <p className="text-[12px] text-faint mt-3 px-1">Tap a circle to log it for {selectedClient ? selectedClient.full_name.split(' ')[0] : 'your client'}, if they told you they did it.</p>
             </Card>
           </div>
 
@@ -442,6 +442,8 @@ export default function HabitTracker() {
                           {best > 1 && <Chip>Best {best} days</Chip>}
                           <Chip>{monthCount} in 30 days</Chip>
                         </div>
+                        {/* Made before water moved to Nutrition targets: say so, so it isn't tracked twice. */}
+                        {isWaterHabit(habit.name) && <p className="text-[12px] text-warn mt-1.5">{WATER_NOTE} You can remove this habit.</p>}
                       </div>
                       <ConfirmRemove icon={Trash2} label={`Remove ${habit.name}`} onConfirm={() => handleDeleteHabit(habit)} />
                     </li>

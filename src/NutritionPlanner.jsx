@@ -860,7 +860,7 @@ export default function NutritionPlanner() {
                   </span>
                   <span>
                     <span className="block text-[17px] font-bold text-ink leading-snug">{t.name}</span>
-                    {t.description && <span className="block text-[13px] text-muted mt-1 line-clamp-2">{t.description}</span>}
+                    {t.description && <span className="text-[13px] text-muted mt-1 line-clamp-2">{t.description}</span>}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold tabular-nums mt-auto">
                     <span style={{ color: "var(--kcal)" }}>{fmt(t.total_calories)} kcal</span>

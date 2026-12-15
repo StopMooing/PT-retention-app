@@ -307,6 +307,7 @@ export default function ExerciseLibrary({ user }) {
   const [videoIds, setVideoIds] = useState(() => new Set()) // exercises you have a video for
   const [libraryIds, setLibraryIds] = useState(() => new Set()) // exercises with a library video
   const [noVideo, setNoVideo] = useState(false)
+  const [onlyMine, setOnlyMine] = useState(false) // just the exercises you added
   const [toast, showToast] = useToast()
 
   useEffect(() => { fetchMyVideoIds(user.id).then(setVideoIds) }, [user.id])
@@ -330,7 +331,8 @@ export default function ExerciseLibrary({ user }) {
   const filtered = searchExercises(exercises
     .filter(e => filter === 'All' || e.muscle_group === filter)
     .filter(e => !equipmentFilter || e.equipment === equipmentFilter)
-    .filter(e => !noVideo || !hasVideo(e.id)), search)
+    .filter(e => !noVideo || !hasVideo(e.id))
+    .filter(e => !onlyMine || (!e.is_global && e.created_by === user.id)), search)
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -369,7 +371,7 @@ export default function ExerciseLibrary({ user }) {
   // Fixed groups first, then any other group found in the data (e.g. Hamstrings).
   const muscleOptions = [...MUSCLE_GROUPS, ...[...new Set(exercises.map(e => e.muscle_group).filter(g => g && !MUSCLE_GROUPS.includes(g)))].sort()]
   const customCount = exercises.filter(e => !e.is_global && e.created_by === user.id).length
-  const filtering = search || filter !== 'All' || equipmentFilter || noVideo
+  const filtering = search || filter !== 'All' || equipmentFilter || noVideo || onlyMine
 
   return (
     <div className="flex flex-col gap-5">
@@ -396,6 +398,16 @@ export default function ExerciseLibrary({ user }) {
           >
             <PlayCircle size={15} /> No video
           </button>
+          {customCount > 0 && (
+            <button
+              type="button"
+              aria-pressed={onlyMine}
+              onClick={() => { setOnlyMine(!onlyMine); setLimit(60) }}
+              className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-bold whitespace-nowrap border transition-colors ${onlyMine ? 'bg-accent text-on-accent border-accent' : 'bg-surface text-muted border-line hover:text-ink'}`}
+            >
+              Yours {customCount}
+            </button>
+          )}
           <span className="w-px h-6 mt-1.5 bg-line shrink-0" aria-hidden="true" />
           <FilterChips className="flex-1 min-w-0" options={muscleOptions} value={filter} onChange={(v) => { setFilter(v); setLimit(60) }} />
         </div>
