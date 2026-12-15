@@ -1,5 +1,5 @@
 // Usage: node shoot.cjs <plan.json>
-// plan: [{ role, path, out, width?, height?, full?, theme?, steps?: [ {click:'text'} | {wait:ms} | {fill:[selector,value]} | {css: selector-click} ] }]
+// plan: [{ role, path, out, width?, height?, full?, theme?, steps?: [ {click:'text'} | {wait:ms} | {fill:[selector,value]} | {css: selector-click} | {select:[selector,index]} ] }]
 const { chromium } = require('playwright')
 const { install } = require('./mock.cjs')
 const plan = require(require('path').resolve(process.argv[2]))
@@ -23,6 +23,7 @@ const BASE = process.env.BASE || 'http://localhost:4173'
         if (s.click) await page.getByText(s.click, { exact: s.exact ?? false }).first().click({ timeout: 3000 })
         if (s.css) await page.locator(s.css).first().click({ timeout: 3000 })
         if (s.fill) await page.locator(s.fill[0]).first().fill(s.fill[1])
+        if (s.select) await page.locator(s.select[0]).first().selectOption({ index: s.select[1] })
         if (s.scroll) await page.mouse.wheel(0, s.scroll)
         await page.waitForTimeout(s.wait || 700)
       } catch (e) { errors.push('STEP ' + JSON.stringify(s) + ' ' + e.message.split('\n')[0]) }

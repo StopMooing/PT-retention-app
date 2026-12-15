@@ -191,6 +191,28 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
         }
         return json(200, next)
       }
+      // Chosen sessions copied to the end of a week of another program (same rules as the
+      // database function): weights stay behind unless p_keep_weights.
+      if (fn === 'copy_days') {
+        const { p_target, p_week = 1, p_days = [], p_keep_weights = false } = b
+        let next = Math.max(0, ...db.program_workouts.filter((w) => w.program_id === p_target && (w.week_number ?? 1) === (p_week ?? 1)).map((w) => w.day_number ?? 0))
+        let added = 0
+        for (const id of p_days) {
+          const d = db.program_workouts.find((w) => w.id === id)
+          if (!d) continue
+          const nd = { ...d, id: uid(), program_id: p_target, day_number: ++next, week_number: p_week ?? 1, created_at: new Date().toISOString() }
+          db.program_workouts.push(nd)
+          for (const we of db.workout_exercises.filter((x) => x.program_workout_id === d.id)) {
+            const ne = { ...we, id: uid(), program_workout_id: nd.id }
+            db.workout_exercises.push(ne)
+            for (const st of (db.workout_exercise_sets || []).filter((x) => x.workout_exercise_id === we.id)) db.workout_exercise_sets.push({ ...st, id: uid(), workout_exercise_id: ne.id, weight_kg: p_keep_weights ? st.weight_kg : null })
+            db.workout_exercise_week_sets ||= []
+            for (const st of db.workout_exercise_week_sets.filter((x) => x.workout_exercise_id === we.id)) db.workout_exercise_week_sets.push({ ...st, id: uid(), workout_exercise_id: ne.id, weight_kg: p_keep_weights ? st.weight_kg : null })
+          }
+          added++
+        }
+        return json(200, added)
+      }
       if (fn === 'copy_program' || fn === 'copy_program_for_client') {
         const src = db.programs.find((p) => p.id === b.p_program)
         if (!src) return json(400, { message: 'not_found' })

@@ -99,3 +99,56 @@ export async function assignBlock({ clientId, sourceId = null, name = null, star
   if (error) console.error('assign_block', error)
   return { data: data ?? null, error }
 }
+
+// Copied from another client with "Keep their weights" off: every weight target in the
+// program goes empty (sets, reps, rest and RPE stay), so one client's kilos are not handed to
+// another. Returns { error }.
+export async function clearProgramWeights(programId) {
+  const { data: days } = await supabase.from('program_workouts').select('id').eq('program_id', programId)
+  const dayIds = (days ?? []).map((d) => d.id)
+  if (!dayIds.length) return { error: null }
+  const { data: exs } = await supabase.from('workout_exercises').select('id').in('program_workout_id', dayIds)
+  const exIds = (exs ?? []).map((e) => e.id)
+  if (!exIds.length) return { error: null }
+  const [a, b] = await Promise.all([
+    supabase.from('workout_exercise_sets').update({ weight_kg: null }).in('workout_exercise_id', exIds),
+    supabase.from('workout_exercise_week_sets').update({ weight_kg: null }).in('workout_exercise_id', exIds),
+  ])
+  const error = a.error || b.error
+  if (error) console.error('Clear weights error:', error)
+  return { error }
+}
+
+// Chosen sessions from another program (a partner's, say) added to the end of a week of the
+// program being built (copy_days). Returns { data: how many were added, error }.
+export async function copyDaysInto(targetProgramId, week, dayIds, keepWeights) {
+  const { data, error } = await supabase.rpc('copy_days', { p_target: targetProgramId, p_week: week, p_days: dayIds, p_keep_weights: !!keepWeights })
+  if (error) console.error('copy_days error:', error)
+  return { data, error }
+}
+
+// The programs a client has had, newest first, for copying from them: [{ id, name, label, start, end }].
+export async function clientPrograms(clientId) {
+  const { data, error } = await supabase.from('program_assignments')
+    .select('program_id, start_date, end_date, is_active, queued, programs(id, name)')
+    .eq('client_id', clientId).order('start_date', { ascending: false })
+  if (error) { console.error('Client programs error:', error); return [] }
+  const seen = new Set()
+  return (data ?? []).filter((a) => a.programs && !seen.has(a.program_id) && seen.add(a.program_id)).map((a) => ({
+    id: a.program_id,
+    name: a.programs.name,
+    label: a.is_active ? 'current' : a.queued ? 'up next' : 'earlier',
+    start: a.start_date,
+    end: a.end_date,
+  }))
+}
+
+// The coach's other clients who have at least one program, to copy from: [{ id, full_name }].
+export async function clientsWithPrograms(coachId, exceptClientId = null) {
+  const [{ data: people }, { data: rows }] = await Promise.all([
+    supabase.from('clients').select('id, full_name').eq('pt_id', coachId).is('archived_at', null).order('full_name'),
+    supabase.from('program_assignments').select('client_id'),
+  ])
+  const have = new Set((rows ?? []).map((r) => r.client_id))
+  return (people ?? []).filter((c) => c.id !== exceptClientId && have.has(c.id))
+}

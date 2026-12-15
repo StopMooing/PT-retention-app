@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2, TrendingUp, CalendarDays } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, ClipboardList, Dumbbell, Check, UserPlus, PlayCircle, Pencil, Copy, Sparkles, Link2, TrendingUp, CalendarDays, Users } from 'lucide-react'
 import { supabase } from './supabase'
 import { fetchAllPages } from './lib/exerciseLibrary'
 import { PageTitle, Card, Button, Chip, Sheet, EmptyState, Field, Segmented, SectionLabel } from './ui'
@@ -15,6 +15,7 @@ import WorkoutEditor from './coach/WorkoutEditor'
 import ProgressSheet from './coach/profile/ProgressSheet'
 import { assignBlock } from './lib/planWrites'
 import { fetchWorkoutLibrary, addWorkoutToProgram } from './lib/programCopy'
+import CopyDaysSheet from './coach/CopyDaysSheet'
 
 // What the "New program" sheet can build. On-demand ones only show once the database
 // has the on-demand columns (see onDemandOK below).
@@ -1102,6 +1103,7 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               <div className="flex flex-wrap justify-center gap-2">
                 <Button onClick={openNewDay}><Plus size={18} /> Add workout day</Button>
                 <Button variant="secondary" onClick={openWorkoutPicker}><PlayCircle size={18} /> Add from workouts</Button>
+                <Button variant="secondary" onClick={() => setSheet('copyFromClient')}><Users size={18} /> Copy from a client</Button>
               </div>
             }
           />
@@ -1140,6 +1142,9 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               <Button variant="secondary" onClick={openWorkoutPicker}>
                 <PlayCircle size={18} /> Add from workouts
               </Button>
+              <Button variant="secondary" onClick={() => setSheet('copyFromClient')}>
+                <Users size={18} /> Copy from a client
+              </Button>
               {weeks > 1 && shownWeek === weeks && (
                 <Button variant="ghost" onClick={handleRemoveWeek} disabled={savingEdits}>
                   <Trash2 size={18} /> Remove week {weeks}
@@ -1169,6 +1174,13 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
       )}
       {assignSheet}
       {workoutPickerSheet}
+      {selectedProgram && (
+        <CopyDaysSheet
+          open={sheet === 'copyFromClient'} onClose={() => setSheet(null)}
+          coachId={user.id} targetProgramId={selectedProgram.id} week={single ? 1 : shownWeek} excludeClientId={selectedProgram.client_id ?? null}
+          onCopied={async (n) => { await fetchWorkoutDays(selectedProgram.id); showToast(`Added ${n} ${n === 1 ? 'session' : 'sessions'}.`) }}
+        />
+      )}
       <Toast toast={toast} />
     </div>
   )

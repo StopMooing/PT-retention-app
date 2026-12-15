@@ -25,7 +25,7 @@ import EditDetailsSheet from './coach/profile/EditDetailsSheet'
 import { programPlan, planEndDate, defaultStartDate, assignmentWeeks, assignmentEndDate, blockWeekOf, daysPerWeek, trainingDaysFor, defaultTrainingDays } from './lib/schedule.js'
 import { fetchIntake } from './lib/intake'
 import { addDays } from './coach/lib'
-import { insertPlannedSessions, clearUpcoming, assignBlock } from './lib/planWrites'
+import { insertPlannedSessions, clearUpcoming, assignBlock, clearProgramWeights } from './lib/planWrites'
 import { liftBests } from './lib/exerciseLoad.js'
 import { InviteButton } from './coach/clientParts'
 import { GoalLine } from './coach/profile/AboutPanels'
@@ -565,8 +565,11 @@ export default function ClientProfile({ user }) {
   // A new program for this client (NewBlockSheet, the only way to add or change one): built
   // new, a copy of their current one or a copy of one of the coach's programs; after the
   // current program or replacing it now.
-  async function handleNewBlock({ name, sourceId, startDate, trainingDays, weeks }) {
-    return giveBlock({ sourceId, name, copy: true, startDate, trainingDays, weeks })
+  async function handleNewBlock({ name, sourceId, startDate, trainingDays, weeks, keepWeights = true }) {
+    const res = await giveBlock({ sourceId, name, copy: true, startDate, trainingDays, weeks })
+    // Copied from another client without their weights: the targets start empty.
+    if (res.ok && !keepWeights) await clearProgramWeights(res.id)
+    return res
   }
 
   // Back from building one of this client's programs in their profile. A program built from
