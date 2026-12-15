@@ -17,6 +17,7 @@ import { saveAiWorkout, saveAiMeal } from './client/aiSaves'
 import { Loading, Toast } from './client/common'
 import AIChat from './client/AIChat'
 import WorkoutPreview from './client/WorkoutPreview'
+import SessionSummary from './client/SessionSummary'
 import WorkoutLogging, { WorkoutComplete } from './client/WorkoutLogging'
 import HomeTab from './client/HomeTab'
 import TrainTab from './client/TrainTab'
@@ -109,6 +110,7 @@ export default function ClientApp() {
 
   // Workout flow
   const [previewWorkout, setPreviewWorkout] = useState(null)
+  const [summaryWorkout, setSummaryWorkout] = useState(null) // a done session's overview
   const [loggingWorkout, setLoggingWorkout] = useState(null)
   const [workoutCompleteData, setWorkoutCompleteData] = useState(null)
 
@@ -319,10 +321,11 @@ export default function ClientApp() {
     setFoodLogs([...recent, ...older])
   }, [clientId])
 
-  // A done session opens its log (to edit, never to log again); others open the preview.
+  // A done session opens its summary (Edit stats from there, never logged again); others
+  // open the preview.
   function openWorkout(sw) {
     const existing = sw?.id ? workoutLogs.find((l) => l.scheduled_workout_id === sw.id && l.completed) ?? null : null
-    if (existing) setLoggingWorkout({ ...sw, _existingLog: existing })
+    if (existing) setSummaryWorkout({ ...sw, _existingLog: existing })
     else setPreviewWorkout({ ...sw, _existingLog: null })
   }
 
@@ -457,6 +460,18 @@ export default function ClientApp() {
         coachName={coachName}
         hasCoach={!!client.pt_id}
         onDone={() => { setWorkoutCompleteData(null); setLoggingWorkout(null); goTab('home') }}
+      />
+    )
+  } else if (summaryWorkout) {
+    overlay = (
+      <SessionSummary
+        sw={summaryWorkout}
+        log={summaryWorkout._existingLog}
+        client={client}
+        eyebrow={summaryWorkout.scheduled_date ? formatDateLabel(summaryWorkout.scheduled_date) : ''}
+        title={workoutName(summaryWorkout)}
+        onBack={() => setSummaryWorkout(null)}
+        onEdit={() => { setLoggingWorkout(summaryWorkout); setSummaryWorkout(null) }}
       />
     )
   } else if (loggingWorkout) {

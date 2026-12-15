@@ -4,7 +4,7 @@
 // happen in sheets.
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
-  ChevronRight, MoreHorizontal, Plus, Sparkles, CalendarPlus, Check, Dumbbell, Bookmark, Play, Copy, Pencil,
+  ChevronRight, Plus, Sparkles, CalendarPlus, Check, Dumbbell, Bookmark, Play, Copy, Pencil,
 } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Card, Button, Segmented, Sheet, SectionLabel, Chip, Hero, Field } from '../ui'
@@ -21,6 +21,7 @@ import StartPlanFields from '../lib/StartPlanFields'
 import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, daysPerWeek, builtWeeks, builtWeekFor, clientEarliestStart } from '../lib/schedule.js'
 import { exercisesForWeek } from '../lib/setTargets.js'
 import WorkoutPreview from './WorkoutPreview'
+import WeekPlan from './WeekPlan'
 import MyProgramEditor from './MyProgramEditor'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -335,6 +336,18 @@ export default function TrainTab({
     setPickerOpen(true)
   }
 
+  // Dragged to another day in This week.
+  async function moveSession(sw, date) {
+    const { data, error } = await supabase.from('scheduled_workouts').update({ scheduled_date: date }).eq('id', sw.id).select('id')
+    if (error || !data?.length) {
+      console.error('Move workout error:', error ?? 'no row changed')
+      showToast("Couldn't move that session. Try again.", { ms: 4000 })
+      return
+    }
+    await reloadScheduledWorkouts()
+    showToast(`${workoutName(sw)} moved to ${formatShortDate(date)}`)
+  }
+
   async function handleMoveWorkout(date) {
     if (!detailSw || !date) return
     try {
@@ -611,37 +624,20 @@ export default function TrainTab({
               prevLabel="Previous week"
               nextLabel="Next week"
             />
-            {weekSessions.length > 0 ? (
-              <Card padded={false} className="overflow-hidden">
-                {weekSessions.map((sw, i) => {
-                  const done = isDone(sw, completedIds)
-                  const isToday = sw.scheduled_date === today
-                  const line = sessionStatusLine(sw, { completedIds, workoutLogs, exMap, today })
-                  const day = parseDay(sw.scheduled_date)
-                  return (
-                    <div key={sw.id} className={cx('flex items-center gap-1 pr-2', i > 0 && 'border-t border-line')}>
-                      <button onClick={() => onOpenWorkout(sw)} className="flex-1 min-w-0 text-left flex items-center gap-3.5 pl-4 pr-1 py-3.5 min-h-[68px]">
-                        <span className="w-10 shrink-0 text-center">
-                          <span className={cx('block text-[12px] font-semibold', isToday ? 'text-ink' : 'text-muted')}>{isToday ? 'Today' : day.toLocaleDateString('en-AU', { weekday: 'short' })}</span>
-                          <span className="block font-display text-[22px] leading-none text-ink tabular-nums">{day.getDate()}</span>
-                        </span>
-                        <span className="flex-1 min-w-0">
-                          <span className="block text-[16px] font-bold text-ink truncate">{workoutName(sw)}</span>
-                          {line && <span className="block text-[13px] text-muted truncate mt-0.5">{line}</span>}
-                        </span>
-                        {done && <span className="h-8 px-3 rounded-full inline-flex items-center text-[13px] font-bold bg-accent-soft text-ink shrink-0">Done</span>}
-                      </button>
-                      {!done && isToday && <Button size="sm" onClick={() => onOpenWorkout(sw)}>Start</Button>}
-                      <button onClick={() => setDetailSw(sw)} aria-label="Workout options" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 shrink-0">
-                        <MoreHorizontal size={20} />
-                      </button>
-                    </div>
-                  )
-                })}
-              </Card>
-            ) : !canAdd && (
-              <p className="text-[15px] text-muted px-1">A rest week.</p>
-            )}
+            {/* Monday to Sunday, every day shown; drag a session to the day it's done on. */}
+            <WeekPlan
+              days={days}
+              today={today}
+              earliest={earliestAdd}
+              sessionsFor={(ds) => weekSessions.filter((sw) => sw.scheduled_date === ds)}
+              isDone={(sw) => isDone(sw, completedIds)}
+              nameOf={workoutName}
+              lineOf={(sw) => (sessionStatusLine(sw, { completedIds, workoutLogs, exMap, today }) || '').replace(/^Completed( · )?/, '')}
+              onOpen={onOpenWorkout}
+              onOptions={setDetailSw}
+              onAdd={(ds) => { setSheetError(null); setPickerSelected(null); setAddDate(ds); setPickerOpen(true) }}
+              onMove={moveSession}
+            />
             {canAdd && (
               <Button variant="secondary" block onClick={openPicker}><Plus size={18} /> Add a session</Button>
             )}
