@@ -4,13 +4,15 @@
 // sees. It loads the thread, keeps messages live and marks the coach's messages read
 // while this screen is open. Only shown to clients with a coach.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, Sparkles, Dumbbell, Utensils, ClipboardCheck } from 'lucide-react'
 import { useConversation, markConversationOpened } from '../lib/messages'
 import { CheckinChatCard, DailyChatCard, ReplyLabel } from '../lib/CheckinChatCards'
 import { CoachAvatar, Loading } from './common'
 import { ChatAttachment, AttachButton, PendingAttachment } from '../lib/ChatAttachments'
 import { uploadErrorText, defaultCaption, useChatAttachment } from '../lib/chatMedia'
-import { toLocalDateStr, chatDayLabel, clockTime } from './dates'
+import { toLocalDateStr, chatDayLabel, clockTime, formatShortDate } from './dates'
+import { checkinStatus } from './metrics'
+import { Card } from '../ui'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const isCard = (it) => it?.kind === 'checkin' || it?.kind === 'daily'
@@ -26,7 +28,7 @@ function byDay(items) {
   return out
 }
 
-export default function MessagesTab({ clientId, userId, coachName, coachPhoto }) {
+export default function MessagesTab({ clientId, userId, coachName, coachPhoto, checkins, onAsk, onCheckin }) {
   const { items, loading, error, send } = useConversation({ clientId, userId, viewer: 'client' })
   // The client's latest message: 'Seen' under it once the coach has read it.
   const lastMineId = [...items].reverse().find((it) => it.kind === 'message' && it.mine)?.key ?? null
@@ -74,8 +76,10 @@ export default function MessagesTab({ clientId, userId, coachName, coachPhoto })
   }
 
   const today = toLocalDateStr()
+  const status = checkinStatus(checkins ?? [], today)
   return (
-    <div className="min-h-[calc(100vh-128px)] flex flex-col">
+    <div className="lg:grid lg:grid-cols-12 lg:gap-6 lg:px-8 lg:items-start">
+    <div className="min-h-[calc(100vh-128px)] flex flex-col lg:col-span-8">
       <header className="sticky top-0 z-20 bg-bg border-b border-line px-5 pt-[max(env(safe-area-inset-top),20px)] pb-3 flex items-center gap-3">
         <CoachAvatar name={coachName} src={coachPhoto} size={48} />
         <div className="min-w-0">
@@ -137,9 +141,9 @@ export default function MessagesTab({ clientId, userId, coachName, coachPhoto })
         <div ref={endRef} style={{ scrollMarginBottom: 150 }} />
       </div>
 
-      {/* Composer, just above the tab bar. */}
-      <div className="fixed inset-x-0 z-20" style={{ bottom: 'var(--tabbar-space)' }}>
-        <div className="max-w-[480px] mx-auto px-4 pb-2">
+      {/* Composer: just above the tab bar on phones; under the conversation on desktop. */}
+      <div className="fixed inset-x-0 z-20 bottom-[var(--tabbar-space)] lg:sticky lg:bottom-6">
+        <div className="max-w-[480px] lg:max-w-none mx-auto px-4 pb-2">
           {sendError && <p role="alert" className="text-[13px] font-semibold text-bad mb-1.5">{sendError}</p>}
           <PendingAttachment att={att} onRemove={clear} />
           <div className="flex items-end gap-1 rounded-[28px] bg-surface border border-line-strong pl-1 pr-1.5 py-1.5 shadow-[0_8px_24px_var(--shadow)]">
@@ -165,6 +169,40 @@ export default function MessagesTab({ clientId, userId, coachName, coachPhoto })
           </div>
         </div>
       </div>
+    </div>
+
+    {/* Desktop: quick help, kept apart from the coach, and when the next check-in is due. */}
+    <aside className="max-lg:hidden lg:col-span-4 lg:sticky lg:top-10 lg:mt-10 flex flex-col gap-5">
+      {onAsk && (
+        <Card className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[16px] font-bold text-ink">Ask anytime</p>
+            <p className="text-[12px] text-muted">Answers in seconds</p>
+          </div>
+          {[
+            { mode: 'workout', icon: Dumbbell, title: 'Build a workout', body: 'Tell it the time, the gear and the focus.' },
+            { mode: 'nutrition', icon: Utensils, title: 'Meal ideas', body: 'What fits what you have left today.' },
+          ].map((h) => (
+            <button key={h.mode} type="button" onClick={() => onAsk(h.mode)} className="w-full flex items-start gap-3 rounded-[18px] bg-surface-2 p-3.5 text-left hover:brightness-95 transition">
+              <span className="w-9 h-9 rounded-full bg-tan text-on-tan flex items-center justify-center shrink-0"><h.icon size={17} /></span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold text-ink">{h.title}</span>
+                <span className="block text-[13px] text-muted">{h.body}</span>
+              </span>
+            </button>
+          ))}
+          <p className="flex items-start gap-2 text-[12px] text-muted"><Sparkles size={14} className="shrink-0 mt-0.5" />Big calls still go to {name}. The helper never changes your plan.</p>
+        </Card>
+      )}
+      <Card className="!bg-tan space-y-1.5">
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-on-tan"><ClipboardCheck size={15} /> Weekly check-in</p>
+        <p className="font-display text-[26px] leading-tight text-on-tan">{status.due ? 'Due today' : `Next: ${formatShortDate(status.nextDate)}`}</p>
+        <p className="text-[13px] text-on-tan opacity-75">{status.due ? 'It is waiting on your Today screen. About a minute.' : `About a minute. ${name.charAt(0).toUpperCase() + name.slice(1)} replies here.`}</p>
+        {status.due && onCheckin && (
+          <button type="button" onClick={onCheckin} className="mt-2 h-10 px-4 rounded-full bg-hero text-on-hero text-[14px] font-bold hover:opacity-90">Go to Today</button>
+        )}
+      </Card>
+    </aside>
     </div>
   )
 }

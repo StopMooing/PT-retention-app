@@ -518,7 +518,7 @@ export default function ClientApp() {
     <div className="min-h-screen bg-bg">
       <StatusBarCover />
       {/* Redone tabs use the full desktop width; the others stay phone width until they're redone. */}
-      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${['home', 'train', 'food', 'progress'].includes(tab) ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
+      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${['home', 'train', 'food', 'progress'].includes(tab) ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : tab === 'messages' ? 'lg:max-w-[1180px] lg:pl-[var(--rail-space)]' : ''}`}>
         {tab === 'home' && (
           <HomeTab
             {...shared}
@@ -603,7 +603,7 @@ export default function ClientApp() {
           />
         )}
         {tab === 'messages' && client.pt_id && (
-          <MessagesTab clientId={client.id} userId={userId} coachName={coachName} coachPhoto={coachPhoto} />
+          <MessagesTab clientId={client.id} userId={userId} coachName={coachName} coachPhoto={coachPhoto} checkins={checkins} onAsk={setAiMode} onCheckin={() => goTab('home')} />
         )}
       </main>
 
