@@ -31,7 +31,7 @@ export default function RecentActivity({ clients, checkins, personalBests, onOpe
         .in('client_id', ids).eq('completed', true).gte('logged_at', since)
         .order('logged_at', { ascending: false }).limit(60)
         .then((r) => r.data ?? []),
-      supabase.from('daily_checkins').select('id, client_id, created_at, energy, sleep, soreness')
+      supabase.from('daily_checkins').select('id, client_id, created_at, energy, sleep, soreness, sore_spots')
         .in('client_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(40)
         .then((r) => r.data ?? []),
       supabase.from('body_weight_logs').select('id, client_id, logged_by, weight_kg, created_at')

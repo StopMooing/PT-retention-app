@@ -215,7 +215,7 @@ export async function fetchCoachName(ptId) {
 export async function fetchDailyCheckins(clientId) {
   const { data, error } = await supabase
     .from('daily_checkins')
-    .select('id, checkin_date, energy, sleep, soreness, note, created_at')
+    .select('id, checkin_date, energy, sleep, soreness, sore_spots, note, created_at')
     .eq('client_id', clientId)
     .gte('checkin_date', addDays(toLocalDateStr(), -35))
     .order('checkin_date', { ascending: false })

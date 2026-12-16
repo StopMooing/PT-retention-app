@@ -241,7 +241,7 @@ export default function ClientProfile({ user }) {
           supabase.from('workout_logs').select('*').eq('client_id', clientId).order('logged_at', { ascending: false }).limit(200),
           supabase.from('body_weight_logs').select('*').eq('client_id', clientId).order('logged_date', { ascending: true }),
           // Coaches can only read daily check-ins (no writes). Newest 60 days is plenty here.
-          supabase.from('daily_checkins').select('id, checkin_date, energy, sleep, soreness, note, created_at').eq('client_id', clientId).order('checkin_date', { ascending: false }).limit(60),
+          supabase.from('daily_checkins').select('id, checkin_date, energy, sleep, soreness, sore_spots, note, created_at').eq('client_id', clientId).order('checkin_date', { ascending: false }).limit(60),
           user?.id ? fetchUnreadCounts({ readerId: user.id, clientId }) : Promise.resolve({}),
           supabase.from('pt_notes').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
           supabase.from('personal_bests').select('id, exercise_id, pb_type, value, achieved_at, exercises(name, equipment)').eq('client_id', clientId).order('achieved_at', { ascending: false }),

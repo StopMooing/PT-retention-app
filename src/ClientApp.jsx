@@ -518,7 +518,7 @@ export default function ClientApp() {
     <div className="min-h-screen bg-bg">
       <StatusBarCover />
       {/* Redone tabs use the full desktop width; the others stay phone width until they're redone. */}
-      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${['home', 'train', 'food'].includes(tab) ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
+      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${['home', 'train', 'food', 'progress'].includes(tab) ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
         {tab === 'home' && (
           <HomeTab
             {...shared}
@@ -597,6 +597,8 @@ export default function ClientApp() {
             scheduledWorkouts={scheduledWorkouts}
             completedIds={completedIds}
             dailyCheckins={dailyCheckins}
+            setDailyCheckins={setDailyCheckins}
+            showToast={showToast}
             foodLogs={foodLogs}
           />
         )}

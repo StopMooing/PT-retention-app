@@ -6,12 +6,14 @@ import { useState, useRef } from 'react'
 import { ChevronDown, ChevronRight, X, Camera, MessageCircle, Trash2, Columns2 } from 'lucide-react'
 import PhotoCompare from '../lib/PhotoCompare'
 import { supabase } from '../supabase'
-import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented } from '../ui'
+import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented, Ring } from '../ui'
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
   weightSeries, currentWeight, weightAverage7, weightForDay, plural, liftBests, liftShown, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
+  readiness, dailyCheckinFor, weekLoad,
 } from './metrics'
+import DailyCheckinSheet from './DailyCheckinSheet'
 import { MilestonesRow, MilestoneCard, WeekRecapCard } from './Milestones'
 import LiftChartSheet from './LiftChart'
 import WeightChart from './WeightChart'
@@ -310,10 +312,90 @@ function PhotosCard({ client, progressPhotos, setProgressPhotos }) {
   )
 }
 
+/* Today, from the daily check-in: the Ready score with its tip, the three scores and kilos
+   moved this week, and any sore spots. Until today's check-in is done: the check-in. */
+function BodyToday({ daily, ready, weekKg, sessions, onCheckIn }) {
+  if (!ready) {
+    return (
+      <Card className="flex items-center gap-3">
+        <span className="flex-1 min-w-0">
+          <span className="block text-[17px] font-bold text-ink">How are you today?</span>
+          <span className="block text-[13px] text-muted mt-0.5">Three quick taps for today's Ready score.</span>
+        </span>
+        <Button size="sm" onClick={onCheckIn}>Check in</Button>
+      </Card>
+    )
+  }
+  const word = (v, low) => (low ? (v <= 2 ? 'Light' : v <= 3 ? 'Some' : 'Sore') : v <= 2 ? 'Low' : v <= 3 ? 'Okay' : 'Good')
+  const tiles = [
+    { k: 'Sleep', v: daily.sleep, of: 'of 5', note: word(daily.sleep) },
+    { k: 'Energy', v: daily.energy, of: 'of 5', note: word(daily.energy) },
+    { k: 'Soreness', v: daily.soreness, of: 'of 5', note: word(daily.soreness, true) },
+    { k: 'This week', v: weekKg.toLocaleString('en-AU'), of: 'kg moved', note: sessions > 0 ? plural(sessions, 'session') : '' },
+  ]
+  return (
+    <Card className="space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-muted">
+            Ready to train <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-tan text-on-tan text-[12px] font-bold">{ready.title.replace(/\.$/, '').split('.')[0]}</span>
+          </p>
+          <p className="mt-1.5 leading-none"><span className="font-display text-[64px] text-ink tabular-nums">{ready.score}</span><span className="text-[16px] text-muted"> / 100</span></p>
+        </div>
+        <span className="max-sm:hidden"><Ring value={ready.score / 100} size={84} stroke={9}><span className="font-display text-[24px] text-ink">{ready.score}</span></Ring></span>
+      </div>
+      <p className="text-[15px] text-muted">{ready.tip}</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        {tiles.map((t) => (
+          <div key={t.k} className="rounded-[16px] bg-surface-2 px-3.5 py-3">
+            <p className="flex items-baseline justify-between gap-2 text-[13px] text-muted"><span>{t.k}</span><span className="text-[12px] text-faint">{t.note}</span></p>
+            <p className="mt-1 leading-none"><span className="font-display text-[28px] text-ink tabular-nums">{t.v}</span><span className="text-[13px] text-muted"> {t.of}</span></p>
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={onCheckIn} className="w-full flex flex-wrap items-center gap-1.5 rounded-[16px] bg-surface-2 px-3.5 py-3 text-left hover:brightness-95 transition">
+        <span className="text-[13px] font-bold text-ink mr-1">Anything sore?</span>
+        {daily.sore_spots?.length
+          ? daily.sore_spots.map((sp) => <span key={sp} className="inline-flex items-center h-7 px-2.5 rounded-full bg-warn-soft text-warn text-[12px] font-bold">{sp}</span>)
+          : <span className="inline-flex items-center h-7 px-2.5 rounded-full bg-accent text-on-accent text-[12px] font-bold">All clear</span>}
+        <span className="ml-auto text-[12px] text-muted">Change</span>
+      </button>
+    </Card>
+  )
+}
+
+/* Kilos moved each day this week, against last week. */
+function LoadCard({ load, today }) {
+  if (load.total === 0 && load.lastTotal === 0) return null
+  const max = Math.max(1, ...load.days.map((d) => d.kg))
+  const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+  const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`)
+  return (
+    <Hero>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[15px] font-bold">Training load</p>
+        <p className="text-[13px] text-hero-muted">This week</p>
+      </div>
+      <p className="mt-2 leading-none"><span className="font-display text-[44px] tabular-nums">{load.total.toLocaleString('en-AU')}</span><span className="text-[14px] text-hero-muted"> kg</span></p>
+      {load.lastTotal > 0 && <p className="text-[13px] text-hero-muted mt-1.5">Last week {load.lastTotal.toLocaleString('en-AU')} kg over {plural(load.lastSessions, 'session')}.</p>}
+      <div className="mt-4 grid grid-cols-7 gap-1.5 items-end h-[120px]" role="img" aria-label={load.days.map((d, i) => `${letters[i]} ${d.kg} kg`).join(', ')}>
+        {load.days.map((d, i) => (
+          <div key={d.date} className="flex flex-col items-center justify-end h-full gap-1">
+            {d.kg > 0 && <span className="text-[10px] font-semibold tabular-nums">{fmt(d.kg)}</span>}
+            <span className="w-full rounded-[6px]" style={{ height: d.kg > 0 ? `${Math.max(8, (d.kg / max) * 80)}px` : '4px', backgroundColor: d.kg > 0 ? 'var(--tan)' : 'var(--hero-track)' }} />
+            <span className={`text-[11px] ${d.date === today ? 'font-bold text-on-hero' : 'text-hero-muted'}`}>{letters[i]}</span>
+          </div>
+        ))}
+      </div>
+    </Hero>
+  )
+}
+
 const VIEWS = [{ value: 'body', label: 'Body' }, { value: 'strength', label: 'Strength' }, { value: 'history', label: 'History' }]
 
-export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds, dailyCheckins = [], foodLogs = [] }) {
+export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds, dailyCheckins = [], setDailyCheckins, foodLogs = [], showToast }) {
   const [view, setView] = useState('body')
+  const [dailyOpen, setDailyOpen] = useState(false)
   const [showAllLifts, setShowAllLifts] = useState(false)
   const [chartLift, setChartLift] = useState(null)
   const [showAllCheckins, setShowAllCheckins] = useState(false)
@@ -325,14 +407,24 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
   const newMilestone = recentMilestone(ms, 7, today)
   const recap = weekRecap({ workoutLogs, personalBests: strength.personalBests, dailyCheckins, foodLogs, today })
   const next = nextSession(scheduledWorkouts, completedIds, today)
+  const todaysDaily = dailyCheckinFor(dailyCheckins, today)
+  const ready = readiness(todaysDaily)
+  const load = weekLoad(workoutLogs, today)
+  const sessionsThisWeek = workoutLogs.filter((l) => l.completed !== false && l.logged_at && toLocalDateStr(new Date(l.logged_at)) >= load.days[0].date).length
 
   return (
-    <div className="px-4 pt-[max(env(safe-area-inset-top),24px)] space-y-5">
-      <h1 className="font-display text-[40px] leading-none text-ink px-1">Progress</h1>
+    <div className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),24px)] md:pt-10 space-y-5">
+      <h1 className="font-display text-[40px] md:text-[48px] leading-none text-ink px-1">Progress</h1>
 
-      <WeekRecapCard recap={recap} next={next} />
-      {newMilestone && <MilestoneCard ms={ms} recent={newMilestone} />}
+      {/* Phones: one column in this order. Desktop: today and the views on the left; load,
+          the week recap and milestones on the right. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start">
+      <div className="contents lg:flex lg:flex-col lg:gap-5 lg:col-span-8 min-w-0">
+      <div className="order-1 lg:order-none">
+        <BodyToday daily={todaysDaily} ready={ready} weekKg={load.total} sessions={sessionsThisWeek} onCheckIn={() => setDailyOpen(true)} />
+      </div>
 
+      <div className="order-5 lg:order-none space-y-5">
       <Segmented value={view} onChange={setView} options={VIEWS} />
 
       {view === 'body' && (
@@ -414,6 +506,27 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
           )}
         </section>
       )}
+      </div>
+      </div>
+
+      <div className="contents lg:flex lg:flex-col lg:gap-5 lg:col-span-4 min-w-0">
+        <div className="order-2 lg:order-none empty:hidden"><LoadCard load={load} today={today} /></div>
+        <div className="order-3 lg:order-none empty:hidden"><WeekRecapCard recap={recap} next={next} /></div>
+        {newMilestone && <div className="order-4 lg:order-none"><MilestoneCard ms={ms} recent={newMilestone} /></div>}
+      </div>
+      </div>
+
+      <DailyCheckinSheet
+        open={dailyOpen}
+        onClose={() => setDailyOpen(false)}
+        client={client}
+        existing={todaysDaily}
+        onSaved={(row) => {
+          setDailyCheckins?.((prev) => [row, ...prev.filter((d) => d.checkin_date !== row.checkin_date)])
+          setDailyOpen(false)
+          showToast?.(todaysDaily ? 'Updated for today' : 'Nice one. Logged for today.')
+        }}
+      />
     </div>
   )
 }

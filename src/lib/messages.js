@@ -159,7 +159,7 @@ export function useThread({ clientId, userId, active = true }) {
 /* ---------- Check-ins in the chat ---------- */
 
 const CHECKIN_COLS = 'id, client_id, submitted_at, training_score, energy_score, mood_score, notes, blocker, answers, coach_reply, replied_at'
-const DAILY_COLS = 'id, client_id, checkin_date, energy, sleep, soreness, note, created_at'
+const DAILY_COLS = 'id, client_id, checkin_date, energy, sleep, soreness, sore_spots, note, created_at'
 const EMPTY_NOTE = ['none', 'n/a', 'na', 'nil', 'no', '-', 'nothing']
 
 // What the client wrote on a weekly check-in (blocker, else notes), or '' when they
@@ -181,6 +181,7 @@ export function dailyLine(d) {
   return [['energy', 'Energy'], ['sleep', 'Sleep'], ['soreness', 'Soreness']]
     .filter(([k]) => d?.[k] != null)
     .map(([k, label]) => `${label} ${d[k]}`)
+    .concat(d?.sore_spots?.length ? [`Sore: ${d.sore_spots.join(', ').toLowerCase()}`] : [])
     .join(' · ')
 }
 

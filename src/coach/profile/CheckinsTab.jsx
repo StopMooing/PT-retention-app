@@ -134,6 +134,9 @@ function Daily({ dailyCheckins, client }) {
                   {s.label} {d[s.key]}
                 </span>
               ))}
+              {d.sore_spots?.length > 0 && (
+                <span className="inline-flex items-center h-7 px-2.5 rounded-full text-xs font-bold bg-warn-soft text-warn">Sore: {d.sore_spots.join(', ').toLowerCase()}</span>
+              )}
             </div>
           </div>
           {d.note?.trim() && <p className="mt-2.5 text-[15px] text-ink leading-relaxed bg-surface-2 rounded-[14px] px-4 py-3 whitespace-pre-wrap">{d.note}</p>}

@@ -399,6 +399,10 @@ export function weekSoFar({ workoutLogs, personalBests, today = toLocalDateStr()
   return { kg, bests }
 }
 
+// Where it hurts, for "Anything sore?" on the daily check-in (daily_checkins.sore_spots).
+// The client's screens and the coach's read from this one list.
+export const SORE_SPOTS = ['Neck', 'Shoulders', 'Back', 'Arms', 'Hips', 'Legs', 'Knees', 'Feet']
+
 // Today's daily check-in ("How are you today?"), or null.
 export function dailyCheckinFor(dailyCheckins, dateStr = toLocalDateStr()) {
   return (dailyCheckins ?? []).find((d) => d.checkin_date === dateStr) ?? null
@@ -604,4 +608,17 @@ export function targetShort(ex) {
   if (kg.length === 1) out += ` at ${kg[0]} kg`
   else if (rpe.length === 1) out += ` at RPE ${rpe[0]}`
   return out
+}
+
+// Training load: kilos moved on each day this week (Monday to Sunday) from finished
+// sessions, and last week's total and session count to compare with.
+export function weekLoad(workoutLogs, today = toLocalDateStr()) {
+  const monday = mondayOf(today)
+  const lastMonday = addDays(monday, -7)
+  const done = (workoutLogs ?? []).filter((l) => l.completed !== false && l.logged_at)
+  const dayOf = (l) => toLocalDateStr(new Date(l.logged_at))
+  const kgOf = (l) => parseFloat(l.total_volume_kg) || 0
+  const days = weekDays(monday).map((d) => ({ date: d, kg: Math.round(done.filter((l) => dayOf(l) === d).reduce((t, l) => t + kgOf(l), 0)) }))
+  const last = done.filter((l) => dayOf(l) >= lastMonday && dayOf(l) < monday)
+  return { days, total: days.reduce((t, d) => t + d.kg, 0), lastTotal: Math.round(last.reduce((t, l) => t + kgOf(l), 0)), lastSessions: last.length }
 }
