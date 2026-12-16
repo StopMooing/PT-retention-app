@@ -212,25 +212,31 @@ function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onLog, onAddW
   )
 }
 
-/* Body weight: the same number, change and chart as the Progress tab (its default range). */
+/* Body weight: the Progress tab's dark weight block (same number, change, chart and colours,
+   its default range), without the range switch. Tapping the header opens Progress. */
 function WeightCard({ weightLogs, today, onOpen }) {
   const wo = weightOverview(weightLogs, today)
   if (!wo) return null
   const d = wo.latest.date
   const when = d === today ? 'today' : d === addDays(today, -1) ? 'yesterday' : formatShortDate(d)
-  const change = wo.change !== 0 ? ` ${wo.change < 0 ? 'Down' : 'Up'} ${fmtKg(Math.abs(wo.change))} kg since ${formatShortDate(wo.from)}.` : ''
   return (
-    <Card>
-      <CardHead title={wo.avg !== null ? 'Body weight, 7 day average' : 'Body weight'} onClick={onOpen} />
-      <p className="leading-none">
-        <span className="font-display text-[40px] text-ink tabular-nums">{fmtKg(wo.shown)}</span>
-        <span className="text-[15px] text-muted"> kg</span>
-      </p>
-      <p className="text-[13px] text-muted mt-1.5">
-        {wo.avg !== null ? `Latest ${fmtKg(wo.latest.weight)} kg, ${when}.` : `Weighed in ${when}.`}{change}
-      </p>
-      {wo.series.length >= 2 && <div className="mt-3"><WeightChart series={wo.series} /></div>}
-    </Card>
+    <Hero>
+      <button type="button" onClick={onOpen} className="w-full flex items-end justify-between gap-3 text-left">
+        <span className="min-w-0">
+          <span className="flex items-center gap-1 text-[13px] font-semibold text-hero-muted">
+            {wo.avg !== null ? 'Body weight, 7 day average' : 'Body weight'}<ChevronRight size={15} className="opacity-70" />
+          </span>
+          <span className="block font-display text-[48px] leading-none tabular-nums mt-1">{fmtKg(wo.shown)}<span className="text-[20px]"> kg</span></span>
+          <span className="block text-[13px] text-hero-muted mt-1.5 tabular-nums">{wo.avg !== null ? `Latest ${fmtKg(wo.latest.weight)} kg, ${when}` : `Weighed in ${when}`}</span>
+        </span>
+        {wo.change !== 0 && (
+          <span className="text-[13px] font-semibold text-right text-hero-muted mb-1.5 shrink-0">
+            {wo.change < 0 ? 'Down' : 'Up'} {fmtKg(Math.abs(wo.change))} kg<br />since {formatShortDate(wo.from)}
+          </span>
+        )}
+      </button>
+      {wo.series.length >= 2 && <div className="mt-3"><WeightChart series={wo.series} onHero /></div>}
+    </Hero>
   )
 }
 

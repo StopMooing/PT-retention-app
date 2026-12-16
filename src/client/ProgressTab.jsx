@@ -93,9 +93,11 @@ function WeightCard({ client, weightLogs, setWeightLogs }) {
             <div className="min-w-0">
               <p className="text-[13px] font-semibold text-hero-muted">{avg !== null ? 'Body weight, 7 day average' : 'Body weight'}</p>
               <p className="font-display text-[48px] leading-none tabular-nums mt-1">{fmtKg(avg ?? current)}<span className="text-[20px]"> kg</span></p>
-              {avg !== null && weightLogs[0] && (
-                <p className="text-[13px] text-hero-muted mt-1.5 tabular-nums">Latest {fmtKg(weightLogs[0].weight_kg)} kg, {weightLogs[0].logged_date === today ? 'today' : formatShortDate(weightLogs[0].logged_date)}</p>
-              )}
+              {wo && (() => {
+                const d = wo.latest.date
+                const when = d === today ? 'today' : d === addDays(today, -1) ? 'yesterday' : formatShortDate(d)
+                return <p className="text-[13px] text-hero-muted mt-1.5 tabular-nums">{avg !== null ? `Latest ${fmtKg(wo.latest.weight)} kg, ${when}` : `Weighed in ${when}`}</p>
+              })()}
             </div>
             {change !== 0 && (
               <p className="text-[13px] font-semibold text-right text-hero-muted mb-1.5">
