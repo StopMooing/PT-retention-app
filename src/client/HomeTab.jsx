@@ -9,12 +9,13 @@ import { useState } from 'react'
 import { ChevronRight, ChevronLeft, Check, Pencil, ClipboardCheck, Plus } from 'lucide-react'
 import { Card, Button, Avatar, Sheet, Hero, Ring } from '../ui'
 import AddFoodSheet from './AddFoodSheet'
+import WeightChart from './WeightChart'
 import NotificationBell from '../lib/Notifications'
 import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatShortDate, formatDateLabel, addDays, daysBetween } from './dates'
 import {
   isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
   logsForDate, foodTotals, nutritionTargetsFor, fmtLitres, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
-  readiness, weekSoFar, currentWeight, weightChange, weightSeries, fmtKg, programProgress,
+  readiness, weekSoFar, weightChange, weightOverview, fmtKg, programProgress,
 } from './metrics'
 import { addWater } from './data'
 import IntakeCard from './IntakeCard'
@@ -211,43 +212,25 @@ function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onLog, onAddW
   )
 }
 
-/* Body weight: the latest weigh-in, the change over the last month, and a small line. */
+/* Body weight: the same number, change and chart as the Progress tab (its default range). */
 function WeightCard({ weightLogs, today, onOpen }) {
-  const kg = currentWeight(weightLogs)
-  if (kg == null) return null
-  const series = weightSeries(weightLogs).filter((p) => p.date >= addDays(today, -60))
-  const ch = weightChange(weightLogs, 30, today)
-  const latest = series[series.length - 1]?.date
-  const when = latest === today ? 'today' : latest === addDays(today, -1) ? 'yesterday' : latest ? formatShortDate(latest) : ''
+  const wo = weightOverview(weightLogs, today)
+  if (!wo) return null
+  const d = wo.latest.date
+  const when = d === today ? 'today' : d === addDays(today, -1) ? 'yesterday' : formatShortDate(d)
+  const change = wo.change !== 0 ? ` ${wo.change < 0 ? 'Down' : 'Up'} ${fmtKg(Math.abs(wo.change))} kg since ${formatShortDate(wo.from)}.` : ''
   return (
     <Card>
-      <CardHead title="Body weight" onClick={onOpen} />
+      <CardHead title={wo.avg !== null ? 'Body weight, 7 day average' : 'Body weight'} onClick={onOpen} />
       <p className="leading-none">
-        <span className="font-display text-[40px] text-ink tabular-nums">{fmtKg(kg)}</span>
+        <span className="font-display text-[40px] text-ink tabular-nums">{fmtKg(wo.shown)}</span>
         <span className="text-[15px] text-muted"> kg</span>
       </p>
       <p className="text-[13px] text-muted mt-1.5">
-        Weighed in {when}{ch && ch.change !== 0 ? `. ${ch.change < 0 ? 'Down' : 'Up'} ${fmtKg(Math.abs(ch.change))} kg since ${formatShortDate(ch.from)}.` : '.'}
+        {wo.avg !== null ? `Latest ${fmtKg(wo.latest.weight)} kg, ${when}.` : `Weighed in ${when}.`}{change}
       </p>
-      {series.length >= 2 && <div className="mt-3"><Spark values={series.map((p) => p.weight)} /></div>}
+      {wo.series.length >= 2 && <div className="mt-3"><WeightChart series={wo.series} /></div>}
     </Card>
-  )
-}
-
-function Spark({ values, w = 280, h = 44 }) {
-  const lo = Math.min(...values)
-  const hi = Math.max(...values)
-  const rng = hi - lo || 1
-  const pts = values.map((v, i) => [4 + (i * (w - 8)) / (values.length - 1), h - 6 - ((v - lo) / rng) * (h - 12)])
-  const [x, y] = pts[pts.length - 1]
-  // The line stretches to the card's width; the dot is drawn on top so it stays round.
-  return (
-    <div className="relative" style={{ height: h }} aria-hidden="true">
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" className="block">
-        <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="absolute w-[9px] h-[9px] -ml-[4.5px] -mt-[4.5px] rounded-full" style={{ left: `${(x / w) * 100}%`, top: y, backgroundColor: 'var(--dot)' }} />
-    </div>
   )
 }
 

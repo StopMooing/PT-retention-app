@@ -247,6 +247,24 @@ export function weightAverage7(weightLogs, today = toLocalDateStr()) {
   return Math.round((recent.reduce((s, w) => s + kg(w), 0) / recent.length) * 10) / 10
 }
 
+// Everything the body weight cards show, from one place so Home and Progress always agree:
+// the 7-day average once there are 3 weigh-ins this week (else the latest), the latest
+// weigh-in, the series for the chart, and the change in the average across that range.
+// days: how far back (null for all time). Home uses Progress's default range.
+export const WEIGHT_RANGE_DAYS = 90
+export function weightOverview(weightLogs, today = toLocalDateStr(), days = WEIGHT_RANGE_DAYS) {
+  const all = weightSeries(weightLogs)
+  if (!all.length) return null
+  const from = days == null ? '' : addDays(today, -days)
+  const series = all.filter((p) => p.date >= from)
+  const avg = weightAverage7(weightLogs, today)
+  const latest = all[all.length - 1]
+  const first = series[0]
+  const last = series[series.length - 1]
+  const change = series.length >= 2 ? Math.round((last.avg - first.avg) * 10) / 10 : 0
+  return { all, series, avg, shown: avg ?? latest.weight, latest, change, from: first?.date ?? null }
+}
+
 /* ---------- Food ---------- */
 
 export function logsForDate(foodLogs, dateStr) {

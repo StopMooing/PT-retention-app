@@ -10,7 +10,7 @@ import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented, Ring } from '
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
-  weightSeries, currentWeight, weightAverage7, weightForDay, plural, liftBests, liftShown, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
+  weightOverview, WEIGHT_RANGE_DAYS, weightForDay, plural, liftBests, liftShown, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
   readiness, dailyCheckinFor, weekLoad,
 } from './metrics'
 import DailyCheckinSheet from './DailyCheckinSheet'
@@ -22,7 +22,7 @@ import Measurements from '../lib/Measurements'
 import { answersOf } from '../lib/checkinQuestions'
 
 function WeightCard({ client, weightLogs, setWeightLogs }) {
-  const [period, setPeriod] = useState('90')
+  const [period, setPeriod] = useState(String(WEIGHT_RANGE_DAYS))
   const [input, setInput] = useState('')
   const [saving, setSaving] = useState(false)
   const [updating, setUpdating] = useState(false)
@@ -33,11 +33,11 @@ function WeightCard({ client, weightLogs, setWeightLogs }) {
   const [logDate, setLogDate] = useState(today)
   const [pickDay, setPickDay] = useState(false)
 
-  const all = weightSeries(weightLogs)
-  const from = period === 'all' ? '' : addDays(today, -parseInt(period, 10))
-  const series = all.filter((p) => p.date >= from)
-  const current = currentWeight(weightLogs)
-  const avg = weightAverage7(weightLogs, today)
+  const wo = weightOverview(weightLogs, today, period === 'all' ? null : parseInt(period, 10))
+  const all = wo?.all ?? []
+  const series = wo?.series ?? []
+  const current = wo ? wo.latest.weight : null
+  const avg = wo?.avg ?? null
   const todayEntry = weightForDay(weightLogs, today)
 
   // One weigh-in a day: if the client already logged today, update that row instead of
@@ -82,8 +82,7 @@ function WeightCard({ client, weightLogs, setWeightLogs }) {
   }
 
   const first = series[0]
-  const last = series[series.length - 1]
-  const change = series.length >= 2 ? Math.round((last.avg - first.avg) * 10) / 10 : 0
+  const change = wo?.change ?? 0
   const PERIODS = [{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'all', label: 'All' }]
 
   return (
