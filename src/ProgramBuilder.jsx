@@ -823,6 +823,14 @@ export default function ProgramBuilder({ user, openProgramId = null, onExit = nu
               <span className="text-[13px] text-muted">{single ? (program.description ? '' : 'One session') : daysLine(program)}</span>
               {inUse[program.id] > 0 && <Chip tone="accent">{plural(inUse[program.id], 'client')}</Chip>}
             </span>
+            {/* The shape of a week at a glance: a filled dot per training day. */}
+            {!single && daysPerWeek(program.program_workouts ?? []) > 0 && (
+              <span className="flex gap-1 mt-2" aria-hidden="true">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <span key={i} className={`w-3.5 h-3.5 rounded-full ${i < Math.min(7, daysPerWeek(program.program_workouts ?? [])) ? 'bg-accent' : 'border border-dashed border-line-strong'}`} />
+                ))}
+              </span>
+            )}
           </span>
           <ChevronRight size={20} className="text-faint shrink-0" />
         </Card>
