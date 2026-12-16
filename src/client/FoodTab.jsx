@@ -207,6 +207,96 @@ function NutritionHero({ totals, targets, onWorkOut }) {
   )
 }
 
+/* The plate: one slice per macro, sized by its share of the day's target calories, filled
+   (by area) with what's been eaten so far. The open ring around it is calories. Needs all
+   three macro targets; NutritionHero covers the rest. */
+function Plate({ totals, targets, size }) {
+  const c = 170
+  const parts = [
+    { key: 'protein', kcal: targets.protein * 4, frac: totals.protein / targets.protein, color: 'var(--protein)' },
+    { key: 'carbs', kcal: targets.carbs * 4, frac: totals.carbs / targets.carbs, color: 'var(--carbs)' },
+    { key: 'fats', kcal: targets.fats * 9, frac: totals.fats / targets.fats, color: 'var(--fats)' },
+  ]
+  const total = parts.reduce((t, p) => t + p.kcal, 0)
+  const wedge = (r, a0, a1) => {
+    const rad = (a) => ((a - 90) * Math.PI) / 180
+    const [x0, y0] = [c + r * Math.cos(rad(a0)), c + r * Math.sin(rad(a0))]
+    const [x1, y1] = [c + r * Math.cos(rad(a1)), c + r * Math.sin(rad(a1))]
+    return `M${c},${c} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z`
+  }
+  let a = 0
+  const slices = parts.map((p) => {
+    const span = (p.kcal / total) * 360
+    const out = { ...p, a0: a + 1.5, a1: a + span - 1.5 }
+    a += span
+    return out
+  })
+  const R = 150
+  const circ = 2 * Math.PI * R
+  const arc = (circ * 320) / 360
+  const kcalFrac = Math.max(0, Math.min(1, totals.kcal / targets.kcal))
+  const dot = (-45 * Math.PI) / 180
+  return (
+    <svg width={size} height={size} viewBox="0 0 340 340" role="img" aria-label={`${Math.round(totals.kcal)} of ${targets.kcal} kcal eaten`} className="shrink-0 max-w-full h-auto">
+      <g transform={`rotate(-25 ${c} ${c})`}>
+        <circle cx={c} cy={c} r={R} fill="none" stroke="var(--surface-2)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${arc} ${circ}`} />
+        {kcalFrac > 0 && <circle cx={c} cy={c} r={R} fill="none" stroke="var(--ink)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${arc * kcalFrac} ${circ}`} />}
+      </g>
+      <circle cx={c + R * Math.cos(dot)} cy={c + R * Math.sin(dot)} r="8" fill="var(--dot)" />
+      <circle cx={c} cy={c} r="124" fill="var(--surface)" stroke="var(--line)" strokeWidth="2" />
+      <circle cx={c} cy={c} r="112" fill="var(--bg)" />
+      {slices.map((sl) => (
+        <g key={sl.key}>
+          <path d={wedge(104, sl.a0, sl.a1)} fill={sl.color} fillOpacity="0.22" />
+          {sl.frac > 0 && <path d={wedge(104 * Math.sqrt(Math.min(1, sl.frac)), sl.a0, sl.a1)} fill={sl.color} />}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function PlateCard({ totals, targets }) {
+  const n = (v) => Math.round(v).toLocaleString('en-AU')
+  const left = targets.kcal - totals.kcal
+  const pct = Math.round((totals.kcal / targets.kcal) * 100)
+  const macros = [
+    { name: 'Protein', v: totals.protein, t: targets.protein, color: 'var(--protein)' },
+    { name: 'Carbs', v: totals.carbs, t: targets.carbs, color: 'var(--carbs)' },
+    { name: 'Fats', v: totals.fats, t: targets.fats, color: 'var(--fats)' },
+  ]
+  return (
+    <Card>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <p className="leading-none">
+          <span className="font-display text-[56px] md:text-[64px] text-ink tabular-nums">{n(totals.kcal)}</span>
+          <span className="text-[16px] text-muted tabular-nums"> / {n(targets.kcal)} kcal</span>
+        </p>
+        <span className="inline-flex items-center h-8 px-3 rounded-full bg-tan text-on-tan text-[13px] font-bold tabular-nums mb-1.5">
+          {left >= 0 ? `${n(left)} kcal left · ${pct}% eaten` : `${n(-left)} kcal over`}
+        </span>
+      </div>
+      <div className="mt-4 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+        <Plate totals={totals} targets={targets} size={260} />
+        <div className="w-full flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-1 gap-2.5">
+          {macros.map((m) => (
+            <div key={m.name} className="rounded-[16px] bg-surface-2 px-3 py-2.5 sm:px-4 sm:py-3">
+              <p className="flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-muted">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />{m.name}
+              </p>
+              <p className="mt-1 leading-none">
+                <span className="font-display text-[22px] sm:text-[28px] text-ink tabular-nums">{n(m.v)}g</span>
+                <span className="max-sm:block max-sm:mt-1 text-[12px] text-muted tabular-nums"><span className="sm:hidden">of </span><span className="max-sm:hidden"> / </span>{n(m.t)}g</span>
+              </p>
+              <p className="text-[12px] text-muted mt-1 tabular-nums">{m.v >= m.t ? 'Target hit' : `${n(m.t - m.v)}g left`}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="text-[12px] text-faint mt-3">Each slice is a target. The solid part is what you've eaten.</p>
+    </Card>
+  )
+}
+
 export default function FoodTab({
   client, setClient, showToast, foodLogs, setFoodLogs, refreshFoodLogs, savedMeals, setSavedMeals,
   nutritionTargets, setNutritionTargets, coachPlan, view, setView, addOpen, setAddOpen, onOpenAI,
@@ -450,9 +540,9 @@ export default function FoodTab({
   }
 
   return (
-    <div className="px-4 pt-[max(env(safe-area-inset-top),24px)] space-y-5">
+    <div className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),24px)] md:pt-10 space-y-5">
       <div className="flex items-center justify-between gap-3 px-1">
-        <h1 className="font-display text-[40px] leading-none text-ink">Nutrition</h1>
+        <h1 className="font-display text-[40px] md:text-[48px] leading-none text-ink">Nutrition</h1>
         <div className="flex items-center gap-1">
           <button onClick={() => setDate(addDays(date, -1))} aria-label="Previous day" className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-surface-2"><ChevronLeft size={20} /></button>
           <span className="text-[15px] font-bold text-ink min-w-[64px] text-center">{date === today ? 'Today' : formatShortDate(date)}</span>
@@ -463,7 +553,7 @@ export default function FoodTab({
       <Segmented
         value={view}
         onChange={setView}
-        className="[&>button]:px-2"
+        className="[&>button]:px-2 md:max-w-[480px]"
         options={[
           { value: 'log', label: 'Food log' },
           { value: 'plans', label: 'Plans' },
@@ -482,7 +572,7 @@ export default function FoodTab({
           <div className="flex justify-center py-12"><Mark size={36} className="animate-pulse" /></div>
         )
       ) : view === 'plans' ? (
-        <div className="space-y-3">
+        <div className="space-y-3 max-w-[720px]">
           {coachPlan && <MealPlanCard plan={coachPlan} />}
           <PlansView
             plans={library.plans}
@@ -505,20 +595,17 @@ export default function FoodTab({
           </div>
         </div>
       ) : view === 'recipes' ? (
-        <RecipesView recipes={library.recipes} onOpen={(r) => setRecipeOpen({ recipe: r, servings: 1, meal: r.meal_type, planItemId: null })} />
+        <div className="max-w-[720px]"><RecipesView recipes={library.recipes} onOpen={(r) => setRecipeOpen({ recipe: r, servings: 1, meal: r.meal_type, planItemId: null })} /></div>
       ) : view === 'saved' && savedMeals.length > 0 ? (
-        <SavedMeals savedMeals={savedMeals} onAddItems={handleAddMealItemsToLog} onDelete={handleDeleteSavedMeal} />
+        <div className="max-w-[720px]"><SavedMeals savedMeals={savedMeals} onAddItems={handleAddMealItemsToLog} onDelete={handleDeleteSavedMeal} /></div>
       ) : (
-        <div className="space-y-3">
-          <NutritionHero totals={totals} targets={targets} onWorkOut={() => setTdeeOpen(true)} />
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+          <div className="flex flex-col gap-3 lg:gap-5 lg:col-span-8">
+          {targets.kcal > 0 && targets.protein > 0 && targets.carbs > 0 && targets.fats > 0
+            ? <PlateCard totals={totals} targets={targets} />
+            : <NutritionHero totals={totals} targets={targets} onWorkOut={() => setTdeeOpen(true)} />}
 
-          {coachPlan && <MealPlanCard plan={coachPlan} />}
-
-          <Button size="lg" block onClick={() => openAdd(null)}><Plus size={20} /> Log food</Button>
-
-          {myPlan && !planOn && planStart > today && (
-            <Card className="text-[15px] text-ink">Your meal plan, <span className="font-bold">{myPlan.name}</span>, starts {formatShortDate(planStart)}.</Card>
-          )}
+          <div className="lg:hidden"><Button size="lg" block onClick={() => openAdd(null)}><Plus size={20} /> Log food</Button></div>
 
           {library && dayCoachRecipes.length > 0 && (
             <Card padded={false} className="overflow-hidden">
@@ -577,8 +664,17 @@ export default function FoodTab({
             </Card>
           )}
 
-          <WaterCard client={client} date={date} showToast={showToast} logs={waterByDate[date]} setLogs={(update) => setWaterFor(date, update)} onLoad={loadWater} />
+          </div>
 
+          {/* Phones: water and plan notes after the meals. Desktop: a column on the right. */}
+          <div className="flex flex-col gap-3 lg:gap-5 lg:col-span-4">
+            <div className="max-lg:hidden"><Button size="lg" block onClick={() => openAdd(null)}><Plus size={20} /> Log food</Button></div>
+            <WaterCard client={client} date={date} showToast={showToast} logs={waterByDate[date]} setLogs={(update) => setWaterFor(date, update)} onLoad={loadWater} />
+            {coachPlan && <MealPlanCard plan={coachPlan} />}
+            {myPlan && !planOn && planStart > today && (
+              <Card className="text-[15px] text-ink">Your meal plan, <span className="font-bold">{myPlan.name}</span>, starts {formatShortDate(planStart)}.</Card>
+            )}
+          </div>
         </div>
       )}
 
