@@ -6,7 +6,7 @@ import { Home, Dumbbell, Utensils, TrendingUp, MessageCircle } from 'lucide-reac
 import { supabase } from './supabase'
 import { Button, TabBar, SideRail, Avatar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
-import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
+import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets, sessionExercises } from './client/metrics'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
   fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchCoachPhoto, fetchDailyCheckins, FOOD_DAYS,
@@ -517,8 +517,8 @@ export default function ClientApp() {
   return (
     <div className="min-h-screen bg-bg">
       <StatusBarCover />
-      {/* Home uses the full desktop width; the other tabs stay phone width until they're redone. */}
-      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${tab === 'home' ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
+      {/* Redone tabs use the full desktop width; the others stay phone width until they're redone. */}
+      <main className={`max-w-[480px] mx-auto pb-[calc(var(--tabbar-space)+24px)] md:pb-12 ${tab === 'home' || tab === 'train' ? 'md:max-w-[calc(720px+var(--rail-space))] lg:max-w-[1180px] md:pl-[var(--rail-space)]' : ''}`}>
         {tab === 'home' && (
           <HomeTab
             {...shared}
@@ -557,6 +557,8 @@ export default function ClientApp() {
             onStartWorkout={beginSession}
             onPreviewWorkout={openWorkout}
             onBuildWorkout={openWorkoutAI}
+            dailyCheckins={dailyCheckins}
+            exercisesFor={(sw) => (sw.program_workout_id ? weekExercises(sw) : sessionExercises(sw, exerciseMap))}
           />
         )}
         {tab === 'food' && (

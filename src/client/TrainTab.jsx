@@ -12,7 +12,7 @@ import { toLocalDateStr, formatShortDate, addDays, mondayOf, weekDays, weekLabel
 import { SCHEDULE_WINDOW, fetchMyPrograms } from './data'
 import {
   isDone, workoutName, groupByDate, estMinutes, plural, muscleGroups, programWeeks, programProgress,
-  sessionsInWeek, sessionStatusLine,
+  sessionsInWeek, sessionStatusLine, sessionExercises, readiness, dailyCheckinFor,
 } from './metrics'
 import { parseAiJson } from './foods'
 import { DayGrid, StepNav, Overlay, BackHeader } from './common'
@@ -22,6 +22,7 @@ import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, daysPerWee
 import { exercisesForWeek } from '../lib/setTargets.js'
 import WorkoutPreview from './WorkoutPreview'
 import WeekPlan from './WeekPlan'
+import TodaySession from './TodaySession'
 import MyProgramEditor from './MyProgramEditor'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -253,12 +254,15 @@ export default function TrainTab({
   client, scheduledWorkouts, completedIds, workoutLogs, workoutExercises, showToast,
   view, setView, assignment, programWorkouts,
   savedWorkouts, onDemand, reloadScheduledWorkouts, reloadAssignment,
-  onOpenWorkout, onStartWorkout, onPreviewWorkout, onBuildWorkout,
+  onOpenWorkout, onStartWorkout, onPreviewWorkout, onBuildWorkout, dailyCheckins, exercisesFor,
 }) {
   const today = toLocalDateStr()
   const earliestAdd = addDays(today, -7)
   const [weekStart, setWeekStart] = useState(() => mondayOf(today))
   const byDate = groupByDate(scheduledWorkouts)
+  // Today's session still to do, shown in full at the top of Workouts.
+  const todaySw = (byDate[today] ?? []).find((sw) => !isDone(sw, completedIds)) ?? null
+  const todayReady = readiness(dailyCheckinFor(dailyCheckins, today))
   const weekSessions = sessionsInWeek(scheduledWorkouts, weekStart)
 
   const [detailSw, setDetailSw] = useState(null) // options for one scheduled session
@@ -605,23 +609,39 @@ export default function TrainTab({
   }
 
   return (
-    <div className="px-4 pt-[max(env(safe-area-inset-top),24px)] space-y-4">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <h1 className="font-display text-[40px] leading-none text-ink">Training</h1>
-        <Segmented
-          className="shrink-0"
-          options={[{ value: 'workouts', label: 'Workouts' }, { value: 'programs', label: 'Programs' }]}
-          value={tab}
-          onChange={setView}
-        />
+    <div className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),24px)] md:pt-10 space-y-4">
+      <div className="px-1">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-[40px] md:text-[48px] leading-none text-ink">Training</h1>
+          <Segmented
+            className="shrink-0"
+            options={[{ value: 'workouts', label: 'Workouts' }, { value: 'programs', label: 'Programs' }]}
+            value={tab}
+            onChange={setView}
+          />
+        </div>
+        {assignment && progress?.week && !progress.upcoming && (
+          <p className="text-[14px] text-muted mt-1.5">Week {progress.week} of {progress.weeks} · {assignment.programs?.name}</p>
+        )}
       </div>
 
       {tab === 'workouts' && (
-        <div className="space-y-7">
+        <div className="flex flex-col gap-7 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+          <div className="flex flex-col gap-4 lg:col-span-8">
+          {todaySw && (
+            <TodaySession
+              sw={todaySw}
+              exercises={exercisesFor ? exercisesFor(todaySw) : sessionExercises(todaySw, exMap)}
+              clientId={client.id}
+              ready={todayReady}
+              onStart={() => onStartWorkout(todaySw)}
+              onOpen={() => onOpenWorkout(todaySw)}
+            />
+          )}
           {/* A week at a time: back into what was done, forward into what's planned */}
           <div className="space-y-4">
             {assignment && progress && (
-              <ProgramHero assignment={assignment} progress={progress} coachProgram={coachProgram} onOpen={() => setView('programs')} />
+              <div className="lg:hidden"><ProgramHero assignment={assignment} progress={progress} coachProgram={coachProgram} onOpen={() => setView('programs')} /></div>
             )}
             <StepNav
               label={weekLabel(weekStart, today)}
@@ -650,6 +670,12 @@ export default function TrainTab({
               <Button variant="secondary" block onClick={openPicker}><Plus size={18} /> Add a session</Button>
             )}
           </div>
+          </div>
+
+          <div className="flex flex-col gap-7 lg:col-span-4">
+          {assignment && progress && (
+            <div className="max-lg:hidden"><ProgramHero assignment={assignment} progress={progress} coachProgram={coachProgram} onOpen={() => setView('programs')} /></div>
+          )}
 
           {/* One way in: Add a session holds your coach's extra workouts, on demand, saved and
               AI. Only a week you can't add to any more lists them here to start straight away. */}
@@ -671,11 +697,12 @@ export default function TrainTab({
               <ItemList items={savedItems} onOpen={setPreviewItem} />
             </section>
           )}
+          </div>
         </div>
       )}
 
       {tab === 'programs' && (
-        <div className="space-y-7">
+        <div className="space-y-7 max-w-[640px]">
           {limited && !assignment && mine.programs.length === 0 && (
             <Card><p className="text-[15px] text-muted">Your coach sets your program. It shows here as soon as it's ready.</p></Card>
           )}
