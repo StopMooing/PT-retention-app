@@ -7,7 +7,7 @@ import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDa
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
 import { Panel, LineChart, UnitInput, Bar } from './parts'
 import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
-import { weightSeries, weekStreak } from '../../client/metrics'
+import { weightSeries, weekStreak, readiness, dailyCheckinFor, DAILY_SCALES } from '../../client/metrics'
 import Measurements from '../../lib/Measurements'
 import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
@@ -347,11 +347,43 @@ function WaitingCard({ client }) {
   )
 }
 
+/* How the client is today, from this morning's daily check-in: the same Ready score and
+   tip they see, the three scores, sore spots and their note. Only on a day they checked in. */
+function ReadyToday({ dailyCheckins, client }) {
+  const today = toLocalDateStr()
+  const d = dailyCheckinFor(dailyCheckins, today)
+  const ready = readiness(d)
+  if (!ready) return null
+  return (
+    <Hero className="space-y-3.5">
+      <div className="flex items-center gap-4">
+        <Ring value={ready.score / 100} size={84} stroke={9} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)">
+          <span className="font-display text-[28px] leading-none tabular-nums">{ready.score}</span>
+        </Ring>
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-hero-muted">{firstName(client.full_name)} today</p>
+          <p className="font-display text-[22px] leading-[1.1] mt-0.5">{ready.title}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {DAILY_SCALES.map((sc) => (
+          <span key={sc.key} className="inline-flex items-center h-8 px-3 rounded-full text-[13px] font-semibold" style={{ backgroundColor: 'var(--hero-chip)' }}>{sc.label} {d[sc.key]} of 5</span>
+        ))}
+        {d.sore_spots?.map((sp) => (
+          <span key={sp} className="inline-flex items-center h-8 px-3 rounded-full text-[13px] font-bold bg-tan text-on-tan">Sore: {sp.toLowerCase()}</span>
+        ))}
+      </div>
+      {d.note?.trim() && <p className="text-[14px] text-hero-muted">"{d.note.trim()}"</p>}
+    </Hero>
+  )
+}
+
 export default function OverviewTab(props) {
   const fresh = !props.checkins?.length && !props.dailyCheckins?.length && !props.weightLogs?.length && !props.foodLogs?.length && !props.workoutLogs?.some((l) => l.completed)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
       <div className="space-y-3 lg:space-y-4 min-w-0">
+        <ReadyToday dailyCheckins={props.dailyCheckins} client={props.client} />
         {fresh ? <WaitingCard client={props.client} /> : <LatestCheckin {...props} />}
         <ThisWeek {...props} />
         <HabitsPanel {...props} />
