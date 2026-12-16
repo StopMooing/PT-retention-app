@@ -1,16 +1,17 @@
 // Coach Overview: who needs me today, what's been happening, and how the business is doing.
 // The full client list is its own page (ClientsPage.jsx); both read useCoachClients.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy, CalendarPlus } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
-import { STATUS, relativeDay, checkinsLast7, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf } from './lib'
+import { supabase } from '../supabase'
+import { STATUS, relativeDay, checkinsLast7, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf, toLocalDateStr } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
 import { InviteButton, AddClientSheet } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
-import { fmtKg } from '../client/metrics'
+import { fmtKg, workoutName } from '../client/metrics'
 import NudgeSheet from './NudgeSheet'
 import ReplySheet from './ReplySheet'
 import NotificationBell from '../lib/Notifications'
@@ -128,16 +129,71 @@ function KeepingClients({ clients, reachOuts }) {
   ].filter(Boolean)
   if (rows.length === 0) return null
   return (
-    <Card>
-      <p className="text-[15px] font-bold text-ink">Keeping clients</p>
+    <Hero>
+      <p className="text-[15px] font-bold">Keeping clients</p>
       <dl className="mt-2">
         {rows.map((row, i) => (
-          <div key={row.label} className={`flex items-baseline justify-between gap-3 py-2 ${i > 0 ? 'border-t border-line' : ''}`}>
-            <dt className="text-[14px] text-muted">{row.label}</dt>
-            <dd className="font-display text-[22px] leading-none text-ink tabular-nums whitespace-nowrap">{row.value}</dd>
+          <div key={row.label} className={`flex items-baseline justify-between gap-3 py-2.5 ${i > 0 ? 'border-t border-hero-track' : ''}`}>
+            <dt className="text-[14px] text-hero-muted">{row.label}</dt>
+            <dd className="font-display text-[26px] leading-none tabular-nums whitespace-nowrap">{row.value}</dd>
           </div>
         ))}
       </dl>
+    </Hero>
+  )
+}
+
+// Who has a session on their calendar today, with what, and whether it's done yet.
+// Hidden on a day with nothing planned. Read straight from the calendar, so it matches
+// the client's own Today screen.
+function useTrainingToday(clients) {
+  const [rows, setRows] = useState([])
+  const ids = clients.map((c) => c.id).join(',')
+  useEffect(() => {
+    if (!ids) return
+    let live = true
+    const today = toLocalDateStr()
+    Promise.all([
+      supabase.from('scheduled_workouts').select('id, client_id, program_workouts(name), saved_workouts(name)').in('client_id', ids.split(',')).eq('scheduled_date', today),
+      supabase.from('workout_logs').select('scheduled_workout_id').in('client_id', ids.split(',')).eq('completed', true).gte('logged_at', addDays(today, -1)),
+    ]).then(([sw, logs]) => {
+      if (!live) return
+      if (sw.error) { console.error('Training today error:', sw.error); return }
+      const done = new Set((logs.data ?? []).map((l) => l.scheduled_workout_id).filter(Boolean))
+      setRows((sw.data ?? []).map((r) => ({ ...r, done: done.has(r.id) })))
+    })
+    return () => { live = false }
+  }, [ids])
+  return rows
+}
+
+function TrainingToday({ rows, clients, onOpen }) {
+  const list = rows
+    .map((r) => ({ ...r, client: clients.find((c) => c.id === r.client_id) }))
+    .filter((r) => r.client)
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.client.full_name.localeCompare(b.client.full_name))
+  if (list.length === 0) return null
+  const doneN = list.filter((r) => r.done).length
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[15px] font-bold text-ink">Training today</p>
+        <p className="text-[13px] text-muted tabular-nums">{doneN > 0 ? `${doneN} of ${list.length} done` : `${list.length} planned`}</p>
+      </div>
+      <ul className="mt-2">
+        {list.map((r) => (
+          <li key={r.id}>
+            <button onClick={() => onOpen(r.client)} className="w-full flex items-center gap-2.5 py-2 text-left rounded-[12px] hover:bg-surface-2 transition-colors -mx-1.5 px-1.5">
+              <Avatar name={r.client.full_name} src={r.client.profile_photo_url} size={32} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-semibold text-ink truncate">{r.client.full_name}</span>
+                <span className="block text-[13px] text-muted truncate">{workoutName(r)}</span>
+              </span>
+              {r.done && <span className="text-[12px] font-bold text-accent shrink-0">Done</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
     </Card>
   )
 }
@@ -196,6 +252,7 @@ export default function Dashboard({ user }) {
   const [replyTo, setReplyTo] = useState(null) // { client, checkinId } while replying from Overview
   const [needGroup, setNeedGroup] = useState(null)
   const [needAll, setNeedAll] = useState(false)
+  const trainingRows = useTrainingToday(active ?? [])
 
   function markPbSeen(pb) {
     setPbSeen((prev) => {
@@ -256,6 +313,14 @@ export default function Dashboard({ user }) {
   const coachFirst = firstName(user?.user_metadata?.full_name ?? '')
   const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + lateTasks.length + celebrate.length + notStarted.length
   const counted = active.filter((c) => !c.paused)
+  // One line under the greeting: what today holds, only the parts that apply.
+  const trainingN = trainingRows.filter((r) => !r.done && active.some((c) => c.id === r.client_id)).length
+  const summary = [
+    replyItems.length > 0 && `${replyItems.length} ${replyItems.length === 1 ? 'reply' : 'replies'} to send`,
+    trainingN > 0 && `${trainingN} ${trainingN === 1 ? 'client' : 'clients'} training today`,
+    celebrate.length > 0 && `${celebrate.length} new ${celebrate.length === 1 ? 'best' : 'bests'} to celebrate`,
+  ].filter(Boolean)
+  const summaryLine = summary.length ? `${summary.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : null
 
   if (loading) {
     return (
@@ -414,7 +479,7 @@ export default function Dashboard({ user }) {
             <span className="sm:hidden">{new Date().toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span className="max-sm:hidden">{new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           </p>
-          <h1 className="font-display text-[clamp(34px,8vw,44px)] leading-none text-ink mt-1">{greeting()}{coachFirst ? `, ${coachFirst}` : ''}.</h1>
+          <h1 className="font-display text-[clamp(28px,7.5vw,44px)] leading-none text-ink mt-1">{greeting()}{coachFirst ? `, ${coachFirst}` : ''}.</h1>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <NotificationBell role="coach" tone="chip" onNavigate={(t) => navigate(t.path)} />
@@ -426,11 +491,12 @@ export default function Dashboard({ user }) {
           <Button variant="secondary" onClick={() => setImportOpen(true)} size="md" className="shrink-0 max-md:hidden" aria-label="Import clients">
             <Upload size={18} /> <span className="max-sm:hidden">Import</span>
           </Button>
-          <Button onClick={() => setShowAdd(true)} size="md" className="shrink-0 max-sm:h-10 max-sm:px-4">
-            <Plus size={18} /> <span className="max-sm:hidden">Add client</span><span className="sm:hidden">Add</span>
+          <Button onClick={() => setShowAdd(true)} size="md" aria-label="Add client" className="shrink-0 max-sm:h-10 max-sm:w-10 max-sm:!px-0">
+            <Plus size={18} /> <span className="max-sm:hidden">Add client</span>
           </Button>
         </div>
       </div>
+      {summaryLine && <p className="text-[15px] text-muted mt-2">{summaryLine}</p>}
 
       <CheckinQuestionsSheet open={questionsOpen} onClose={() => setQuestionsOpen(false)} />
       {!loading && clients.length === 0 ? (
@@ -480,6 +546,7 @@ export default function Dashboard({ user }) {
         </Hero>
         {/* On a phone the week comes straight after Needs you; on a computer it sits in the
             right column. */}
+        <div className="lg:hidden"><TrainingToday rows={trainingRows} clients={active} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} />
         <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} /></div>
         <div className="lg:hidden"><KeepingClients clients={enriched} reachOuts={reachOuts} /></div>
@@ -487,6 +554,7 @@ export default function Dashboard({ user }) {
 
         <div className="max-lg:hidden flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
         <YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} />
+        <TrainingToday rows={trainingRows} clients={active} onOpen={(c) => navigate(`/clients/${c.id}`)} />
         <KeepingClients clients={enriched} reachOuts={reachOuts} />
         </div>
       </div>
