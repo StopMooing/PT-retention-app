@@ -8,7 +8,7 @@ import { supabase } from '../supabase'
 import { STATUS, relativeDay, checkinsLast7, checkinNote, firstName, messageTime, addDays, nudgeReason, nudgedAt, followUpDue, programEndingLine, retention, dayOf, toLocalDateStr } from './lib'
 import { TASK_KINDS } from '../lib/clientTasks'
 import { useCoachClients } from './useCoachClients'
-import { InviteButton, AddClientSheet } from './clientParts'
+import { InviteButton, AddClientSheet, HealthBar } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
 import { fmtKg, workoutName } from '../client/metrics'
@@ -54,13 +54,6 @@ function StartHere({ onAdd, onPrograms, onQuestions }) {
 }
 
 // Where everyone sits, as one bar: tap a part to open the Clients list filtered to it.
-const HEALTH = [
-  { value: 'Engaged', label: 'Engaged', bar: 'bg-good' },
-  { value: 'Drifting', label: 'Drifting', bar: 'bg-warn' },
-  { value: 'At Risk', label: 'At risk', bar: 'bg-bad' },
-  { value: 'New', label: 'New', bar: 'bg-faint' },
-  { value: 'Inactive', label: 'Inactive', bar: 'bg-line-strong' },
-]
 
 // The week in one card: sessions in the last 7 days and how many clients did them, where
 // everyone sits (the health bar, tap a part to open Clients filtered to it), check-ins this
@@ -70,9 +63,6 @@ function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen }) {
   if (total === 0) return null
   const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
   const sessions = rows.reduce((sum, r) => sum + r.n, 0)
-  // Every status is always listed (0 included), so the card reads the same for every coach.
-  const counts = HEALTH.map((h) => ({ ...h, n: clients.filter((c) => c.status === h.value).length }))
-  const parts = counts.filter((h) => h.n > 0)
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-3">
@@ -84,17 +74,8 @@ function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen }) {
         <span className="text-[14px] text-muted">{sessions === 1 ? 'session' : 'sessions'} by {rows.length} of the {total} clients you're coaching{onBreak > 0 ? ` (${onBreak} on a break)` : ''}</span>
       </p>
 
-      <div className="flex h-3 rounded-full overflow-hidden gap-1 mt-4" role="img" aria-label={counts.map((h) => `${h.n} ${h.label.toLowerCase()}`).join(', ')}>
-        {parts.map((h) => <div key={h.value} className={`${h.bar} rounded-full`} style={{ flexGrow: h.n }} />)}
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-x-4 gap-y-2 mt-3">
-        {counts.map((h) => (
-          <button key={h.value} onClick={() => onPick(h.value)} disabled={h.n === 0} className="inline-flex items-center gap-2 text-[14px] text-ink hover:underline underline-offset-2 disabled:no-underline disabled:text-muted">
-            <span className={`w-2.5 h-2.5 rounded-full ${h.bar}`} />
-            <span className="font-bold tabular-nums">{h.n}</span> {h.label.toLowerCase()}
-          </button>
-        ))}
-      </div>
+      {/* Every status is always listed (0 included), so the card reads the same for every coach. */}
+      <div className="mt-4"><HealthBar clients={clients} onPick={onPick} /></div>
 
       <p className="flex items-center gap-2 text-[14px] text-ink mt-4 pt-3 border-t border-line">
         <ClipboardList size={16} className="text-muted shrink-0" />

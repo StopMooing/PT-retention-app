@@ -133,3 +133,41 @@ export function WeekBars({ weeks }) {
     </span>
   )
 }
+
+// Where every client sits, as one bar: Engaged, Drifting, At risk, New, Inactive, each part
+// as long as its count, with a legend underneath. Tap a part of the legend to filter to it.
+// Overview and Clients both draw it from here, so the two pages always agree.
+const HEALTH = [
+  { value: 'Engaged', label: 'Engaged', bar: 'bg-good' },
+  { value: 'Drifting', label: 'Drifting', bar: 'bg-warn' },
+  { value: 'At Risk', label: 'At risk', bar: 'bg-bad' },
+  { value: 'New', label: 'New', bar: 'bg-faint' },
+  { value: 'Inactive', label: 'Inactive', bar: 'bg-line-strong' },
+]
+
+export function HealthBar({ clients, onPick, active, legendClass = 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-x-4 gap-y-2 mt-3' }) {
+  const counts = HEALTH.map((h) => ({ ...h, n: clients.filter((c) => c.status === h.value).length }))
+  const parts = counts.filter((h) => h.n > 0)
+  return (
+    <>
+      <div className="flex h-3 rounded-full overflow-hidden gap-1" role="img" aria-label={counts.map((h) => `${h.n} ${h.label.toLowerCase()}`).join(', ')}>
+        {parts.map((h) => <div key={h.value} className={`${h.bar} rounded-full`} style={{ flexGrow: h.n }} />)}
+      </div>
+      <div className={legendClass}>
+        {counts.map((h) => (
+          <button
+            key={h.value}
+            type="button"
+            onClick={() => onPick(h.value)}
+            disabled={h.n === 0}
+            aria-pressed={active ? active === h.value : undefined}
+            className={`inline-flex items-center gap-2 text-[14px] text-ink rounded-full hover:underline underline-offset-2 disabled:no-underline disabled:text-muted ${active === h.value ? 'font-bold underline' : ''}`}
+          >
+            <span className={`w-2.5 h-2.5 rounded-full ${h.bar}`} />
+            <span className="font-bold tabular-nums">{h.n}</span> {h.label.toLowerCase()}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}

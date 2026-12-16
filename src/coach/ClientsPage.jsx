@@ -9,7 +9,7 @@ import { supabase } from '../supabase'
 import { Card, Button, Chip, Segmented, Avatar, EmptyState } from '../ui'
 import { STATUS, relativeDay, formatDate, toLocalDateStr, addDays, programWeekLine } from './lib'
 import { useCoachClients } from './useCoachClients'
-import { Pager, InviteButton, AddClientSheet, WeekBars } from './clientParts'
+import { HealthBar, Pager, InviteButton, AddClientSheet, WeekBars } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import NudgeSheet from './NudgeSheet'
 import QuickLook from './QuickLook'
@@ -246,6 +246,18 @@ export default function ClientsPage({ user }) {
           <EmptyState icon={Users} title="No clients yet" body="Add your first client and send them their invite link." action={<Button onClick={() => setShowAdd(true)}><Plus size={18} /> Add client</Button>} />
         </Card>
       ) : (<>
+        {/* Where everyone sits. Tap a part to filter the list to it, again to clear. */}
+        {!showArchived && (
+          <Card className="mt-6">
+            <HealthBar
+              clients={active.filter((c) => !c.paused)}
+              active={filter === 'All' ? null : filter}
+              onPick={(v) => { setFilter((f) => (f === v ? 'All' : v)); setPage(0) }}
+              legendClass="flex flex-wrap gap-x-5 gap-y-2 mt-3"
+            />
+          </Card>
+        )}
+
         {/* Views: which columns the list shows */}
         <div className="mt-6 flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Client list view">
           {Object.entries(views).map(([k, x]) => (
@@ -257,7 +269,7 @@ export default function ClientsPage({ user }) {
           ))}
         </div>
 
-        <div className="flex flex-col md:flex-row gap-2.5 md:items-center mt-3 mb-3">
+        <div className="flex flex-col xl:flex-row gap-2.5 xl:items-center mt-3 mb-3">
           <label className="relative flex-1 min-w-0">
             <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
             <input
@@ -268,17 +280,17 @@ export default function ClientsPage({ user }) {
           </label>
           {!showArchived && (
             <div className="overflow-x-auto -mx-1 px-1 shrink-0"><Segmented
-              className="min-w-max md:min-w-0 md:w-[460px]"
+              className="min-w-max"
               value={filter}
               onChange={(val) => { setFilter(val); setPage(0) }}
               options={[
-                { value: 'All', label: 'All' },
-                { value: 'At Risk', label: 'At risk' },
-                { value: 'Drifting', label: 'Drifting' },
-                { value: 'New', label: 'New' },
-                { value: 'Engaged', label: 'Engaged' },
-                ...(active.some((c) => c.paused) ? [{ value: 'Paused', label: 'Paused' }] : []),
-                ...(active.some((c) => c.status === 'Inactive') ? [{ value: 'Inactive', label: 'Inactive' }] : []),
+                { value: 'All', label: `All ${active.length}` },
+                { value: 'At Risk', label: `At risk ${active.filter((c) => c.status === 'At Risk').length}` },
+                { value: 'Drifting', label: `Drifting ${active.filter((c) => c.status === 'Drifting').length}` },
+                { value: 'New', label: `New ${active.filter((c) => c.status === 'New').length}` },
+                { value: 'Engaged', label: `Engaged ${active.filter((c) => c.status === 'Engaged').length}` },
+                ...(active.some((c) => c.paused) ? [{ value: 'Paused', label: `Paused ${active.filter((c) => c.paused).length}` }] : []),
+                ...(active.some((c) => c.status === 'Inactive') ? [{ value: 'Inactive', label: `Inactive ${active.filter((c) => c.status === 'Inactive').length}` }] : []),
               ]}
             /></div>
           )}

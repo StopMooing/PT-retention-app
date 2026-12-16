@@ -397,6 +397,14 @@ export default function HomeTab({
       onClick: next ? () => onOpenWorkout(next) : undefined,
     }
   }
+  // For the weekly check-in: the week so far, leaving out anything still at zero.
+  const wkChange = weightChange(weightLogs, 7, today)
+  const weekSummary = [
+    train.scheduled > 0 && { label: 'Sessions', value: `${Math.min(train.done, train.scheduled)} of ${train.scheduled}` },
+    soFar.kg > 0 && { label: 'Moved', value: `${soFar.kg.toLocaleString('en-AU')} kg` },
+    soFar.bests > 0 && { label: 'New bests', value: String(soFar.bests) },
+    wkChange && wkChange.change !== 0 && { label: 'Weight', value: `${wkChange.change < 0 ? 'Down' : 'Up'} ${fmtKg(Math.abs(wkChange.change))} kg` },
+  ].filter(Boolean)
   // One practical line under the greeting when there's a session to do and a check-in.
   const sub = todayLeft.length > 0 && ready ? ready.tip : null
 
@@ -492,6 +500,7 @@ export default function HomeTab({
         open={checkinOpen}
         onClose={() => setCheckinOpen(false)}
         client={client}
+        summary={weekSummary}
         onSaved={(row) => {
           setCheckins((prev) => [row, ...prev])
           setCheckinOpen(false)

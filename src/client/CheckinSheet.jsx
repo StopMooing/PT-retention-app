@@ -31,7 +31,7 @@ export function Scale({ label, low, high, value, onChange }) {
   )
 }
 
-export default function CheckinSheet({ open, onClose, client, onSaved }) {
+export default function CheckinSheet({ open, onClose, client, onSaved, summary }) {
   const [training, setTraining] = useState(0)
   const [energy, setEnergy] = useState(0)
   const [blocker, setBlocker] = useState('')
@@ -86,6 +86,20 @@ export default function CheckinSheet({ open, onClose, client, onSaved }) {
       }
     >
       <div className="space-y-6 pt-1">
+        {/* The week so far, to answer from. Only the parts with something in them. */}
+        {summary?.length > 0 && (
+          <div className="rounded-[20px] bg-hero text-on-hero p-4">
+            <p className="text-[13px] font-semibold text-hero-muted">Your week so far</p>
+            <div className="grid grid-cols-2 gap-2 mt-2.5">
+              {summary.map((t) => (
+                <div key={t.label} className="rounded-[14px] px-3 py-2.5" style={{ backgroundColor: 'var(--hero-chip)' }}>
+                  <p className="text-[12px] text-hero-muted">{t.label}</p>
+                  <p className="font-display text-[22px] leading-tight tabular-nums">{t.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <Scale label="How did training go?" low="Tough week" high="Great week" value={training} onChange={setTraining} />
         <Scale label="How was your energy?" low="Flat" high="Full of it" value={energy} onChange={setEnergy} />
         <label className="block">
