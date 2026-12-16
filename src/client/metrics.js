@@ -303,6 +303,14 @@ export function coachPlanTargets(plan) {
   }
 }
 
+// Calories left against the target, worded the same on Home and Nutrition:
+// "2,081 kcal to go" or "120 kcal over". null with no target.
+export function kcalLeftLine(totals, targets) {
+  if (!(targets?.kcal > 0)) return null
+  const left = Math.round(targets.kcal - totals.kcal)
+  return left >= 0 ? `${left.toLocaleString('en-AU')} kcal to go` : `${(-left).toLocaleString('en-AU')} kcal over`
+}
+
 export function nutritionTargetsFor(client, targets) {
   return {
     kcal: targets?.calories || client?.calorie_target || 0,
@@ -371,8 +379,12 @@ export const fmtKg = (n) => (n == null ? '' : `${Math.round(n * 10) / 10}`)
 export function liftShown(l) {
   const machine = /\((machine|cable|smith)/i.test(l.name)
   const est = !machine && l.e1rm > 0
-  return { kg: est ? Math.round(l.e1rm * 2) / 2 : l.bestKg || l.e1rm, est }
+  return { kg: est ? estMaxKg(l.e1rm) : l.bestKg || l.e1rm, est }
 }
+
+// An estimated max as shown everywhere (client and coach): nearest half kilo.
+export const estMaxKg = (v) => Math.round((parseFloat(v) || 0) * 2) / 2
+export const fmtEstMax = (v) => fmtKg(estMaxKg(v))
 
 /* ---------- This week (the Home rings) ---------- */
 
@@ -411,8 +423,8 @@ export function readiness(daily) {
 export function weekSoFar({ workoutLogs, personalBests, today = toLocalDateStr() }) {
   const monday = mondayOf(today)
   const inWeek = (d) => d >= monday && d <= today
-  const logs = (workoutLogs ?? []).filter((l) => l.completed !== false && l.logged_at && inWeek(toLocalDateStr(new Date(l.logged_at))))
-  const kg = Math.round(logs.reduce((t, l) => t + (parseFloat(l.total_volume_kg) || 0), 0))
+  // Kilos moved: the same total as Progress's training load card.
+  const kg = weekLoad(workoutLogs, today).total
   const bests = new Set((personalBests ?? []).filter((pb) => pb.pb_type === '1rm' && pb.achieved_at && inWeek(toLocalDateStr(new Date(pb.achieved_at)))).map((pb) => pb.exercise_id)).size
   return { kg, bests }
 }

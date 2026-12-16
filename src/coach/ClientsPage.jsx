@@ -14,7 +14,7 @@ import ImportClientsSheet from './ImportClientsSheet'
 import NudgeSheet from './NudgeSheet'
 import QuickLook from './QuickLook'
 import { fetchAllPages } from '../lib/exerciseLibrary'
-import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
+import { latestPB, fmtKg, fmtEstMax, weightChange, weightSeries, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
 import { liftBests } from '../lib/exerciseLoad.js'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -72,7 +72,9 @@ function buildViews({ extras }) {
   }
   const body = (c) => {
     const w = per(extras.weights, c.id)
-    return { change: weightChange(w, 30, today), last: w[w.length - 1] ?? null }
+    // The latest weigh-in counted the client's way (one a day, the newest entry wins).
+    const s = weightSeries(w)
+    return { change: weightChange(w, 30, today), last: s.length ? { weight_kg: s[s.length - 1].weight, logged_date: s[s.length - 1].date } : null }
   }
   const scores = (c) => {
     const recent = (c.ownCheckins ?? []).slice(0, 4)
@@ -104,7 +106,7 @@ function buildViews({ extras }) {
       cols: [
         { key: 'weeks', label: 'Last 4 weeks', w: '150px', cell: (c) => <WeekBars weeks={sessionsByWeek(c.logs)} />, sort: (c) => c.sessions },
         { key: 'missed', label: 'Missed in a row', w: '120px', cell: (c) => (c.missed > 0 ? <span className={c.missed >= 2 ? 'font-bold text-warn' : ''}>{c.missed}</span> : muted('0')), sort: (c) => c.missed || 0 },
-        { key: 'best', label: 'Latest best (30 days)', w: 'minmax(0,1fr)', cell: (c) => { const b = best(c); return b ? <span className="block min-w-0 truncate">{b.exercises?.name || 'Lift'}, {fmtKg(b.value)} kg <span className="text-muted">{relativeDay(b.achieved_at).toLowerCase()}</span></span> : muted('None yet') }, sort: (c) => best(c)?.achieved_at || '' },
+        { key: 'best', label: 'Latest best (30 days)', w: 'minmax(0,1fr)', cell: (c) => { const b = best(c); return b ? <span className="block min-w-0 truncate">{b.exercises?.name || 'Lift'}, {fmtEstMax(b.value)} kg <span className="text-muted">{relativeDay(b.achieved_at).toLowerCase()}</span></span> : muted('None yet') }, sort: (c) => best(c)?.achieved_at || '' },
         { key: 'program', label: 'Program', w: '150px', cell: (c) => program(c)?.line || muted('None'), sort: (c) => program(c)?.line || '' },
       ],
       line: (c) => `${c.sessions} ${c.sessions === 1 ? 'session' : 'sessions'} in 7 days${c.missed >= 2 ? `, missed ${c.missed} in a row` : ''}`,

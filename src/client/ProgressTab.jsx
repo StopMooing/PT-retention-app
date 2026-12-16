@@ -11,7 +11,7 @@ import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
   weightOverview, WEIGHT_RANGE_DAYS, weightForDay, plural, liftBests, liftShown, fmtKg, milestones, recentMilestone, weekRecap, nextSession,
-  readiness, dailyCheckinFor, weekLoad,
+  readiness, dailyCheckinFor, weekLoad, sessionsThisWeek,
 } from './metrics'
 import DailyCheckinSheet from './DailyCheckinSheet'
 import { MilestonesRow, MilestoneCard, WeekRecapCard } from './Milestones'
@@ -313,7 +313,7 @@ function PhotosCard({ client, progressPhotos, setProgressPhotos }) {
 
 /* Today, from the daily check-in: the Ready score with its tip, the three scores and kilos
    moved this week, and any sore spots. Until today's check-in is done: the check-in. */
-function BodyToday({ daily, ready, weekKg, sessions, onCheckIn }) {
+function BodyToday({ daily, ready, weekKg, week, onCheckIn }) {
   if (!ready) {
     return (
       <Card className="flex items-center gap-3">
@@ -330,7 +330,10 @@ function BodyToday({ daily, ready, weekKg, sessions, onCheckIn }) {
     { k: 'Sleep', v: daily.sleep, of: 'of 5', note: word(daily.sleep) },
     { k: 'Energy', v: daily.energy, of: 'of 5', note: word(daily.energy) },
     { k: 'Soreness', v: daily.soreness, of: 'of 5', note: word(daily.soreness, true) },
-    { k: 'This week', v: weekKg.toLocaleString('en-AU'), of: 'kg moved', note: sessions > 0 ? plural(sessions, 'session') : '' },
+    // Sessions read exactly as on Home ("1 of 3 done"); kilos moved are in Training load below.
+    week.scheduled > 0
+      ? { k: 'Sessions', v: Math.min(week.done, week.scheduled), of: `of ${week.scheduled} done`, note: 'This week' }
+      : { k: 'This week', v: weekKg.toLocaleString('en-AU'), of: 'kg moved', note: '' },
   ]
   return (
     <Card className="space-y-4">
@@ -409,7 +412,8 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
   const todaysDaily = dailyCheckinFor(dailyCheckins, today)
   const ready = readiness(todaysDaily)
   const load = weekLoad(workoutLogs, today)
-  const sessionsThisWeek = workoutLogs.filter((l) => l.completed !== false && l.logged_at && toLocalDateStr(new Date(l.logged_at)) >= load.days[0].date).length
+  // Same count and wording as Home's This week card.
+  const week = sessionsThisWeek(scheduledWorkouts, completedIds, today)
 
   return (
     <div className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),24px)] md:pt-10 space-y-5">
@@ -420,7 +424,7 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start">
       <div className="contents lg:flex lg:flex-col lg:gap-5 lg:col-span-8 min-w-0">
       <div className="order-1 lg:order-none">
-        <BodyToday daily={todaysDaily} ready={ready} weekKg={load.total} sessions={sessionsThisWeek} onCheckIn={() => setDailyOpen(true)} />
+        <BodyToday daily={todaysDaily} ready={ready} weekKg={load.total} week={week} onCheckIn={() => setDailyOpen(true)} />
       </div>
 
       <div className="order-5 lg:order-none space-y-5">

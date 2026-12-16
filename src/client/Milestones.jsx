@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Award, Dumbbell, Clock, Flame, MessageSquare, ChevronRight, Trophy, CalendarCheck, Utensils, Sun } from 'lucide-react'
 import { Card, Sheet, Ring } from '../ui'
-import { formatShortDate, weekdayName, parseDay } from './dates'
+import { formatShortDate, weekdayName, daysBetween } from './dates'
 import { plural, fmtDuration, workoutName } from './metrics'
 
 const ICON = { sessions: Dumbbell, hours: Clock, streak: Flame, checkins: MessageSquare }
@@ -116,7 +116,7 @@ export function WeekRecapCard({ recap, next }) {
     recap.daily > 0 && { icon: Sun, text: `${plural(recap.daily, 'daily check-in')}` },
     recap.foodDays > 0 && { icon: Utensils, text: `Food logged on ${plural(recap.foodDays, 'day')}` },
   ].filter(Boolean)
-  const nextWhen = next ? (parseDay(next.scheduled_date) - parseDay(recap.sunday) <= 7 * 864e5 ? weekdayName(next.scheduled_date) : formatShortDate(next.scheduled_date)) : null
+  const nextWhen = next ? (daysBetween(recap.sunday, next.scheduled_date) <= 7 ? weekdayName(next.scheduled_date) : formatShortDate(next.scheduled_date)) : null
   return (
     <Card className="space-y-3">
       <div className="flex items-center gap-2">

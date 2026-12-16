@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { Sheet } from '../ui'
 import { parseDay, formatShortDate } from './dates'
-import { strengthSeries, fmtKg, plural } from './metrics'
+import { strengthSeries, fmtKg, fmtEstMax, estMaxKg, liftShown, plural } from './metrics'
 
 const W = 340
 const H = 170
@@ -43,7 +43,7 @@ function Chart({ series }) {
       </svg>
       <p className="text-[13px] text-muted mt-1 min-h-[20px]">
         {sel
-          ? <><span className="font-bold text-ink">{formatShortDate(sel.date)}:</span> {fmtKg(sel.weight)} kg for {plural(sel.reps, 'rep')}, about {fmtKg(sel.e1rm)} kg for one</>
+          ? <><span className="font-bold text-ink">{formatShortDate(sel.date)}:</span> {fmtKg(sel.weight)} kg for {plural(sel.reps, 'rep')}, about {fmtEstMax(sel.e1rm)} kg for one</>
           : 'Tap a point to see that day’s best set.'}
       </p>
     </div>
@@ -72,14 +72,17 @@ function Body({ clientId, lift }) {
   }
   const first = series[0]
   const last = series[series.length - 1]
-  const best = series.reduce((m, p) => (p.e1rm > m.e1rm ? p : m), first)
-  const up = Math.round((best.e1rm - first.e1rm) * 10) / 10
+  // The headline is the number on the Best lifts list (liftShown), so the two always agree.
+  const shown = liftShown(lift)
+  // "Since" only when this chart's own best is the same number, so the two can't contradict.
+  const chartBest = Math.max(...series.map((p) => estMaxKg(p.e1rm)))
+  const up = shown.est && chartBest === shown.kg ? shown.kg - estMaxKg(first.e1rm) : 0
   return (
     <div className="space-y-4">
       <div className="flex gap-6">
         <div>
-          <p className="text-[13px] font-semibold text-muted">Best</p>
-          <p className="font-display text-[30px] leading-none text-ink tabular-nums">{fmtKg(best.e1rm)}<span className="font-sans text-[13px] font-bold"> kg</span></p>
+          <p className="text-[13px] font-semibold text-muted">{shown.est ? 'Best, est. max' : 'Heaviest'}</p>
+          <p className="font-display text-[30px] leading-none text-ink tabular-nums">{fmtKg(shown.kg)}<span className="font-sans text-[13px] font-bold"> kg</span></p>
         </div>
         {up > 0 && (
           <div>
@@ -94,7 +97,7 @@ function Body({ clientId, lift }) {
   )
 }
 
-// lift: { exerciseId, name } or null.
+// lift: a Best lifts row ({ exerciseId, name, e1rm, bestKg }) or null.
 export default function LiftChartSheet({ clientId, lift, onClose }) {
   return (
     <Sheet open={!!lift} onClose={onClose} title={lift?.name || ''}>

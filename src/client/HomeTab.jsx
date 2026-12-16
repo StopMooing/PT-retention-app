@@ -15,7 +15,7 @@ import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatSho
 import {
   isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
   logsForDate, foodTotals, nutritionTargetsFor, fmtLitres, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
-  readiness, weekSoFar, weightChange, weightOverview, fmtKg, programProgress,
+  readiness, weekSoFar, weightChange, weightOverview, kcalLeftLine, fmtKg, programProgress,
 } from './metrics'
 import { addWater } from './data'
 import IntakeCard from './IntakeCard'
@@ -167,7 +167,7 @@ function WeekCard({ today, train, streak, byDate, completedIds, onPickDay, soFar
    on the Nutrition tab. */
 function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onLog, onAddWater, adding }) {
   const n = (v) => Math.round(v).toLocaleString('en-AU')
-  const left = targets.kcal > 0 ? Math.max(0, targets.kcal - totals.kcal) : null
+  const left = kcalLeftLine(totals, targets)
   const macros = [
     { k: 'Protein', v: totals.protein, t: targets.protein, c: 'var(--protein)' },
     { k: 'Carbs', v: totals.carbs, t: targets.carbs, c: 'var(--carbs)' },
@@ -176,12 +176,12 @@ function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onLog, onAddW
   return (
     <Card>
       <CardHead title="Food today" note="Full log" onClick={onOpen} />
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <p className="leading-none min-w-0">
           <span className="font-display text-[40px] sm:text-[48px] text-ink tabular-nums">{n(totals.kcal)}</span>
           <span className="text-[15px] text-muted tabular-nums whitespace-nowrap">{targets.kcal > 0 ? ` / ${n(targets.kcal)} kcal` : ' kcal'}</span>
         </p>
-        {left != null && <span className="text-[13px] font-semibold text-muted mb-1 tabular-nums whitespace-nowrap shrink-0">{n(left)} to go</span>}
+        {left && <span className="text-[13px] font-semibold text-muted mb-1 tabular-nums whitespace-nowrap shrink-0">{left}</span>}
       </div>
       {targets.kcal > 0 && (
         <div className="h-2 rounded-full bg-surface-2 overflow-hidden mt-3">

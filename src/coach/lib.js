@@ -1,9 +1,10 @@
 // Shared coach-side helpers. Any number shown on more than one coach screen (status,
 // sessions, check-ins this week) is worked out here, so screens agree.
 
-import { logsForDate, foodTotals, checkinStatus } from '../client/metrics'
+import { logsForDate, foodTotals, checkinStatus, fmtLitres } from '../client/metrics'
 import { assignmentWeeks, assignmentEndDate } from '../lib/schedule'
 import { effortLine } from '../lib/effort'
+import { daysBetween } from '../client/dates'
 
 // Day logic is always local time (Adelaide), never toISOString().
 export function toLocalDateStr(date = new Date()) {
@@ -263,7 +264,7 @@ export function programEnding({ assignment, days, today = toLocalDateStr() }) {
   if (!assignment?.start_date) return null
   const program = assignment.programs ?? null
   const end = assignmentEndDate(assignment, days)
-  const left = Math.round((new Date(end + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000)
+  const left = daysBetween(today, end)
   if (left > 7 || left < -14) return null
   return { end, left, name: program?.name ?? 'Their program' }
 }
@@ -277,7 +278,8 @@ export function programWeekLine({ assignment, days, today = toLocalDateStr() }) 
   if (start > today) return `Starts ${formatDate(start, { weekday: 'short', day: 'numeric', month: 'short' })}`
   const end = assignmentEndDate(assignment, days)
   if (end < today) return `Finished ${formatDate(end, { day: 'numeric', month: 'short' })}`
-  const week = Math.floor((new Date(today + 'T00:00:00') - new Date(start + 'T00:00:00')) / (7 * 86400000)) + 1
+  // Same count as the client's programProgress (whole days, so daylight saving can't shift it).
+  const week = Math.floor(daysBetween(start, today) / 7) + 1
   return `Week ${Math.min(week, weeks)} of ${weeks}`
 }
 
@@ -354,8 +356,9 @@ export function firstName(name = '') {
   return name.trim().split(/\s+/)[0] || name
 }
 
+// Written the way the client sees it ("0.75 L", "2.25 L"), from the same fmtLitres.
 export function formatMl(ml) {
-  return ml >= 1000 ? `${(ml / 1000).toFixed(1)} L` : `${ml} ml`
+  return `${fmtLitres(ml)} L`
 }
 
 // Food and water totals for one local day. Used by the profile Overview and Nutrition tabs.

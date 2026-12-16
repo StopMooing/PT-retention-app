@@ -9,7 +9,7 @@ import { Plus, X, Sparkles, Calculator, ChevronDown, ChevronLeft, ChevronRight }
 import { supabase } from '../supabase'
 import { Card, Button, Segmented, Sheet, Field, Hero, Mark } from '../ui'
 import { toLocalDateStr, formatDateLabel, formatShortDate, addDays } from './dates'
-import { logsForDate, foodTotals, nutritionTargetsFor } from './metrics'
+import { logsForDate, foodTotals, nutritionTargetsFor, kcalLeftLine } from './metrics'
 import { MEAL_ORDER, capitalise, parseSavedMealContent } from './foods'
 import AddFoodSheet from './AddFoodSheet'
 import { mealItems, logMeals, updateMealItem, restoreMeal } from '../lib/meals'
@@ -166,7 +166,6 @@ function SavedMeals({ savedMeals, onAddItems, onDelete }) {
 // The big block at the top: calories to go (or eaten, with no target) and the three macros.
 function NutritionHero({ totals, targets, onWorkOut }) {
   const has = targets.kcal > 0
-  const left = targets.kcal - totals.kcal
   const n = (v) => Math.round(v).toLocaleString('en-AU')
   const macros = [
     { name: 'Protein', v: totals.protein, t: targets.protein },
@@ -177,7 +176,7 @@ function NutritionHero({ totals, targets, onWorkOut }) {
   return (
     <Hero>
       <p className="font-display text-[clamp(36px,11vw,44px)] leading-[0.95] tabular-nums">
-        {!has ? `${n(totals.kcal)} kcal eaten` : left >= 0 ? `${n(left)} kcal to go` : `${n(-left)} kcal over`}
+        {!has ? `${n(totals.kcal)} kcal eaten` : kcalLeftLine(totals, targets)}
       </p>
       {has ? (
         <p className="text-[14px] text-hero-muted mt-1 tabular-nums">{n(totals.kcal)} of {n(targets.kcal)} kcal eaten</p>
@@ -272,7 +271,7 @@ function PlateCard({ totals, targets }) {
           <span className="text-[16px] text-muted tabular-nums"> / {n(targets.kcal)} kcal</span>
         </p>
         <span className="inline-flex items-center h-8 px-3 rounded-full bg-tan text-on-tan text-[13px] font-bold tabular-nums mb-1.5">
-          {left >= 0 ? `${n(left)} kcal left · ${pct}% eaten` : `${n(-left)} kcal over`}
+          {kcalLeftLine(totals, targets)}{left >= 0 ? ` · ${pct}% eaten` : ''}
         </span>
       </div>
       <div className="mt-4 flex flex-col sm:flex-row items-center gap-5 sm:gap-6">

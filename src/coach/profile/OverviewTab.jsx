@@ -5,9 +5,11 @@
 import { Fragment, useState } from 'react'
 import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone, History, ChevronRight } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
-import { Panel, LineChart, UnitInput, Bar } from './parts'
+import { Panel, UnitInput, Bar } from './parts'
 import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
-import { weightSeries, weekStreak, readiness, dailyCheckinFor, DAILY_SCALES } from '../../client/metrics'
+import { weightOverview, WEIGHT_RANGE_DAYS, fmtKg, weekStreak, readiness, dailyCheckinFor, DAILY_SCALES } from '../../client/metrics'
+import { formatShortDate } from '../../client/dates'
+import WeightChart from '../../client/WeightChart'
 import Measurements from '../../lib/Measurements'
 import StartingAnswers from './StartingAnswers'
 import CheckinTasks from './CheckinTasks'
@@ -15,10 +17,11 @@ import HabitsPanel from './HabitsPanel'
 import { InjuriesPanel, CoachNotes, PhotosPanel } from './AboutPanels'
 import { isGenericName } from './sessionLabels'
 
+// Same ranges, default and numbers as the client's Progress tab (weightOverview).
 const PERIODS = [
-  { value: '14', label: '2 wks' },
   { value: '30', label: '30 days' },
-  { value: '90', label: '90 days' },
+  { value: String(WEIGHT_RANGE_DAYS), label: '90 days' },
+  { value: 'all', label: 'All' },
 ]
 
 // A client who hasn't set up the app yet: one card saying so, in place of the empty check-in,
@@ -132,19 +135,16 @@ function ThisWeek({ scheduledWorkouts, workoutLogs, onOpenTab }) {
 
 
 export function Weight({ weightLogs, onLogWeight }) {
-  const [period, setPeriod] = useState('30')
+  const [period, setPeriod] = useState(String(WEIGHT_RANGE_DAYS))
   const [adding, setAdding] = useState(false)
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // Same series as the client's Progress tab: one weigh-in per day, 7-day rolling average.
-  const from = addDays(toLocalDateStr(), -parseInt(period))
-  const series = weightSeries(weightLogs)
-  const shown = series.filter((p) => p.date >= from)
-  const last = series[series.length - 1] ?? null
-  const shownAvg = shown.map((p) => p.avg)
-  const latestAvg = shownAvg[shownAvg.length - 1]
-  const change = shownAvg.length > 1 ? Math.round((shownAvg[shownAvg.length - 1] - shownAvg[0]) * 10) / 10 : null
+  // Exactly what the client sees on Home and Progress: same number, change and chart.
+  const today = toLocalDateStr()
+  const wo = weightOverview(weightLogs, today, period === 'all' ? null : parseInt(period, 10))
+  const shown = wo?.series ?? []
+  const last = wo?.latest ?? null
 
   async function save() {
     setSaving(true)
@@ -166,32 +166,23 @@ export function Weight({ weightLogs, onLogWeight }) {
           <Button variant="ghost" onClick={() => { setAdding(false); setValue('') }}>Cancel</Button>
         </div>
       )}
-      {shown.length === 0 ? (
-        last ? (
-          <div className="py-2">
-            <p className="font-display text-[32px] leading-none text-ink tabular-nums">{last.weight}<span className="font-sans text-sm font-semibold text-muted ml-1">kg</span></p>
-            <p className="text-[13px] text-muted mt-1">Last weighed {formatDate(last.date, { day: 'numeric', month: 'short', year: 'numeric' })}. Nothing in this period.</p>
-          </div>
-        ) : (
-          <p className="text-[15px] text-muted py-4">No weigh-ins yet.</p>
-        )
+      {!wo ? (
+        <p className="text-[15px] text-muted py-4">No weigh-ins yet.</p>
       ) : (
         <>
           <div className="flex items-end justify-between gap-3 mb-3">
             <div>
-              <p className="font-display text-[32px] leading-none text-ink tabular-nums">{latestAvg}<span className="font-sans text-sm font-semibold text-muted ml-1">kg</span></p>
-              <p className="text-[13px] text-muted mt-1">7-day average{change !== null && change !== 0 ? ` · ${change < 0 ? 'down' : 'up'} ${Math.abs(change)} kg` : ''}</p>
+              <p className="font-display text-[32px] leading-none text-ink tabular-nums">{fmtKg(wo.shown)}<span className="font-sans text-sm font-semibold text-muted ml-1">kg</span></p>
+              <p className="text-[13px] text-muted mt-1">
+                {wo.avg !== null ? '7-day average' : 'Latest weigh-in'}
+                {wo.change !== 0 ? `. ${wo.change < 0 ? 'Down' : 'Up'} ${fmtKg(Math.abs(wo.change))} kg since ${formatShortDate(wo.from)}` : ''}
+              </p>
             </div>
-            <p className="text-[13px] text-muted text-right">Last weigh-in<br /><span className="text-ink font-semibold">{shown[shown.length - 1].weight} kg</span> · {formatDate(shown[shown.length - 1].date, { day: 'numeric', month: 'short' })}</p>
+            <p className="text-[13px] text-muted text-right">Last weigh-in<br /><span className="text-ink font-semibold">{fmtKg(last.weight)} kg</span> · {last.date === today ? 'today' : formatShortDate(last.date)}</p>
           </div>
-          <LineChart
-            height={110}
-            series={[
-              { values: shown.map((p) => p.weight), color: 'var(--faint)', dots: true, dotsOnly: true, dotSize: 5, dotOpacity: 0.7 },
-              { values: shownAvg, color: 'var(--accent)', width: 3 },
-            ]}
-            labels={[formatDate(shown[0].date, { day: 'numeric', month: 'short' }), formatDate(shown[shown.length - 1].date, { day: 'numeric', month: 'short' })]}
-          />
+          {shown.length >= 2
+            ? <WeightChart series={shown} />
+            : <p className="text-[13px] text-muted py-3">Only one weigh-in in this range. Try a longer one.</p>}
         </>
       )}
       <Segmented className="mt-4" value={period} onChange={setPeriod} options={PERIODS} />

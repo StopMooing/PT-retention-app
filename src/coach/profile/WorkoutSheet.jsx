@@ -5,7 +5,7 @@ import { Clock, Dumbbell, CheckCircle2, ArrowLeftRight, Trash2 } from 'lucide-re
 import { supabase } from '../../supabase'
 import { Sheet, Button, Chip, SectionLabel, Field } from '../../ui'
 import { sessionFelt } from '../lib'
-import { estimated1RM } from '../../client/metrics'
+import { estimated1RM, estMinutes as estSessionMinutes } from '../../client/metrics'
 import { plannedSets, prescriptionText, exerciseLabels } from '../../lib/setTargets.js'
 import { applySwap } from '../../lib/swaps.js'
 import { fetchSessionChanges, saveSessionChange } from '../../lib/sessionChanges.js'
@@ -165,8 +165,7 @@ export default function WorkoutSheet({ selectedDay, onClose, clientId, onWorkout
   if (!selectedDay) return null;
   const { date, workout } = selectedDay;
   const exercises = workout.exercises || workout.workout_exercises || [];
-  const totalSets = exercises.reduce((sum, ex) => sum + plannedSets(ex).length, 0);
-  const estMinutes = Math.round(totalSets * 2.5);
+  const estMinutes = estSessionMinutes(exercises);
   const dateLabel = date ? new Date(date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const hasEdits = Object.keys(editedSets).length > 0
 

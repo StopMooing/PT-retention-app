@@ -9,7 +9,7 @@ import { supabase } from '../../supabase'
 import { toLocalDateStr, dayOf, formatDate, relativeDay, firstName, startedByClient, sessionFelt, programWeekLine } from '../lib'
 import StartPlanFields, { LengthField } from '../../lib/StartPlanFields'
 import { prescriptionText, exercisesForWeek } from '../../lib/setTargets.js'
-import { estMinutes } from '../../client/metrics'
+import { estMinutes, fmtKg, fmtEstMax } from '../../client/metrics'
 import {
   defaultTrainingDays, trainingDaysFor, planReady, daysPerWeek, requiredDays, isoWeekday,
   assignmentWeeks, assignmentEndDate, blockWeekOf, builtWeekFor, PAST_START_NOTE,
@@ -261,7 +261,7 @@ function PersonalBests({ personalBests }) {
             </div>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {Object.entries(row.types).map(([t, pb]) => (
-                <span key={t} className="text-[13px] rounded-full bg-surface-2 px-2.5 py-1"><span className="text-muted">{PB_LABEL[t] ?? t}</span> <span className="font-bold text-ink tabular-nums">{pb.value} {PB_UNIT[t] ?? 'kg'}</span></span>
+                <span key={t} className="text-[13px] rounded-full bg-surface-2 px-2.5 py-1"><span className="text-muted">{PB_LABEL[t] ?? t}</span> <span className="font-bold text-ink tabular-nums">{t === '1rm' || t === 'estimated_1rm' ? fmtEstMax(pb.value) : fmtKg(parseFloat(pb.value))} {PB_UNIT[t] ?? 'kg'}</span></span>
               ))}
             </div>
           </div>

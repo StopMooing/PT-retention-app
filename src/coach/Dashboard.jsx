@@ -11,7 +11,7 @@ import { useCoachClients } from './useCoachClients'
 import { InviteButton, AddClientSheet, HealthBar } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
-import { fmtKg, workoutName } from '../client/metrics'
+import { fmtEstMax, workoutName } from '../client/metrics'
 import NudgeSheet from './NudgeSheet'
 import ReplySheet from './ReplySheet'
 import NotificationBell from '../lib/Notifications'
@@ -421,9 +421,9 @@ export default function Dashboard({ user }) {
     ...celebrate.map((c) => (
       <NeedRow
         key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
-        line={`New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtKg(c.newPb.value)} kg est. 1RM`}
+        line={`New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtEstMax(c.newPb.value)} kg est. 1RM`}
         extra={<button onClick={() => markPbSeen(c.newPb)} aria-label={`Not now, ${c.full_name}`} title="Not now" className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-hero-muted hover:text-on-hero hover:bg-hero-track shrink-0"><X size={16} /></button>}
-        action={{ label: 'Celebrate', icon: Trophy, onClick: () => openNudge(c, 'pb', `New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtKg(c.newPb.value)} kg est. 1RM.`) }}
+        action={{ label: 'Celebrate', icon: Trophy, onClick: () => openNudge(c, 'pb', `New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtEstMax(c.newPb.value)} kg est. 1RM.`) }}
       />
     )),
   ]
