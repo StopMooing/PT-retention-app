@@ -359,6 +359,8 @@ if (process.env.TODAY_DONE) {
     if (off === -2) continue // a day off, so the Recover ring is not full
     t.daily_checkins.push({ id: id(), client_id: CLIENT, checkin_date: day(off), energy: 3 + (off % 2 ? 1 : 0), sleep: 3 + ((off + 1) % 2), soreness: 2 + (off % 3 ? 0 : 1), note: null, created_at: ts(off, 7) })
   }
+  // FEW_WEIGHINS=1: a new client's three weigh-ins (no week with 3), for the weight line.
+  if (process.env.FEW_WEIGHINS) t.body_weight_logs = [[-9, 83.5], [-2, 83], [0, 81]].map(([off, kg]) => ({ id: id(), client_id: CLIENT, logged_by: CLIENT_USER, weight_kg: kg, logged_date: day(off), created_at: ts(off) }))
   if (process.env.DAILY_DONE) t.daily_checkins.push({ id: id(), client_id: CLIENT, checkin_date: day(0), energy: 4, sleep: 3, soreness: 2, note: null, created_at: ts(0, 7) })
 
   const thread = [

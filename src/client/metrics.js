@@ -210,14 +210,19 @@ export function weightForDay(weightLogs, dateStr) {
   return dailyWeights(weightLogs).find((w) => w.logged_date === dateStr) ?? null
 }
 
-// Oldest first, each point with its 7-day rolling average (that day and the six before).
+// Oldest first, each point with the value the weight line goes through (avg): the 7-day
+// rolling average (that day and the six before) once that window holds 3 or more weigh-ins,
+// else the weigh-in itself, so a new client's line runs through their dots. smoothed: true
+// when avg is a real average. The same 3-in-a-week rule as weightAverage7.
+export const WEIGHT_AVG_MIN = 3
 export function weightSeries(weightLogs) {
   const asc = dailyWeights(weightLogs)
   return asc.map((w) => {
     const from = addDays(w.logged_date, -6)
     const window = asc.filter((x) => x.logged_date >= from && x.logged_date <= w.logged_date)
-    const avg = window.reduce((s, x) => s + kg(x), 0) / window.length
-    return { date: w.logged_date, weight: kg(w), avg: Math.round(avg * 10) / 10 }
+    const smoothed = window.length >= WEIGHT_AVG_MIN
+    const avg = smoothed ? window.reduce((s, x) => s + kg(x), 0) / window.length : kg(w)
+    return { date: w.logged_date, weight: kg(w), avg: Math.round(avg * 10) / 10, smoothed }
   })
 }
 
@@ -243,7 +248,7 @@ export function weightAverage7(weightLogs, today = toLocalDateStr()) {
   const from = addDays(today, -6)
   const recent = dailyWeights(weightLogs).filter((w) => w.logged_date >= from && w.logged_date <= today)
   // Fewer than 3 weigh-ins in the week isn't much of an average: show the latest instead.
-  if (recent.length < 3) return null
+  if (recent.length < WEIGHT_AVG_MIN) return null
   return Math.round((recent.reduce((s, w) => s + kg(w), 0) / recent.length) * 10) / 10
 }
 

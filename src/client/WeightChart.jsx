@@ -1,5 +1,5 @@
-// Body weight over time: each weigh-in as a small dot, the 7-day average as the line.
-// The trend matters more than any single day, so the line is what stands out.
+// Body weight over time: each weigh-in as a small dot, and the line through weightSeries' avg:
+// the 7-day average once a week holds 3 or more weigh-ins, else the weigh-ins themselves.
 import { useState } from 'react'
 import { parseDay, formatShortDate } from './dates'
 
@@ -29,10 +29,11 @@ export default function WeightChart({ series, onHero }) {
   const ticks = [hi, (hi + lo) / 2, lo]
   const label = (d) => parseDay(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
   const sel = picked !== null ? series[picked] : null
+  const anySmoothed = series.some((p) => p.smoothed)
 
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img" aria-label="Body weight chart with 7-day average">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img" aria-label="Body weight chart">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke={C.grid} strokeWidth="1" />
@@ -40,10 +41,10 @@ export default function WeightChart({ series, onHero }) {
           </g>
         ))}
         <path d={area} fill={C.area} fillOpacity="0.08" />
-        {series.map((p, i) => (
-          <circle key={p.date} cx={x(p.date)} cy={y(p.weight)} r={picked === i ? 4.5 : 2.5} fill={picked === i ? C.picked : C.dot} />
-        ))}
         <path d={line} fill="none" stroke={C.line} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {series.map((p, i) => (
+          <circle key={p.date} cx={x(p.date)} cy={y(p.weight)} r={picked === i ? 4.5 : 3} fill={picked === i ? C.picked : C.dot} />
+        ))}
         {series.map((p, i) => (
           <circle key={`hit${p.date}`} cx={x(p.date)} cy={y(p.weight)} r="11" fill="transparent" onClick={() => setPicked(picked === i ? null : i)} style={{ cursor: 'pointer' }} />
         ))}
@@ -52,11 +53,17 @@ export default function WeightChart({ series, onHero }) {
       </svg>
       <div className={`flex items-center justify-between gap-3 mt-1 text-xs min-h-[18px] ${onHero ? 'text-hero-muted' : 'text-muted'}`}>
         {sel ? (
-          <span className={`font-bold ${onHero ? 'text-on-hero' : 'text-ink'}`}>{sel.weight} kg on {formatShortDate(sel.date)} <span className={`font-semibold ${onHero ? 'text-hero-muted' : 'text-muted'}`}>(average {sel.avg} kg)</span></span>
+          <span className={`font-bold ${onHero ? 'text-on-hero' : 'text-ink'}`}>{sel.weight} kg on {formatShortDate(sel.date)} {sel.smoothed && sel.avg !== sel.weight && <span className={`font-semibold ${onHero ? 'text-hero-muted' : 'text-muted'}`}>(average {sel.avg} kg)</span>}</span>
         ) : (
           <>
-            <span className="flex items-center gap-1.5"><span className="w-4 h-[3px] rounded-full" style={{ backgroundColor: C.line }} /> 7-day average</span>
-            <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: C.dot }} /> Weigh-ins</span>
+            {anySmoothed ? (
+              <>
+                <span className="flex items-center gap-1.5"><span className="w-4 h-[3px] rounded-full" style={{ backgroundColor: C.line }} /> 7-day average</span>
+                <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: C.dot }} /> Weigh-ins</span>
+              </>
+            ) : (
+              <span>Your weigh-ins. A 7-day average line starts once you weigh in 3 times in a week.</span>
+            )}
           </>
         )}
       </div>
