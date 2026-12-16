@@ -569,47 +569,6 @@ export function fmtDuration(mins) {
   return [h ? `${h} hr` : null, m ? `${m} min` : null].filter(Boolean).join(' ')
 }
 
-/* ---------- Today's session, in blocks ---------- */
-
-const PREP = new Set(['warmup', 'mobility', 'power', 'cardio', 'yoga'])
-const exInfo = (ex) => ex?.exercises ?? ex ?? {}
-
-// A session split the way a coach reads it: the drills at the start (Warm-up, or Power when
-// any are power moves), the first two strength lifts (Main lifts), the rest (Accessories),
-// and core work at the end (Core). Order inside each block is the coach's order. Blocks
-// with nothing in them are left out. [{ key, label, items }]
-export function sessionBlocks(exercises) {
-  const list = [...(exercises ?? [])]
-  const prep = []
-  while (list.length && PREP.has(exInfo(list[0]).category)) prep.push(list.shift())
-  const core = []
-  while (list.length && exInfo(list[list.length - 1]).muscle_group === 'Core') core.unshift(list.pop())
-  let mainN = 0
-  for (const ex of list) { if (mainN < 2 && exInfo(ex).category === 'strength') mainN++; else break }
-  const main = list.slice(0, mainN)
-  const rest = list.slice(mainN)
-  return [
-    { key: 'prep', label: prep.some((e) => exInfo(e).category === 'power') ? 'Power' : 'Warm-up', items: prep },
-    { key: 'main', label: 'Main lifts', items: main },
-    { key: 'acc', label: main.length ? 'Accessories' : 'Exercises', items: rest },
-    { key: 'core', label: 'Core', items: core },
-  ].filter((b) => b.items.length)
-}
-
-// Today's target for one exercise, short: "4 × 6 at RPE 7", "3 × 10-12", "3 sets".
-export function targetShort(ex) {
-  const sets = plannedSets(ex).filter((st) => st.type !== 'warmup')
-  const n = sets.length || Number(ex?.sets) || 0
-  if (!n) return ''
-  const reps = [...new Set(sets.map((st) => String(st.reps ?? '').trim()).filter(Boolean))]
-  const kg = [...new Set(sets.map((st) => st.weight_kg).filter((v) => v != null))]
-  const rpe = [...new Set(sets.map((st) => st.rpe).filter((v) => v != null))]
-  let out = reps.length === 1 ? `${n} × ${reps[0].replace(/\s+/g, ' ')}` : plural(n, 'set')
-  if (kg.length === 1) out += ` at ${kg[0]} kg`
-  else if (rpe.length === 1) out += ` at RPE ${rpe[0]}`
-  return out
-}
-
 // Training load: kilos moved on each day this week (Monday to Sunday) from finished
 // sessions, and last week's total and session count to compare with.
 export function weekLoad(workoutLogs, today = toLocalDateStr()) {

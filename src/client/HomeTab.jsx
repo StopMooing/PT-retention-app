@@ -1,19 +1,20 @@
-// Home: what do I do today. Top to bottom on a phone: date and greeting, the dark card
-// (today's Ready score from the daily check-in, or "How are you today?", and today's
-// session with Start), this week (day by day, kilos moved and new bests), a To do card
-// (weekly check-in on its day, check-in tasks, habits; hidden when there is nothing), food
-// and water, body weight, best lifts and your coach. Wide screens put the last four in a
-// column on the right. Sections with nothing to show are left out. Tapping a day on the
-// week strip opens a summary of that day, with arrows to step through the days.
+// Home: what do I do today. Top to bottom on a phone: date and greeting, this week (day
+// by day, kilos moved and new bests), the dark card (today's Ready score from the daily
+// check-in, or "How are you today?", and today's session with Start), a To do card (weekly
+// check-in on its day, check-in tasks, habits; hidden when there is nothing), food (log it
+// right here) and water, and body weight. Wide screens put food and weight in a column on
+// the right. Tapping a day on the week strip opens that day's session in full, or the day
+// itself when there was no session.
 import { useState } from 'react'
 import { ChevronRight, ChevronLeft, Check, Pencil, ClipboardCheck, Plus } from 'lucide-react'
 import { Card, Button, Avatar, Sheet, Hero, Ring } from '../ui'
+import AddFoodSheet from './AddFoodSheet'
 import NotificationBell from '../lib/Notifications'
 import { toLocalDateStr, getGreeting, weekDays, weekdayName, parseDay, formatShortDate, formatDateLabel, addDays, daysBetween } from './dates'
 import {
   isDone, workoutName, groupByDate, nextSession, weekStreak, checkinStatus, sessionExercises, isPaused,
   logsForDate, foodTotals, nutritionTargetsFor, fmtLitres, plannedLine, sessionStatusLine, dailyCheckinFor, DAILY_SCALES, sessionsThisWeek,
-  readiness, weekSoFar, currentWeight, weightChange, weightSeries, liftBests, liftShown, fmtKg, programProgress,
+  readiness, weekSoFar, currentWeight, weightChange, weightSeries, fmtKg, programProgress,
 } from './metrics'
 import { addWater } from './data'
 import IntakeCard from './IntakeCard'
@@ -160,15 +161,46 @@ function WeekCard({ today, train, streak, byDate, completedIds, onPickDay, soFar
   )
 }
 
-/* Food today: calories ring and macros, then water with one-tap add. */
-function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onAddWater, adding }) {
+/* Food today: calories and the three macros, big enough to read at a glance, with Log food
+   (the same search as Nutrition, without leaving Home) and one-tap water. The full log is
+   on the Nutrition tab. */
+function FoodCard({ totals, targets, waterMl, waterTarget, onOpen, onLog, onAddWater, adding }) {
+  const n = (v) => Math.round(v).toLocaleString('en-AU')
   const left = targets.kcal > 0 ? Math.max(0, targets.kcal - totals.kcal) : null
+  const macros = [
+    { k: 'Protein', v: totals.protein, t: targets.protein, c: 'var(--protein)' },
+    { k: 'Carbs', v: totals.carbs, t: targets.carbs, c: 'var(--carbs)' },
+    { k: 'Fats', v: totals.fats, t: targets.fats, c: 'var(--fats)' },
+  ]
   return (
     <Card>
-      <CardHead title="Food today" note={left != null ? `${left.toLocaleString('en-AU')} kcal to go` : null} onClick={onOpen} />
-      <NutritionSummary compact totals={totals} targets={targets} />
+      <CardHead title="Food today" note="Full log" onClick={onOpen} />
+      <div className="flex items-end justify-between gap-3">
+        <p className="leading-none min-w-0">
+          <span className="font-display text-[40px] sm:text-[48px] text-ink tabular-nums">{n(totals.kcal)}</span>
+          <span className="text-[15px] text-muted tabular-nums whitespace-nowrap">{targets.kcal > 0 ? ` / ${n(targets.kcal)} kcal` : ' kcal'}</span>
+        </p>
+        {left != null && <span className="text-[13px] font-semibold text-muted mb-1 tabular-nums whitespace-nowrap shrink-0">{n(left)} to go</span>}
+      </div>
+      {targets.kcal > 0 && (
+        <div className="h-2 rounded-full bg-surface-2 overflow-hidden mt-3">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (totals.kcal / targets.kcal) * 100)}%` }} />
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-2 mt-4">
+        {macros.map((m) => (
+          <div key={m.k} className="rounded-[16px] bg-surface-2 px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-muted"><span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.c }} />{m.k}</p>
+            <p className="font-display text-[22px] leading-none text-ink tabular-nums mt-1.5">{n(m.v)}g</p>
+            {m.t > 0 && <p className="text-[12px] text-muted tabular-nums mt-1">of {n(m.t)}g</p>}
+          </div>
+        ))}
+      </div>
+      <button type="button" onClick={onLog} className="mt-4 w-full h-12 rounded-full bg-accent text-on-accent text-[15px] font-bold inline-flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98] transition-transform">
+        <Plus size={18} strokeWidth={2.6} /> Log food
+      </button>
       {waterMl !== null && (
-        <div className="mt-4 flex items-center gap-3 rounded-[16px] bg-surface-2 pl-4 pr-1.5 py-1.5">
+        <div className="mt-3 flex items-center gap-3 rounded-[16px] bg-surface-2 pl-4 pr-1.5 py-1.5">
           <span className="flex-1 min-w-0 text-[14px] text-ink">Water <b className="tabular-nums">{fmtLitres(waterMl)}</b> <span className="text-muted">of {fmtLitres(waterTarget)} L</span></span>
           <button type="button" onClick={onAddWater} disabled={adding} className="inline-flex items-center gap-1 h-9 px-3.5 rounded-full bg-surface text-ink text-[13px] font-bold hover:bg-bg disabled:opacity-50 transition-colors">
             <Plus size={14} strokeWidth={2.6} /> 250 ml
@@ -216,45 +248,6 @@ function Spark({ values, w = 280, h = 44 }) {
       </svg>
       <span className="absolute w-[9px] h-[9px] -ml-[4.5px] -mt-[4.5px] rounded-full" style={{ left: `${(x / w) * 100}%`, top: y, backgroundColor: 'var(--dot)' }} />
     </div>
-  )
-}
-
-/* Best lifts: the top three, shown the same way as on Progress. */
-function LiftsCard({ strength, onOpen }) {
-  const lifts = liftBests(strength?.heavySets, strength?.personalBests).map((l) => ({ ...l, ...liftShown(l) })).filter((l) => l.kg > 0).slice(0, 3)
-  if (!lifts.length) return null
-  return (
-    <Card className="!bg-tan">
-      <CardHead title="Best lifts" onClick={onOpen} onTan />
-      <div className="divide-y divide-[var(--line-strong)]">
-        {lifts.map((l) => (
-          <div key={l.exerciseId} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-            <span className="text-[14px] text-on-tan truncate">{l.name}</span>
-            <span className="text-[15px] font-bold text-on-tan tabular-nums shrink-0">{fmtKg(l.kg)} kg</span>
-          </div>
-        ))}
-      </div>
-      {lifts.some((l) => l.est) && <p className="text-[12px] text-on-tan opacity-70 mt-2">Estimated maxes from your sets.</p>}
-    </Card>
-  )
-}
-
-/* Your coach: who they are and the last check-in, with Message. */
-function CoachCard({ coachName, coachPhoto, status, onMessage }) {
-  const name = coachName || 'Your coach'
-  let line = null
-  if (status.latest && status.lastReply?.id === status.latest.id) line = `${name} replied to your last check-in.`
-  else if (status.latest) line = `Check-in sent ${weekdayName(toLocalDateStr(new Date(status.latest.submitted_at)))}.`
-  return (
-    <Card className="flex flex-wrap items-center gap-3">
-      <Avatar name={name} src={coachPhoto} size={48} />
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] text-muted">Your coach</p>
-        <p className="text-[16px] font-bold text-ink truncate">{name}</p>
-        {line && <p className="text-[13px] text-muted">{line}</p>}
-      </div>
-      <Button size="sm" variant="secondary" onClick={onMessage} className="lg:w-full">Message</Button>
-    </Card>
   )
 }
 
@@ -331,7 +324,7 @@ function DaySheet({ date, setDate, today, byDate, completedIds, workoutLogs, wor
 
 export default function HomeTab({
   client, checkins, setCheckins, dailyCheckins, setDailyCheckins, scheduledWorkouts, completedIds, workoutLogs, workoutExercises,
-  foodLogs, nutritionTargets, coachName, coachPhoto, weightLogs, strength, assignment, programWorkouts,
+  foodLogs, setFoodLogs, refreshFoodLogs, nutritionTargets, coachName, weightLogs, strength, assignment, programWorkouts,
   onOpenWorkout, onStartWorkout, onOpenProfile, showToast, waterLogs, setWaterLogs,
   onGoTab,
 }) {
@@ -339,6 +332,7 @@ export default function HomeTab({
   const [dailyOpen, setDailyOpen] = useState(false)
   const [dayOpen, setDayOpen] = useState(null) // 'YYYY-MM-DD' of the day tapped on the strip
   const [addingWater, setAddingWater] = useState(false)
+  const [addFoodOpen, setAddFoodOpen] = useState(false)
   const today = toLocalDateStr()
   const firstName = client.full_name?.split(' ')[0] || client.full_name || ''
   const hasCoach = !!client.pt_id
@@ -359,6 +353,15 @@ export default function HomeTab({
   // Loaded with everything else when the app opens, so the row is there straight away.
   const waterMl = waterLogs ? waterLogs.reduce((t, w) => t + (w.amount_ml || 0), 0) : null
   const waterTarget = client.water_target_ml || 2000
+
+  // A day on the strip with a session opens that session in full (what was done, or the
+  // plan). A day without one opens the day: food, weight and check-ins.
+  function pickDay(d) {
+    const sessions = byDate[d] ?? []
+    const sw = sessions.find((x) => isDone(x, completedIds)) ?? sessions[0]
+    if (sw) onOpenWorkout(sw)
+    else setDayOpen(d)
+  }
 
   async function addGlass() {
     if (addingWater) return
@@ -448,9 +451,9 @@ export default function HomeTab({
 
           {hasCoach && !onBreak && <IntakeCard client={client} coachName={coachName} showToast={showToast} />}
 
-          <TodayHero ready={ready} daily={todaysDaily} onDaily={() => setDailyOpen(true)} todo={todayCard} />
+          <WeekCard today={today} train={train} streak={streak} byDate={byDate} completedIds={completedIds} onPickDay={pickDay} soFar={soFar} />
 
-          <WeekCard today={today} train={train} streak={streak} byDate={byDate} completedIds={completedIds} onPickDay={setDayOpen} soFar={soFar} />
+          <TodayHero ready={ready} daily={todaysDaily} onDaily={() => setDailyOpen(true)} todo={todayCard} />
 
           {/* To do: anything due today in one card. Hidden while it has no rows (the tasks and
               habits load on their own and add rows when there is something). */}
@@ -476,13 +479,25 @@ export default function HomeTab({
         <div className="flex flex-col gap-3.5 md:gap-5 lg:col-span-4">
           <FoodCard
             totals={totals} targets={targets} waterMl={waterMl} waterTarget={waterTarget}
-            onOpen={() => onGoTab?.('food')} onAddWater={addGlass} adding={addingWater}
+            onOpen={() => onGoTab?.('food')} onLog={() => setAddFoodOpen(true)} onAddWater={addGlass} adding={addingWater}
           />
           <WeightCard weightLogs={weightLogs} today={today} onOpen={() => onGoTab?.('progress')} />
-          <LiftsCard strength={strength} onOpen={() => onGoTab?.('progress')} />
-          {hasCoach && <CoachCard coachName={coachName} coachPhoto={coachPhoto} status={status} onMessage={() => onGoTab?.('messages')} />}
         </div>
       </div>
+      {addFoodOpen && (
+        <AddFoodSheet
+          onClose={() => setAddFoodOpen(false)}
+          date={today}
+          client={client}
+          onAdded={(row, opts = {}) => {
+            if (row) setFoodLogs?.((prev) => [row, ...prev])
+            if (opts.quiet) return
+            refreshFoodLogs?.(today)
+            showToast?.(opts.copied ? `Copied ${opts.copied} ${opts.copied === 1 ? 'item' : 'items'} to ${opts.meal === 'other' ? 'your log' : opts.meal}` : `Added ${row.food_name}`)
+          }}
+        />
+      )}
+
       <DaySheet
         date={dayOpen}
         setDate={setDayOpen}

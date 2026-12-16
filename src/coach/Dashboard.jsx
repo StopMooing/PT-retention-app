@@ -61,7 +61,7 @@ function StartHere({ onAdd, onPrograms, onQuestions }) {
 function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen }) {
   const total = clients.length
   if (total === 0) return null
-  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
+  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => a.c.full_name.localeCompare(b.c.full_name))
   const sessions = rows.reduce((sum, r) => sum + r.n, 0)
   return (
     <Card>
@@ -152,7 +152,7 @@ function TrainingToday({ rows, clients, onOpen }) {
   const list = rows
     .map((r) => ({ ...r, client: clients.find((c) => c.id === r.client_id) }))
     .filter((r) => r.client)
-    .sort((a, b) => Number(a.done) - Number(b.done) || a.client.full_name.localeCompare(b.client.full_name))
+    .sort((a, b) => a.client.full_name.localeCompare(b.client.full_name))
   if (list.length === 0) return null
   const doneN = list.filter((r) => r.done).length
   return (
@@ -267,16 +267,16 @@ export default function Dashboard({ user }) {
         at: new Date(msgAt || 0) > new Date(ciAt || 0) ? msgAt : ciAt,
       }
     })
-    .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0))
+    .sort((a, b) => a.client.full_name.localeCompare(b.client.full_name))
   // Each client shows once in Needs you, in this order: owed a reply, follow-up due, back
   // from a break, slipping, check-in late, program finishing, new personal best, not set up yet.
   const shown = new Set(replyItems.map((i) => i.id))
-  const take = (list) => { list.forEach((c) => shown.add(c.id)); return list }
+  // Every list is A to Z, so anyone is easy to find.
+  const take = (list) => { list.forEach((c) => shown.add(c.id)); return list.sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '')) }
   const followUps = take(active.filter((c) => !shown.has(c.id) && !c.paused && followUpDue(c.reach)))
   const welcomes = take(active.filter((c) => !shown.has(c.id) && c.breakOver))
   const slipping = take(active
-    .filter((c) => !shown.has(c.id) && (c.status === 'Drifting' || c.status === 'At Risk'))
-    .sort((a, b) => ((a.lastActive ?? '') < (b.lastActive ?? '') ? -1 : 1)))
+    .filter((c) => !shown.has(c.id) && (c.status === 'Drifting' || c.status === 'At Risk')))
   // Reached out about it since it fell due: the follow-up reminder takes it from there.
   const remindedSince = (c, day) => !!c.reach && !!day && dayOf(c.reach.sent_at) >= day
   const lateCheckins = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.checkinLate && !remindedSince(c, addDays(c.lastCheckinDay, 7))))
@@ -289,7 +289,7 @@ export default function Dashboard({ user }) {
   const lateTasks = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.lateTask && !remindedSince(c, c.lateTask.st.due)))
   // A new best in the last 3 days, not yet celebrated (a reach-out since counts) or waved off.
   const celebrate = take(active.filter((c) => !shown.has(c.id) && !c.paused && c.newPb && !pbSeen.has(pbKey(c.newPb)) && !(c.reach && c.reach.sent_at > c.newPb.achieved_at)))
-  const notStarted = active.filter((c) => !shown.has(c.id) && c.status === 'New' && !c.user_id)
+  const notStarted = active.filter((c) => !shown.has(c.id) && c.status === 'New' && !c.user_id).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''))
 
   const coachFirst = firstName(user?.user_metadata?.full_name ?? '')
   const needsCount = replyItems.length + followUps.length + welcomes.length + slipping.length + lateCheckins.length + endingPrograms.length + lateTasks.length + celebrate.length + notStarted.length

@@ -12,7 +12,7 @@ import { toLocalDateStr, formatShortDate, addDays, mondayOf, weekDays, weekLabel
 import { SCHEDULE_WINDOW, fetchMyPrograms } from './data'
 import {
   isDone, workoutName, groupByDate, estMinutes, plural, muscleGroups, programWeeks, programProgress,
-  sessionsInWeek, sessionStatusLine, sessionExercises, readiness, dailyCheckinFor,
+  sessionsInWeek, sessionStatusLine,
 } from './metrics'
 import { parseAiJson } from './foods'
 import { DayGrid, StepNav, Overlay, BackHeader } from './common'
@@ -22,7 +22,6 @@ import { defaultStartDate, defaultTrainingDays, planReady, planWeeks, daysPerWee
 import { exercisesForWeek } from '../lib/setTargets.js'
 import WorkoutPreview from './WorkoutPreview'
 import WeekPlan from './WeekPlan'
-import TodaySession from './TodaySession'
 import MyProgramEditor from './MyProgramEditor'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -254,20 +253,14 @@ export default function TrainTab({
   client, scheduledWorkouts, completedIds, workoutLogs, workoutExercises, showToast,
   view, setView, assignment, programWorkouts,
   savedWorkouts, onDemand, reloadScheduledWorkouts, reloadAssignment,
-  onOpenWorkout, onStartWorkout, onPreviewWorkout, onBuildWorkout, dailyCheckins, exercisesFor,
+  onOpenWorkout, onStartWorkout, onBuildWorkout,
 }) {
   const today = toLocalDateStr()
   const earliestAdd = addDays(today, -7)
   const [weekStart, setWeekStart] = useState(() => mondayOf(today))
   const byDate = groupByDate(scheduledWorkouts)
-  // Today's session still to do, shown in full at the top of Workouts.
-  const todaySw = (byDate[today] ?? []).find((sw) => !isDone(sw, completedIds)) ?? null
-  const todayReady = readiness(dailyCheckinFor(dailyCheckins, today))
   const weekSessions = sessionsInWeek(scheduledWorkouts, weekStart)
 
-  const [detailSw, setDetailSw] = useState(null) // options for one scheduled session
-  const [dateMode, setDateMode] = useState(null) // 'move' | 'duplicate'
-  const [pickedDate, setPickedDate] = useState(today)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerMore, setPickerMore] = useState({}) // picker groups opened past their first few
   const [pickerSelected, setPickerSelected] = useState(null)
@@ -358,47 +351,6 @@ export default function TrainTab({
     }
     await reloadScheduledWorkouts()
     showToast(`${workoutName(sw)} moved to ${formatShortDate(date)}`)
-  }
-
-  async function handleMoveWorkout(date) {
-    if (!detailSw || !date) return
-    try {
-      const { data, error } = await supabase.from('scheduled_workouts').update({ scheduled_date: date }).eq('id', detailSw.id).select('id')
-      if (error) throw error
-      if (!data?.length) throw new Error('No row changed')
-      await reloadScheduledWorkouts()
-      setDateMode(null)
-      setDetailSw(null)
-      showToast(`Moved to ${formatShortDate(date)}`)
-    } catch (e) {
-      console.error('Move workout error:', e)
-      setSheetError("Couldn't move that session. Try again.")
-    }
-  }
-
-  async function handleDuplicateWorkout(date) {
-    if (!detailSw || !date || busy) return
-    setBusy(true)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      const { error } = await supabase.from('scheduled_workouts').insert({
-        client_id: client.id,
-        program_workout_id: detailSw.program_workout_id ?? null,
-        custom_workout_id: detailSw.custom_workout_id ?? null,
-        scheduled_date: date,
-        created_by: user.id,
-      })
-      if (error) throw error
-      await reloadScheduledWorkouts()
-      setDateMode(null)
-      setDetailSw(null)
-      showToast(`Copied to ${formatShortDate(date)}`)
-    } catch (e) {
-      console.error('Duplicate workout error:', e)
-      setSheetError("Couldn't copy that session. Try again.")
-    } finally {
-      setBusy(false)
-    }
   }
 
   async function handlePickerConfirm() {
@@ -628,16 +580,6 @@ export default function TrainTab({
       {tab === 'workouts' && (
         <div className="flex flex-col gap-7 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
           <div className="flex flex-col gap-4 lg:col-span-8">
-          {todaySw && (
-            <TodaySession
-              sw={todaySw}
-              exercises={exercisesFor ? exercisesFor(todaySw) : sessionExercises(todaySw, exMap)}
-              clientId={client.id}
-              ready={todayReady}
-              onStart={() => onStartWorkout(todaySw)}
-              onOpen={() => onOpenWorkout(todaySw)}
-            />
-          )}
           {/* A week at a time: back into what was done, forward into what's planned */}
           <div className="space-y-4">
             {assignment && progress && (
@@ -662,7 +604,6 @@ export default function TrainTab({
               nameOf={workoutName}
               lineOf={(sw) => (sessionStatusLine(sw, { completedIds, workoutLogs, exMap, today }) || '').replace(/^Completed( · )?/, '')}
               onOpen={onOpenWorkout}
-              onOptions={setDetailSw}
               onAdd={(ds) => { setSheetError(null); setPickerSelected(null); setAddDate(ds); setPickerOpen(true) }}
               onMove={moveSession}
             />
@@ -798,35 +739,6 @@ export default function TrainTab({
           }
         />
       )}
-
-      {/* Options for a scheduled session */}
-      <Sheet open={!!detailSw && !dateMode} onClose={() => setDetailSw(null)} title={detailSw ? workoutName(detailSw) : ''}>
-        {detailSw && (
-          <div className="space-y-2.5">
-            <p className="text-[13px] text-muted -mt-1 mb-3">{formatShortDate(detailSw.scheduled_date)}</p>
-            <Button size="lg" block onClick={() => { onPreviewWorkout(detailSw); setDetailSw(null) }}>Open workout</Button>
-            {/* A done session stays on the day it was done. A session from the coach's program
-                can be moved but not copied, so the plan isn't doubled. */}
-            {!isDone(detailSw, completedIds) && (
-              <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('move') }}>Move to another day</Button>
-            )}
-            {!isDone(detailSw, completedIds) && !(detailSw.program_workout_id && programDayIds.has(detailSw.program_workout_id) && coachProgram) && (
-              <Button variant="secondary" size="lg" block onClick={() => { setSheetError(null); setPickedDate(today); setDateMode('duplicate') }}>Copy to another day</Button>
-            )}
-          </div>
-        )}
-      </Sheet>
-
-      {/* Pick a day for move / copy */}
-      <Sheet
-        open={!!dateMode}
-        onClose={() => { setDateMode(null); setDetailSw(null) }}
-        title={dateMode === 'move' ? 'Move to another day' : 'Copy to another day'}
-        footer={<Button size="lg" block disabled={busy} onClick={() => (dateMode === 'move' ? handleMoveWorkout(pickedDate) : handleDuplicateWorkout(pickedDate))}>{dateMode === 'move' ? 'Move' : 'Copy'} to {formatShortDate(pickedDate)}</Button>}
-      >
-        <DayGrid days={28} selected={[pickedDate]} onToggle={setPickedDate} busy={new Set(Object.keys(byDate))} />
-        {sheetError && <p role="alert" className="text-[13px] font-semibold text-bad mt-3">{sheetError}</p>}
-      </Sheet>
 
       {/* Add a workout to a day of the shown week */}
       <Sheet

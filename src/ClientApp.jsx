@@ -6,7 +6,7 @@ import { Home, Dumbbell, Utensils, TrendingUp, MessageCircle } from 'lucide-reac
 import { supabase } from './supabase'
 import { Button, TabBar, SideRail, Avatar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
-import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets, sessionExercises } from './client/metrics'
+import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
   fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchCoachPhoto, fetchDailyCheckins, FOOD_DAYS,
@@ -535,7 +535,8 @@ export default function ClientApp() {
             onOpenProfile={() => setProfileOpen(true)}
             waterLogs={waterByDate[toLocalDateStr()]}
             setWaterLogs={(update) => setWaterFor(toLocalDateStr(), update)}
-            coachPhoto={coachPhoto}
+            setFoodLogs={setFoodLogs}
+            refreshFoodLogs={refreshFoodLogs}
             weightLogs={weightLogs}
             strength={strength}
             programWorkouts={programWorkouts}
@@ -555,10 +556,7 @@ export default function ClientApp() {
             reloadAssignment={reloadAssignment}
             onOpenWorkout={openWorkout}
             onStartWorkout={beginSession}
-            onPreviewWorkout={openWorkout}
             onBuildWorkout={openWorkoutAI}
-            dailyCheckins={dailyCheckins}
-            exercisesFor={(sw) => (sw.program_workout_id ? weekExercises(sw) : sessionExercises(sw, exerciseMap))}
           />
         )}
         {tab === 'food' && (

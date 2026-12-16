@@ -18,7 +18,7 @@ import { latestPB, fmtKg, weightChange, logsForDate, foodTotals, nutritionTarget
 import { liftBests } from '../lib/exerciseLoad.js'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
-const PER_PAGE = 20
+const PER_PAGE = 5
 // Worst first when sorting by status.
 const STATUS_ORDER = { 'At Risk': 0, Drifting: 1, New: 2, Engaged: 3, Paused: 4, Inactive: 5 }
 
@@ -147,7 +147,7 @@ export default function ClientsPage({ user }) {
   const [filter, setFilter] = useState(location.state?.filter || 'All')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
-  const [sort, setSort] = useState({ key: 'need', dir: 1 }) // who needs you first
+  const [sort, setSort] = useState({ key: 'name', dir: 1 }) // A to Z, so anyone is easy to find
   const [page, setPage] = useState(0)
   const [showAdd, setShowAdd] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -263,7 +263,7 @@ export default function ClientsPage({ user }) {
           {Object.entries(views).map(([k, x]) => (
             <button
               key={k} role="tab" aria-selected={view === k}
-              onClick={() => { setView(k); if (!x.cols.some((c) => c.key === sort.key)) setSort({ key: 'need', dir: 1 }) }}
+              onClick={() => { setView(k); if (!x.cols.some((c) => c.key === sort.key)) setSort({ key: 'name', dir: 1 }) }}
               className={cx('h-10 px-4 rounded-full text-[14px] font-bold whitespace-nowrap transition-colors', view === k ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:text-ink')}
             >{x.label}</button>
           ))}

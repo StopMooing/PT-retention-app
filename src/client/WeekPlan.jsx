@@ -3,7 +3,7 @@
 // it is a rest day, and tapping it adds a session there.
 import { useRef, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, useDraggable, useDroppable, pointerWithin } from '@dnd-kit/core'
-import { MoreHorizontal, Plus, GripVertical } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Card, Button } from '../ui'
 import { parseDay } from './dates'
 
@@ -27,7 +27,7 @@ function DayCell({ ds, today, children, canDrop, dragging }) {
   )
 }
 
-function SessionRow({ sw, done, name, line, isToday, onOpen, onOptions }) {
+function SessionRow({ sw, done, name, line, isToday, onOpen }) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: sw.id, disabled: done })
   return (
     <div ref={setNodeRef} className={cx('flex items-center gap-1', isDragging && 'opacity-30')}>
@@ -42,21 +42,15 @@ function SessionRow({ sw, done, name, line, isToday, onOpen, onOptions }) {
           {line && <span className="block text-[13px] text-muted truncate mt-0.5">{line}</span>}
         </span>
         {done && <span className="h-8 px-3 rounded-full inline-flex items-center text-[13px] font-bold bg-accent-soft text-ink shrink-0">Done</span>}
-        {!done && <GripVertical size={16} className="text-faint shrink-0" aria-hidden="true" />}
       </button>
       {!done && isToday && <Button size="sm" onClick={() => onOpen(sw)}>Start</Button>}
-      {!done && (
-        <button onClick={() => onOptions(sw)} aria-label="Workout options" className="w-10 h-10 rounded-full flex items-center justify-center text-muted hover:bg-surface-2 shrink-0">
-          <MoreHorizontal size={20} />
-        </button>
-      )}
     </div>
   )
 }
 
 // days: the seven 'YYYY-MM-DD' of the week. sessionsFor(ds): that day's sessions.
 // earliest: the first day a session can be added or moved to. onMove(sw, ds) moves one.
-export default function WeekPlan({ days, today, earliest, sessionsFor, isDone, nameOf, lineOf, onOpen, onOptions, onAdd, onMove }) {
+export default function WeekPlan({ days, today, earliest, sessionsFor, isDone, nameOf, lineOf, onOpen, onAdd, onMove }) {
   const [dragId, setDragId] = useState(null)
   // A drag ends with a click on the row it started on; that click must not open the workout.
   const justDragged = useRef(false)
@@ -99,7 +93,6 @@ export default function WeekPlan({ days, today, earliest, sessionsFor, isDone, n
                     line={lineOf(sw)}
                     isToday={ds === today}
                     onOpen={open}
-                    onOptions={onOptions}
                   />
                 ))}
                 {list.length === 0 && (

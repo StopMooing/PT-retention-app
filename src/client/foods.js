@@ -106,6 +106,14 @@ export async function searchFoods(query) {
     console.error('AFCD search error:', e)
   }
 
+  // The everyday food first (our common list, then the generic foods, which rank the most
+  // logged and plainest first). Takeaway menu items come next, unless the search names the
+  // chain ("zambrero", "maccas"), then they lead. Branded products last.
+  const namesChain = CHAIN_NICKNAMES.some(([, to]) => plain(query).includes(to)) || /\b(kfc|subway|guzman|grill'?d|oporto|red rooster|domino|pizza hut)\b/i.test(query)
+  const seen = new Set()
+  const ordered = (api) => (namesChain ? [...menuResults, ...commonMatches, ...afcdResults, ...api] : [...commonMatches, ...afcdResults, ...menuResults, ...api])
+    .filter((f) => { const k = f.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
+
   // Source 2: Open Food Facts branded products.
   try {
     const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query.trim())}&search_simple=1&action=process&json=1&page_size=6&lc=en&cc=au&fields=product_name,brands,nutriments,code`)
@@ -120,10 +128,10 @@ export async function searchFoods(query) {
         carbs: parseFloat((p.nutriments['carbohydrates_100g'] || 0).toFixed(1)),
         fats: parseFloat((p.nutriments['fat_100g'] || 0).toFixed(1)),
       }))
-    return [...menuResults, ...afcdResults, ...commonMatches, ...apiResults].slice(0, menuResults.length > 0 ? 10 : 8)
+    return ordered(apiResults).slice(0, menuResults.length > 0 ? 10 : 8)
   } catch (e) {
     console.error('Food search error:', e)
-    return [...menuResults, ...afcdResults, ...commonMatches].slice(0, 10)
+    return ordered([]).slice(0, 10)
   }
 }
 
