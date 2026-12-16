@@ -5,9 +5,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, MessageSquare, Search, UserRound, Send, ChevronRight } from 'lucide-react'
 import { supabase } from '../../supabase'
 import { fetchLatestActivity, fetchUnreadCounts } from '../../lib/messages'
-import { PageTitle, Card, Avatar, EmptyState, Mark, SectionLabel } from '../../ui'
+import { PageTitle, Card, Avatar, EmptyState, Mark, SectionLabel, Hero, Ring } from '../../ui'
 import { useScrollLock } from '../../ui/scrollLock'
-import { messageTime, firstName } from '../lib'
+import { messageTime, firstName, toLocalDateStr, addDays, relativeDay } from '../lib'
+import { readiness, dailyCheckinFor, fmtKg } from '../../client/metrics'
 import Thread from './Thread'
 import { useMessageEvent, useIsDesktop, READ, INCOMING, REPLIED } from './events'
 
@@ -66,6 +67,74 @@ function ThreadHeader({ client, onBack }) {
 function PhoneThread({ children }) {
   useScrollLock(true)
   return <div className="fixed inset-0 z-40 flex flex-col bg-bg pt-[env(safe-area-inset-top)]">{children}</div>
+}
+
+// Wide screens: the client you're talking to at a glance, beside the chat. Today's Ready
+// score (when they checked in), sessions in the last 7 days, their last session and
+// latest weigh-in. Sections with nothing to show are left out.
+function ClientGlance({ client }) {
+  const [data, setData] = useState({ id: null })
+  useEffect(() => {
+    let live = true
+    const since = addDays(toLocalDateStr(), -6)
+    Promise.all([
+      supabase.from('daily_checkins').select('checkin_date, energy, sleep, soreness, sore_spots').eq('client_id', client.id).order('checkin_date', { ascending: false }).limit(1),
+      supabase.from('workout_logs').select('logged_at, session_rpe, program_workouts(name)').eq('client_id', client.id).eq('completed', true).order('logged_at', { ascending: false }).limit(20),
+      supabase.from('body_weight_logs').select('weight_kg, logged_date').eq('client_id', client.id).order('logged_date', { ascending: false }).limit(1),
+    ]).then(([d, w, b]) => {
+      if (!live) return
+      const logs = w.data ?? []
+      setData({
+        id: client.id,
+        daily: d.data ?? [],
+        week: logs.filter((l) => toLocalDateStr(new Date(l.logged_at)) >= since).length,
+        last: logs[0] ?? null,
+        weight: b.data?.[0] ?? null,
+      })
+    })
+    return () => { live = false }
+  }, [client.id])
+  if (data.id !== client.id) return null
+  const today = dailyCheckinFor(data.daily, toLocalDateStr())
+  const ready = readiness(today)
+  const rows = [
+    { k: 'Last 7 days', v: `${data.week} ${data.week === 1 ? 'session' : 'sessions'}` },
+    data.last && { k: 'Last session', v: `${data.last.program_workouts?.name || 'Workout'}${data.last.session_rpe ? `, ${data.last.session_rpe}/10` : ''}`, sub: relativeDay(data.last.logged_at) },
+    data.weight && { k: 'Weight', v: `${fmtKg(parseFloat(data.weight.weight_kg))} kg`, sub: relativeDay(data.weight.logged_date) },
+  ].filter(Boolean)
+  return (
+    <div className="flex flex-col gap-4 min-h-0 overflow-y-auto">
+      {ready && (
+        <Hero className="space-y-3">
+          <div className="flex items-center gap-3">
+            <Ring value={ready.score / 100} size={64} stroke={7} color="var(--on-hero)" track="var(--hero-track)" dot="var(--hero-dot)">
+              <span className="font-display text-[20px] leading-none tabular-nums">{ready.score}</span>
+            </Ring>
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold text-hero-muted">{firstName(client.full_name)} today</p>
+              <p className="font-display text-[18px] leading-tight">{ready.title}</p>
+            </div>
+          </div>
+          {today.sore_spots?.length > 0 && <p className="text-[13px] text-hero-muted">Sore: {today.sore_spots.join(', ').toLowerCase()}</p>}
+        </Hero>
+      )}
+      <Card>
+        <p className="text-[15px] font-bold text-ink">At a glance</p>
+        <dl className="mt-1">
+          {rows.map((r, i) => (
+            <div key={r.k} className={`flex items-baseline justify-between gap-3 py-2.5 ${i > 0 ? 'border-t border-line' : ''}`}>
+              <dt className="text-[13px] text-muted shrink-0">{r.k}</dt>
+              <dd className="text-right min-w-0">
+                <span className="block text-[14px] font-bold text-ink truncate">{r.v}</span>
+                {r.sub && <span className="block text-[12px] text-muted">{r.sub}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Link to={`/clients/${client.id}`} className="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-ink hover:underline underline-offset-2">Open profile <ChevronRight size={15} /></Link>
+      </Card>
+    </div>
+  )
 }
 
 export default function MessagesPage({ user }) {
@@ -211,7 +280,7 @@ export default function MessagesPage({ user }) {
   return (
     <div className="h-full flex flex-col">
       <PageTitle title="Messages" />
-      <div className="mt-6 flex-1 min-h-0 grid grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)] gap-4">
+      <div className={`mt-6 flex-1 min-h-0 grid grid-cols-[340px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)] gap-4 ${open ? 'xl:grid-cols-[320px_minmax(0,1fr)_280px]' : ''}`}>
         <div className="min-h-0 flex flex-col">{list}</div>
         <Card padded={false} className="min-h-0 overflow-hidden flex flex-col">
           {open ? (
@@ -225,6 +294,7 @@ export default function MessagesPage({ user }) {
             </div>
           )}
         </Card>
+        {open && <div className="max-xl:hidden min-h-0 flex flex-col"><ClientGlance client={open} /></div>}
       </div>
     </div>
   )
