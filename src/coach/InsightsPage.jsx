@@ -11,6 +11,7 @@ import { useCoachClients } from './useCoachClients'
 import { toLocalDateStr, addDays } from './lib'
 import { GROUPS, weekOnWeek, earlySigns } from './insights'
 import { fetchAllPages } from '../lib/exerciseLibrary'
+import TeamCard from './TeamCard'
 
 const LABEL = { Engaged: 'Engaged', Drifting: 'Drifting', 'At Risk': 'At risk', New: 'New', Inactive: 'Inactive' }
 // Engaged is the hero; the tiles are the other four, so each number shows once.
@@ -93,8 +94,9 @@ export default function InsightsPage({ user }) {
     <div className="pb-8 space-y-5">
       <PageTitle title="Insights" eyebrow="How your clients are tracking" />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start">
-        <div className="space-y-5 min-w-0">
+      {/* Phones: one column with the team card last. Desktop: two columns. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
           <Hero>
             <p className="text-[14px] text-hero-muted">Engaged this week</p>
             <p className="font-display text-[48px] leading-none tabular-nums mt-1">
@@ -115,6 +117,7 @@ export default function InsightsPage({ user }) {
               </Card>
             ))}
           </div>
+          <div className="order-last lg:order-none"><TeamCard user={user} /></div>
         </div>
 
         <div className="space-y-5 min-w-0">

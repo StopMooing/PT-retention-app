@@ -133,6 +133,27 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
     if (path.startsWith('/rest/v1/rpc/')) {
       const fn = path.split('/').pop()
       const b = (await body(req)) || {}
+      // Leaderboards: sample boards, so the screens can be checked without real people.
+      if (fn === 'leaderboard') {
+        const names = ['Mia R.', 'Tom N.', 'Jane C.', 'Ari K.', 'Liv C.', 'Ben S.']
+        const base = b.p_kind === 'sessions' ? [9, 7, 6, 5, 3, 2] : b.p_kind === 'lift' ? [4200, 3810, 3150, 2400, 1980, 900] : [48210, 41370, 36420, 30115, 22880, 9050]
+        const n = b.p_scope === 'friends' ? 3 : 6
+        const rows = names.slice(0, n).map((name, i) => ({ place: i + 1, name, value: base[i], is_me: name === 'Jane C.' }))
+        return json(200, env.BOARD_EMPTY ? [] : rows)
+      }
+      if (fn === 'leaderboard_lifts') return json(200, (db.exercises || []).slice(0, 4).map((e, i) => ({ exercise_id: e.id, name: e.name, people: 4 - i })))
+      if (fn === 'my_friends') return json(200, [
+        { id: 'f1', name: 'Ari K.', status: 'pending', incoming: true },
+        { id: 'f2', name: 'Mia R.', status: 'accepted', incoming: false },
+        { id: 'f3', name: 'Tom N.', status: 'accepted', incoming: true },
+        { id: 'f4', name: 'Sara P.', status: 'pending', incoming: false },
+      ])
+      if (fn === 'send_friend_request') return json(200, 'sent')
+      if (fn === 'answer_friend_request') return json(200, true)
+      if (fn === 'team_summary') return json(200, env.NO_TEAM ? [] : [
+        { coach_id: user?.id, name: 'Sam Taylor', is_me: true, active_clients: 8, trained_7d: 6, sessions_7d: 14, checkins_7d: 7, replied_2d: 6 },
+        { coach_id: 'c2', name: 'Alex Morgan', is_me: false, active_clients: 12, trained_7d: 7, sessions_7d: 18, checkins_7d: 10, replied_2d: 5 },
+      ])
       if (fn === 'resolve_exercise_ids') {
         const names = b.p_names || b.names || Object.values(b)[0] || []
         return json(200, names.map((nm) => { const e = db.exercises.find((x) => x.name.toLowerCase() === String(nm).toLowerCase()); return { input_name: nm, name: nm, exercise_id: e ? e.id : null } }))

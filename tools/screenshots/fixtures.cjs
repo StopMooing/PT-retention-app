@@ -218,6 +218,15 @@ module.exports = {
     recipes: lib.recipes, recipe_ingredients: lib.recipe_ingredients, meal_plan_library: lib.meal_plan_library, meal_plan_library_items: lib.meal_plan_library_items,
     // NO_PLAN=1: Jane has not picked an on-demand meal plan.
     client_meal_plans: process.env.NO_PLAN ? [] : [{ client_id: CLIENT, plan_id: lib.planId('balanced-female-maintain'), started_at: ts(-3) }],
+    gyms: [
+      { id: '50000000-0000-4000-8000-000000000001', name: 'Revo Fitness', suburb: 'Woodcroft' },
+      { id: '50000000-0000-4000-8000-000000000002', name: 'Revo Fitness', suburb: 'Marion' },
+      { id: '50000000-0000-4000-8000-000000000003', name: 'Goodlife Health Clubs', suburb: 'Marion' },
+      { id: '50000000-0000-4000-8000-000000000004', name: 'Anytime Fitness', suburb: 'Unley' },
+    ],
+    // BOARD_JOINED=1: Jane has joined the leaderboards at Revo Woodcroft.
+    leaderboard_members: process.env.BOARD_JOINED ? [{ user_id: CLIENT_USER, client_id: CLIENT, gym_id: '50000000-0000-4000-8000-000000000001', show_on_gym: true, adult_confirmed_at: ts(-2), friend_code: 'K7Q2MX', created_at: ts(-2) }] : [],
+    coach_team: process.env.NO_TEAM ? [] : [{ coach_id: COACH, gym_id: '50000000-0000-4000-8000-000000000001', share_stats: true, created_at: ts(-2) }],
     menu_items: [
       { id: id(), chain: "Hungry Jack's", name: 'Cheeseburger', serving_g: 119, calories: 322, protein_g: 15.8, carbs_g: 28.3, fats_g: 16 },
       { id: id(), chain: "Hungry Jack's", name: 'Chips Medium', serving_g: 108, calories: 308, protein_g: 3.8, carbs_g: 41.1, fats_g: 14.3 },

@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, X, Camera, MessageCircle, Trash2, Columns2 }
 import PhotoCompare from '../lib/PhotoCompare'
 import { supabase } from '../supabase'
 import { Card, Button, SectionLabel, PhotoViewer, Hero, Segmented, Ring } from '../ui'
+import Leaderboards from './Leaderboards'
 import { photoPath, usePhotoUrls, PHOTO_BUCKET } from '../lib/photos'
 import { toLocalDateStr, addDays, formatShortDate, parseDay } from './dates'
 import {
@@ -395,7 +396,7 @@ function LoadCard({ load, today }) {
   )
 }
 
-const VIEWS = [{ value: 'body', label: 'Body' }, { value: 'strength', label: 'Strength' }, { value: 'history', label: 'History' }]
+const VIEWS = [{ value: 'body', label: 'Body' }, { value: 'strength', label: 'Strength' }, { value: 'history', label: 'History' }, { value: 'compete', label: 'Compete' }]
 
 export default function ProgressTab({ client, weightLogs, setWeightLogs, workoutLogs, checkins, strength, progressPhotos, setProgressPhotos, scheduledWorkouts, completedIds, dailyCheckins = [], setDailyCheckins, foodLogs = [], showToast }) {
   const [view, setView] = useState('body')
@@ -431,6 +432,8 @@ export default function ProgressTab({ client, weightLogs, setWeightLogs, workout
 
       <div className="order-5 lg:order-none space-y-5">
       <Segmented value={view} onChange={setView} options={VIEWS} />
+
+      {view === 'compete' && <Leaderboards client={client} showToast={showToast} />}
 
       {view === 'body' && (
         <>
