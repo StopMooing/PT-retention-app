@@ -570,3 +570,9 @@ if (process.env.NO_HISTORY) {
   const t = module.exports.tables
   t.workout_set_logs = (t.workout_set_logs || []).filter((r) => r.client_id !== CLIENT)
 }
+
+// OWN_SESSION=1: Jane added a session to tomorrow herself (she can take it off her week).
+if (process.env.OWN_SESSION) {
+  const t = module.exports.tables
+  t.scheduled_workouts.push({ id: '70000000-0000-4000-8000-000000000001', client_id: t.clients[0].id, program_workout_id: t.program_workouts[1].id, custom_workout_id: null, scheduled_date: day(1), created_by: module.exports.ids.CLIENT_USER, created_at: ts(0) })
+}

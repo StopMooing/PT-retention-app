@@ -3,6 +3,7 @@
 // program with its workouts, then on-demand programs. Adding, moving and copying sessions
 // happen in sheets.
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import Leaderboards from './Leaderboards'
 import {
   ChevronRight, Plus, Sparkles, CalendarPlus, Check, Dumbbell, Bookmark, Play, Copy, Pencil,
 } from 'lucide-react'
@@ -326,7 +327,7 @@ export default function TrainTab({
   const onDemandItems = onDemand.workouts.filter((p) => !p.fromCoach).map((p) => programItem(p.days[0], exMap, { key: `od_${p.id}`, name: p.name, eyebrow: 'On demand', onDemand: true }))
   const savedItems = savedWorkouts.map((w) => savedItem(w))
   // Programs is always there: a client can make their own even with nothing else to show.
-  const tab = view === 'programs' ? 'programs' : 'workouts'
+  const tab = ['programs', 'leaderboard'].includes(view) ? view : 'workouts'
 
   /* ----- the shown week ----- */
   const days = weekDays(weekStart)
@@ -563,11 +564,12 @@ export default function TrainTab({
   return (
     <div className="px-4 md:px-8 pt-[max(env(safe-area-inset-top),24px)] md:pt-10 space-y-4">
       <div className="px-1">
-        <div className="flex items-center justify-between gap-3">
+        {/* Phones: the switcher under the title (three won't fit beside it). */}
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h1 className="font-display text-[40px] md:text-[48px] leading-none text-ink">Training</h1>
           <Segmented
-            className="shrink-0"
-            options={[{ value: 'workouts', label: 'Workouts' }, { value: 'programs', label: 'Programs' }]}
+            className="md:shrink-0"
+            options={[{ value: 'workouts', label: 'Workouts' }, { value: 'programs', label: 'Programs' }, { value: 'leaderboard', label: 'Leaderboard' }]}
             value={tab}
             onChange={setView}
           />
@@ -640,6 +642,10 @@ export default function TrainTab({
           )}
           </div>
         </div>
+      )}
+
+      {tab === 'leaderboard' && (
+        <div className="max-w-[720px]"><Leaderboards client={client} showToast={showToast} /></div>
       )}
 
       {tab === 'programs' && (

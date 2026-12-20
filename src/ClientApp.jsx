@@ -6,7 +6,8 @@ import { Home, Dumbbell, Utensils, TrendingUp, MessageCircle } from 'lucide-reac
 import { supabase } from './supabase'
 import { Button, TabBar, SideRail, Avatar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
-import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets } from './client/metrics'
+import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets, isDone } from './client/metrics'
+import RemoveFromWeek from './client/RemoveFromWeek'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
   fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchCoachPhoto, fetchDailyCheckins, FOOD_DAYS,
@@ -365,6 +366,20 @@ export default function ClientApp() {
     reloadScheduledWorkouts()
   }
 
+  // A session the client put in their own week, not done yet, can come off it again.
+  // Sessions the coach planned stay (the database refuses those too).
+  function canRemoveFromWeek(sw) {
+    return !!sw?.id && !!client?.user_id && sw.created_by === client.user_id && !isDone(sw, completedIds)
+  }
+  async function removeFromWeek(sw) {
+    const { error } = await supabase.from('scheduled_workouts').delete().eq('id', sw.id).eq('created_by', client.user_id)
+    if (error) { showToast("Couldn't remove that. Try again."); return false }
+    setPreviewWorkout(null)
+    await reloadScheduledWorkouts()
+    showToast('Removed from your week')
+    return true
+  }
+
   // Called only after the session is confirmed saved.
   async function handleWorkoutDone(key, stats) {
     setCompletedIds((prev) => new Set([...prev, key]))
@@ -503,7 +518,12 @@ export default function ClientApp() {
         exercises={previewExercises}
         customContent={previewWorkout._isCustom || !previewWorkout.program_workout_id ? (previewWorkout._customWorkout?.content || previewWorkout.saved_workouts?.content || '') : null}
         onBack={() => setPreviewWorkout(null)}
-        footer={<Button size="lg" block onClick={() => { beginSession(previewWorkout); setPreviewWorkout(null) }}><Dumbbell size={20} /> Start workout</Button>}
+        footer={(
+          <div className="space-y-2">
+            <Button size="lg" block onClick={() => { beginSession(previewWorkout); setPreviewWorkout(null) }}><Dumbbell size={20} /> Start workout</Button>
+            {canRemoveFromWeek(previewWorkout) && <RemoveFromWeek name={workoutName(previewWorkout)} onRemove={() => removeFromWeek(previewWorkout)} />}
+          </div>
+        )}
       />
     )
   } else if (resourcesOpen) {
