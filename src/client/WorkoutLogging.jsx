@@ -16,7 +16,8 @@ import { useRestTimer } from './useRestTimer'
 import BodyMap, { HeatKey } from './BodyMap'
 import { bodyHeat } from '../lib/muscles.js'
 import { toLocalDateStr } from './dates'
-import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
+import { workoutKey, workoutName as nameOf, plural, estimated1RM, fmtKg, fmtEstMax } from './metrics'
+import { nextWeight } from '../lib/progression.js'
 import { plannedSets, prescriptionText, setTypeOf, setTypeHints, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
 import { useSessionChanges } from '../lib/sessionChanges.js'
@@ -363,6 +364,21 @@ function AddedLine({ ex, canRemove, onRemove, hero }) {
   )
 }
 
+// "Last time 110 kg x 6, 6, 6. Try 112.5 kg today." with a button to put it in the boxes.
+function NextWeight({ s, onUse, hero }) {
+  return (
+    <div className={cx('flex items-center gap-2.5 rounded-[14px] px-3 py-2', hero ? 'mt-3 bg-hero-chip' : 'bg-surface-2')}>
+      <p className={cx('flex-1 min-w-0 text-[13px] leading-snug', hero ? '' : 'text-ink')}>
+        <span className={hero ? 'text-hero-muted' : 'text-muted'}>Last time {s.last}. </span>
+        <span className="font-bold">{s.up ? `Try ${s.kg} kg today.` : `Same weight, aim for ${s.reps} reps.`}</span>
+      </p>
+      <button type="button" onClick={onUse} className={cx('h-8 px-3 rounded-full text-[13px] font-bold shrink-0', hero ? 'bg-on-hero text-hero' : 'bg-accent text-on-accent')}>
+        Use {s.kg} kg
+      </button>
+    </div>
+  )
+}
+
 // What a special set in this exercise means (myo-reps, AMRAP...), with its letter.
 function TypeHints({ ex, hero }) {
   const hints = setTypeHints(ex)
@@ -398,6 +414,12 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [infoFor, setInfoFor] = useState(null) // an exercises row: { id, name, muscle_group }
   const [previousSets, setPreviousSets] = useState({})
+  // The client's stored bests per exercise ({ [exerciseId]: { e1rm, bestSet } }), for a new
+  // best the moment it happens, and the best so far this session (so it shows once a lift).
+  const [storedBests, setStoredBests] = useState({})
+  const [sessionBests, setSessionBests] = useState({})
+  const [liveBest, setLiveBest] = useState(null) // { text, key } shown for a few seconds
+  const [bestSets, setBestSets] = useState({}) // "rowKey-set" of sets that set a new best
   const rest = useRestTimer(restAlerts ? client?.user_id ?? null : null)
   const [aiExercises, setAiExercises] = useState(null)
   const [aiParseError, setAiParseError] = useState(false)
@@ -441,6 +463,16 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     // When editing, "previous" means the session before this one, never this one itself.
     const before = existingLog?.logged_at || new Date().toISOString()
     ;(async () => {
+      // Stored bests, read alongside (only for a new session: an edit isn't a live moment).
+      if (!existingLog?.id) {
+        supabase.from('personal_bests').select('exercise_id, pb_type, value').eq('client_id', client.id).in('exercise_id', wantedIds).in('pb_type', ['1rm', 'best_set'])
+          .then(({ data, error }) => {
+            if (error || cancelled) return
+            const b = {}
+            for (const r of data ?? []) (b[r.exercise_id] ||= {})[r.pb_type === '1rm' ? 'e1rm' : 'bestSet'] = Number(r.value) || 0
+            setStoredBests(b)
+          })
+      }
       const { data: setRows } = await supabase
         .from('workout_set_logs')
         .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, logged_at, workout_log_id')
@@ -578,6 +610,12 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   useEffect(() => {
     if (!isEditing) writeAdded(scheduledWorkout.id, added)
   }, [added, isEditing, scheduledWorkout.id])
+  // A new best shows for a few seconds, then gets out of the way.
+  useEffect(() => {
+    if (!liveBest) return
+    const id = setTimeout(() => setLiveBest(null), 5000)
+    return () => clearTimeout(id)
+  }, [liveBest])
 
   function addExercise(picked) {
     if (picked?.id && !added.some((x) => x.id === picked.id)) {
@@ -666,9 +704,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     const prevSet = (previousSets[exerciseId] || [])[setNumber - 1]
     const target = targetFor(ex, setNumber)
     const current = setData[rowKey]?.[setNumber] || {}
+    let usedWeight = current.weight
+    let usedReps = current.reps
     if (current.weight === undefined || current.weight === '') {
       const w = target.weight_kg > 0 ? target.weight_kg : prevSet?.weight_kg > 0 ? prevSet.weight_kg : null
-      if (w != null) updateSet(rowKey, setNumber, 'weight', String(w))
+      if (w != null) { updateSet(rowKey, setNumber, 'weight', String(w)); usedWeight = String(w) }
     }
     if (current.reps === undefined || current.reps === '') {
       const r = pureNumber(target.reps) ? target.reps : summedReps(target.reps) || prevSet?.reps || null
@@ -681,13 +721,61 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         document.querySelector(`[data-reps="${rowKey}-${setNumber}"]`)?.focus()
         return
       }
-      if (r) updateSet(rowKey, setNumber, 'reps', String(r))
+      if (r) { updateSet(rowKey, setNumber, 'reps', String(r)); usedReps = String(r) }
     }
     setNeedReps(null)
     updateSet(rowKey, setNumber, 'done', true)
+    if (!isWarmup(ex, setNumber)) checkLiveBest(ex, setNumber, weightFor({ weight: usedWeight }), repsFor({ reps: usedReps }, ex, setNumber))
     const mark = superMarks[ex.id]
     const restFor = mark && !mark.last ? 0 : target.rest_seconds ?? ex.rest_seconds
     if (restFor) rest.start(restFor)
+  }
+
+  // Today's weight from last time (lib/progression): only for a new session, a lift that
+  // takes weight, with no kg the coach already set, and before any of its sets are ticked.
+  function suggestFor(ex) {
+    if (isEditing || !loggable(ex) || isJumpOrThrow(ex.exercises) || !takesWeight(ex.exercises)) return null
+    const plan = plannedSets(ex)
+    if (plan.some((t) => t.weight_kg > 0)) return null
+    if (Object.values(setData[ex.id] || {}).some((v) => v.done)) return null
+    const first = plan.find((t) => t.type !== 'warmup') ?? plan[0]
+    const prev = previousSets[ex.exercise_id ?? ex.exercises?.id]
+    return nextWeight(prev, first?.reps, ex.exercises)
+  }
+  // Fill that weight into the working sets not ticked or typed by hand yet.
+  function fillWeight(ex, kg) {
+    setSetData((prev) => {
+      const exSets = { ...(prev[ex.id] || {}) }
+      for (let n = 1; n <= setsOf(ex, exSets); n++) {
+        if (isWarmup(ex, n)) continue
+        const cur = exSets[n] || {}
+        if (cur.done || ((cur.weight ?? '') !== '' && !cur.auto?.weight)) continue
+        exSets[n] = { ...cur, weight: String(kg), auto: { ...(cur.auto || {}), weight: true } }
+      }
+      return { ...prev, [ex.id]: exSets }
+    })
+  }
+
+  // A set that beats this client's stored best for the lift, the moment it's ticked. Free
+  // weights compare the estimated max (as on Progress), machines and cables the best set
+  // (kg x reps). Only against a best that exists: a first time isn't a "new best".
+  function checkLiveBest(ex, setNumber, kg, reps) {
+    const exerciseId = ex.exercise_id ?? ex.exercises?.id
+    if (!exerciseId || !(kg > 0) || !(reps > 0) || isJumpOrThrow(ex.exercises)) return
+    const stored = storedBests[exerciseId]
+    if (!stored) return
+    const name = ex.exercises?.name || 'Exercise'
+    const machine = /\((machine|cable|smith)/i.test(name)
+    const score = machine ? kg * reps : estimated1RM(kg, reps)
+    const before = Math.max(machine ? stored.bestSet || 0 : stored.e1rm || 0, sessionBests[exerciseId] || 0)
+    if (!(before > 0) || score <= before) return
+    setSessionBests((b) => ({ ...b, [exerciseId]: score }))
+    setBestSets((b) => ({ ...b, [`${ex.id}-${setNumber}`]: true }))
+    const text = machine
+      ? `New best set: ${name}, ${fmtKg(kg)} kg × ${reps}`
+      : `New best: ${name}, est. max ${fmtEstMax(score)} kg (was ${fmtEstMax(machine ? 0 : stored.e1rm)})`
+    setLiveBest((prev) => ({ text, key: (prev?.key || 0) + 1 }))
+    try { navigator.vibrate?.([60, 40, 60, 40, 120]) } catch { /* not supported */ }
   }
 
   const totalSetsCount = loggableExercises.reduce((sum, ex) => sum + workingSets(ex, setData[ex.id]).length, 0)
@@ -1016,6 +1104,14 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         )}
       </div>
 
+      {liveBest && (
+        <div className="shrink-0 px-4 pb-2" role="status" aria-live="polite">
+          <div className="flex items-center gap-2.5 rounded-[18px] bg-tan text-on-tan px-4 py-2.5">
+            <Trophy size={20} className="shrink-0" />
+            <p className="text-[15px] font-bold leading-snug">{liveBest.text}</p>
+          </div>
+        </div>
+      )}
       {rest.left !== null ? (
         <div className="shrink-0 px-4 pb-2">
           <div className="rounded-[22px] bg-surface-2 text-ink pl-4 pr-1.5 py-1.5" role="timer" aria-label={`Rest, ${fmtTime(rest.left)} left`}>
@@ -1080,6 +1176,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   </button>
                   {superMarks[rowKey] && <p className="text-[13px] font-bold text-hero-muted mt-1">Superset {superMarks[rowKey].letter}: {superMarks[rowKey].last ? 'rest after this one' : 'go straight to the next exercise'}</p>}
                   {prescriptionText(ex) && <p className="text-[15px] font-semibold mt-1.5">{prescriptionText(ex)}</p>}
+                  {suggestFor(ex) && <NextWeight s={suggestFor(ex)} hero onUse={() => fillWeight(ex, suggestFor(ex).kg)} />}
                   {ex.notes && <p className="mt-3.5 rounded-[16px] bg-hero-chip px-3.5 py-3 text-[14px] leading-snug">{ex.notes}</p>}
                   <TypeHints ex={ex} hero />
                   {ex._added ? <AddedLine hero ex={ex} canRemove={canRemoveAdded(ex)} onRemove={() => removeAdded(ex)} /> : <SwapLine hero ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />}
@@ -1103,6 +1200,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   </div>
                   {muscle && <Chip className="mt-0.5">{muscle}</Chip>}
                 </div>}
+                {!isCurrent && suggestFor(ex) && <div className="px-4 -mt-1 pb-2.5"><NextWeight s={suggestFor(ex)} onUse={() => fillWeight(ex, suggestFor(ex).kg)} /></div>}
                 {isCurrent && <div className="h-2" />}
 
                 {loggable(ex) && <div className={cx('grid gap-2 items-center px-3 pb-1 text-[11px] font-semibold text-faint', cols)}>
@@ -1137,7 +1235,10 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         title={typed ? setTypeOf(target.type).label : undefined}
                         className={cx('text-center text-[15px] font-bold tabular-nums', isDone ? 'text-accent' : typed ? 'text-muted' : 'text-ink')}
                       >{label}</span>
-                      <span className="text-[13px] text-muted tabular-nums truncate">{prevText}</span>
+                      <span className="text-[13px] text-muted tabular-nums truncate flex items-center gap-1">
+                        {bestSets[`${rowKey}-${setNum}`] && <Trophy size={14} className="text-ink shrink-0" aria-label="New best" />}
+                        <span className="truncate">{prevText}</span>
+                      </span>
                       {showKg && <input
                         type="text" inputMode="decimal" aria-label={`Set ${setNum} kg`}
                         value={setInfo.weight || ''}
