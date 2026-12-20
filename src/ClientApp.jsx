@@ -490,6 +490,7 @@ export default function ClientApp() {
         existingLog={loggingWorkout._existingLog ?? null}
         exercises={loggingExercises}
         client={client}
+        restAlerts
         onBack={(opts) => leaveWorkout(loggingWorkout, opts)}
         onComplete={handleWorkoutDone}
       />

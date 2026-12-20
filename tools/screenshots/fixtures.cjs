@@ -60,7 +60,8 @@ const workout_exercise_sets = []
   rowOf('Walking Lunge').superset_group = 1
 }
 
-// Monday/Wednesday/Friday schedule from 4 weeks ago to 2 weeks ahead.
+// Monday/Wednesday/Friday schedule from 4 weeks ago to 2 weeks ahead. SESSION_TODAY=1 puts a
+// session on today too when today is a rest day (to screenshot logging on any day).
 const scheduled_workouts = []
 const workout_logs = []
 const workout_set_logs = []
@@ -68,7 +69,7 @@ const today = new Date()
 for (let off = -28; off <= 14; off++) {
   const d = new Date(); d.setDate(today.getDate() + off)
   const dow = d.getDay()
-  const idx = dow === 1 ? 0 : dow === 3 ? 1 : dow === 5 ? 2 : -1
+  const idx = dow === 1 ? 0 : dow === 3 ? 1 : dow === 5 ? 2 : off === 0 && process.env.SESSION_TODAY ? 0 : -1
   if (idx < 0) continue
   const s = { id: id(), client_id: CLIENT, program_workout_id: program_workouts[idx].id, custom_workout_id: null, scheduled_date: day(off), created_by: COACH, created_at: ts(-40) }
   scheduled_workouts.push(s)

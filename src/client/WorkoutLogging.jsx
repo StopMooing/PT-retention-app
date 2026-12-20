@@ -12,9 +12,12 @@ import ExerciseInfoSheet from './ExerciseInfoSheet'
 import SwapSheet from './SwapSheet'
 import LoadHelperSheet from './LoadHelperSheet'
 import { Overlay, Loading } from './common'
+import { useRestTimer } from './useRestTimer'
+import BodyMap, { HeatKey } from './BodyMap'
+import { bodyHeat } from '../lib/muscles.js'
 import { toLocalDateStr } from './dates'
 import { workoutKey, workoutName as nameOf, plural, estimated1RM } from './metrics'
-import { plannedSets, prescriptionText, setTypeOf, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
+import { plannedSets, prescriptionText, setTypeOf, setTypeHints, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
 import { useSessionChanges } from '../lib/sessionChanges.js'
 import { sessionRecords, liftedLike } from '../lib/sessionRecords.js'
@@ -36,8 +39,13 @@ function repsFor(set, ex, setNumber) {
   const typed = String(set?.reps ?? '').trim()
   const target = String(plannedSets(ex)[setNumber - 1]?.reps ?? ex?.reps ?? '').trim()
   const timed = /^\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(target)
-  const reps = typed !== '' ? parseFloat(typed) || 0 : (!timed && parseInt(target.match(/\d+/)?.[0] ?? '', 10)) || 0
+  const reps = typed !== '' ? parseFloat(typed) || 0 : summedReps(target) || (!timed && parseInt(target.match(/\d+/)?.[0] ?? '', 10)) || 0
   return Math.min(100, Math.max(0, reps))
+}
+// A target written as mini sets ("12+4+4", myo-reps or a cluster) is their total: 20.
+function summedReps(target) {
+  const t = String(target ?? '').trim()
+  return /^\d+(\s*\+\s*\d+)+$/.test(t) ? t.split('+').reduce((a, b) => a + (parseInt(b, 10) || 0), 0) : 0
 }
 // An exercise can only be logged when it is in the exercise library (an AI workout can
 // name one that isn't). Those show as plan only.
@@ -95,10 +103,31 @@ function writeSwaps(swId, data) {
     else localStorage.removeItem(swapsKey(swId))
   } catch { /* storage unavailable */ }
 }
+// Exercises the client added to today's session ([exercises row]), kept the same way.
+const addedKey = (swId) => `unfnshd-workout-added-${swId}`
+function readAdded(swId) {
+  if (!swId) return null
+  try {
+    const raw = localStorage.getItem(addedKey(swId))
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+function writeAdded(swId, list) {
+  if (!swId) return
+  try {
+    if (list.length) localStorage.setItem(addedKey(swId), JSON.stringify(list))
+    else localStorage.removeItem(addedKey(swId))
+  } catch { /* storage unavailable */ }
+}
 function clearDraft(swId) {
   if (!swId) return
-  try { localStorage.removeItem(draftKey(swId)); localStorage.removeItem(swapsKey(swId)) } catch { /* storage unavailable */ }
+  try { localStorage.removeItem(draftKey(swId)); localStorage.removeItem(swapsKey(swId)); localStorage.removeItem(addedKey(swId)) } catch { /* storage unavailable */ }
 }
+// An added exercise as a session row: 3 sets to fill in, 90 seconds rest, no coach target.
+const addedRow = (exercise) => ({
+  id: `added_${exercise.id}`, exercise_id: exercise.id, exercises: exercise,
+  sets: 3, reps: '', rest_seconds: 90, notes: null, superset_group: null, _added: true,
+})
 
 /* ---------- Finished screen ---------- */
 
@@ -238,8 +267,9 @@ function RecordCard({ rec }) {
 }
 
 export function WorkoutComplete({ workoutName, stats, onDone, coachName, hasCoach }) {
-  const { records = [], firsts = [], totalVolume = 0, setsCompleted = 0, exerciseCount = 0, logId = null } = stats || {}
+  const { records = [], firsts = [], totalVolume = 0, setsCompleted = 0, exerciseCount = 0, logId = null, worked = [] } = stats || {}
   const [sharing, setSharing] = useState(null)
+  const heat = useMemo(() => bodyHeat(worked), [worked])
   const tiles = [
     { label: exerciseCount === 1 ? 'movement' : 'movements', value: exerciseCount },
     { label: setsCompleted === 1 ? 'set completed' : 'sets completed', value: setsCompleted },
@@ -262,6 +292,15 @@ export function WorkoutComplete({ workoutName, stats, onDone, coachName, hasCoac
             </div>
           ))}
         </div>
+
+        {Object.keys(heat.tiers).length > 0 && (
+          <Card>
+            <p className="text-[16px] font-bold text-ink">What you worked</p>
+            <p className="text-[14px] text-muted mt-0.5">{heat.top.slice(0, 3).join(', ')} the most.</p>
+            <div className="mt-3"><BodyMap tiers={heat.tiers} /></div>
+            <div className="mt-3"><HeatKey /></div>
+          </Card>
+        )}
 
         {totalVolume > 0 && <LiftedReveal totalVolume={totalVolume} seed={logId || workoutName} />}
 
@@ -312,10 +351,40 @@ function SwapLine({ ex, canSwap, onSwap, onUndo, hero }) {
 }
 
 
+// Under an exercise the client added today: says so, with Remove until a set is ticked.
+function AddedLine({ ex, canRemove, onRemove, hero }) {
+  return (
+    <div className="flex items-center gap-2 flex-wrap mt-2">
+      <p className={cx('text-[13px] font-semibold inline-flex items-center gap-1.5', hero ? 'text-hero-muted' : 'text-muted')}>
+        <Plus size={14} className="shrink-0" /> Added by you today. Your coach will see it.
+      </p>
+      {canRemove && <button type="button" onClick={onRemove} aria-label={`Remove ${ex.exercises?.name || 'this exercise'}`} className={cx('text-[13px] font-bold underline underline-offset-2', hero ? '' : 'text-accent')}>Remove</button>}
+    </div>
+  )
+}
+
+// What a special set in this exercise means (myo-reps, AMRAP...), with its letter.
+function TypeHints({ ex, hero }) {
+  const hints = setTypeHints(ex)
+  if (!hints.length) return null
+  return (
+    <ul className={cx('mt-2 space-y-1', hero ? 'text-[13px]' : 'text-[12px] text-muted')}>
+      {hints.map((h) => (
+        <li key={h.short} className="flex gap-2 leading-snug">
+          <span className={cx('h-5 min-w-5 px-1 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0', hero ? 'bg-hero-chip' : 'bg-surface-2 text-ink')}>{h.short}</span>
+          <span>{h.text}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // moveToDoneDay: a session finished on another day moves to that day (off when a coach logs
 // one for a client after the fact).
 
-export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete, moveToDoneDay = true, logDate = null }) {
+// restAlerts: the signed-in client's own session, so a rest that ends while the app is closed
+// buzzes their phone (off when a coach logs a session for a client).
+export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete, moveToDoneDay = true, logDate = null, restAlerts = false }) {
   const isCustom = scheduledWorkout._isCustom || !scheduledWorkout.program_workout_id
   const customContent = scheduledWorkout._customWorkout?.content || scheduledWorkout.saved_workouts?.content || null
   const workoutName = nameOf(scheduledWorkout)
@@ -329,8 +398,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [infoFor, setInfoFor] = useState(null) // an exercises row: { id, name, muscle_group }
   const [previousSets, setPreviousSets] = useState({})
-  const [restTimer, setRestTimer] = useState(null)
-  const [restInterval, setRestInterval] = useState(null)
+  const rest = useRestTimer(restAlerts ? client?.user_id ?? null : null)
   const [aiExercises, setAiExercises] = useState(null)
   const [aiParseError, setAiParseError] = useState(false)
   // Exercises swapped for this session only, by program exercise row id. The program
@@ -338,6 +406,9 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   const [swaps, setSwaps] = useState(() => (isEditing ? {} : readSwaps(scheduledWorkout.id) || {}))
   const [swapFor, setSwapFor] = useState(null) // the program exercise row being swapped
   const [helperFor, setHelperFor] = useState(null) // { exercise, kg }: warm-up and plate helper
+  // Exercises added to this session by the client, in the order added.
+  const [added, setAdded] = useState(() => (isEditing ? [] : readAdded(scheduledWorkout.id) || []))
+  const [adding, setAdding] = useState(false)
 
   // The coach's changes to this one session come first; the client's own swap (or false,
   // "back to the block's exercise") wins over them.
@@ -350,7 +421,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }),
     [exercises, swaps, coachChanges],
   )
-  const trackedExercises = isCustom ? (aiExercises || EMPTY) : planExercises
+  const addedRows = useMemo(() => added.map(addedRow), [added])
+  const trackedExercises = useMemo(
+    () => [...(isCustom ? (aiExercises || EMPTY) : planExercises), ...addedRows],
+    [isCustom, aiExercises, planExercises, addedRows],
+  )
   const loggableExercises = trackedExercises.filter(loggable)
   // An AI workout we can't read, or none of whose exercises are in the library, is just
   // marked as done.
@@ -398,7 +473,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     ;(async () => {
       const { data: existingSetRows } = await supabase
         .from('workout_set_logs')
-        .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, swapped_from_exercise_id, exercises!workout_set_logs_exercise_id_fkey(id, name, muscle_group, equipment, category)')
+        .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, swapped_from_exercise_id, added_by_client, exercises!workout_set_logs_exercise_id_fkey(id, name, muscle_group, equipment, category)')
         .eq('workout_log_id', existingLog.id)
       if (cancelled || !existingSetRows) return
       // The plan as it was, before today's swaps: a swapped set says which exercise it replaced.
@@ -411,7 +486,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const swapRow = existingSetRows.find((r) => r.swapped_from_exercise_id === planned && r.exercises)
         if (swapRow) restored[ex.id] = swapRow.exercises
         const exerciseId = swapRow ? swapRow.exercise_id : planned
-        const rowsForEx = existingSetRows.filter((r) => r.exercise_id === exerciseId)
+        const rowsForEx = existingSetRows.filter((r) => r.exercise_id === exerciseId && !r.added_by_client)
         if (!rowsForEx.length) continue
         seeded[ex.id] = {}
         const measure = jumpMeasure(swapRow ? swapRow.exercises : ex.exercises)
@@ -420,6 +495,15 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
           seeded[ex.id][r.set_number] = { weight: String(r.weight_kg ?? ''), reps: String(r.reps_completed ?? ''), dist, done: true }
         }
       }
+      // Exercises the client added that day come back as added rows.
+      const addedBack = []
+      for (const r of existingSetRows) {
+        if (!r.added_by_client || !r.exercises) continue
+        if (!addedBack.some((x) => x.id === r.exercise_id)) addedBack.push(r.exercises)
+        const key = `added_${r.exercise_id}`
+        ;(seeded[key] ||= {})[r.set_number] = { weight: String(r.weight_kg ?? ''), reps: String(r.reps_completed ?? ''), dist: '', done: true }
+      }
+      if (addedBack.length) setAdded(addedBack)
       if (Object.keys(restored).length > 0) setSwaps(restored)
       if (Object.keys(seeded).length > 0) setSetData(seeded)
     })()
@@ -483,8 +567,6 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     return () => { cancelled = true; clearTimeout(failSafe) }
   }, [isCustom, customContent])
 
-  useEffect(() => () => { if (restInterval) clearInterval(restInterval) }, [restInterval])
-
   // Keep a new session's sets on the phone as they are entered.
   useEffect(() => {
     if (isEditing || Object.keys(setData).length === 0) return
@@ -493,10 +575,26 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   useEffect(() => {
     if (!isEditing) writeSwaps(scheduledWorkout.id, swaps)
   }, [swaps, isEditing, scheduledWorkout.id])
+  useEffect(() => {
+    if (!isEditing) writeAdded(scheduledWorkout.id, added)
+  }, [added, isEditing, scheduledWorkout.id])
+
+  function addExercise(picked) {
+    if (picked?.id && !added.some((x) => x.id === picked.id)) {
+      setAdded((prev) => [...prev, { id: picked.id, name: picked.name, muscle_group: picked.muscle_group, equipment: picked.equipment, category: picked.category }])
+    }
+    setAdding(false)
+  }
+  // Taking an added exercise back out, only while none of its sets are ticked.
+  function removeAdded(ex) {
+    setAdded((prev) => prev.filter((x) => `added_${x.id}` !== ex.id))
+    setSetData((prev) => { const next = { ...prev }; delete next[ex.id]; return next })
+  }
 
   // A swap is for this session only, and only before any of that exercise's sets are
   // ticked (a finished session keeps what was done).
-  const canSwap = (ex) => !isCustom && !isEditing && loggable(ex) && !Object.values(setData[ex.id] || {}).some((s) => s.done)
+  const canSwap = (ex) => !isCustom && !isEditing && !ex._added && loggable(ex) && !Object.values(setData[ex.id] || {}).some((s) => s.done)
+  const canRemoveAdded = (ex) => !isEditing && !Object.values(setData[ex.id] || {}).some((s) => s.done)
   function pickSwap(ex, picked) {
     const planned = ex.swappedFrom ?? ex.exercises
     setSwaps((prev) => {
@@ -511,23 +609,6 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     // Numbers typed for the other exercise don't carry over.
     setSetData((prev) => { const next = { ...prev }; delete next[ex.id]; return next })
     setSwapFor(null)
-  }
-
-  function startRestTimer(seconds) {
-    if (restInterval) clearInterval(restInterval)
-    setRestTimer(seconds)
-    const interval = setInterval(() => {
-      setRestTimer((prev) => {
-        if (prev <= 1) { clearInterval(interval); setRestInterval(null); return null }
-        return prev - 1
-      })
-    }, 1000)
-    setRestInterval(interval)
-  }
-
-  function skipRest() {
-    if (restInterval) clearInterval(restInterval)
-    setRestTimer(null)
   }
 
   function updateSet(rowKey, setNumber, field, value) {
@@ -590,11 +671,12 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       if (w != null) updateSet(rowKey, setNumber, 'weight', String(w))
     }
     if (current.reps === undefined || current.reps === '') {
-      const r = pureNumber(target.reps) ? target.reps : prevSet?.reps || null
-      // A target with no number in it ("Max", "AMRAP") and nothing from last time: the reps
-      // have to be typed, or the set would save as 0 reps.
+      const r = pureNumber(target.reps) ? target.reps : summedReps(target.reps) || prevSet?.reps || null
+      // A target with no number in it ("Max", "AMRAP") and nothing from last time, or an
+      // AMRAP set (the reps are whatever they managed): the reps have to be typed, or the
+      // set would save as 0 reps or as a guess.
       const timed = /^\d+\s*(s|sec|secs|seconds?|min|mins|minutes?)\b/i.test(String(target.reps ?? ''))
-      if (!r && !timed && !/\d/.test(String(target.reps ?? ''))) {
+      if (target.type === 'amrap' || (!r && !timed && !/\d/.test(String(target.reps ?? '')))) {
         setNeedReps(`${rowKey}-${setNumber}`)
         document.querySelector(`[data-reps="${rowKey}-${setNumber}"]`)?.focus()
         return
@@ -604,8 +686,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     setNeedReps(null)
     updateSet(rowKey, setNumber, 'done', true)
     const mark = superMarks[ex.id]
-    const rest = mark && !mark.last ? 0 : target.rest_seconds ?? ex.rest_seconds
-    if (rest) startRestTimer(rest)
+    const restFor = mark && !mark.last ? 0 : target.rest_seconds ?? ex.rest_seconds
+    if (restFor) rest.start(restFor)
   }
 
   const totalSetsCount = loggableExercises.reduce((sum, ex) => sum + workingSets(ex, setData[ex.id]).length, 0)
@@ -781,10 +863,10 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         const distance = measure && typed > 0 ? Math.round((measure === 'distance' ? typed * 100 : typed) * 10) / 10 : null
         // Jumps and throws stay out of the weight lifted.
         if (!isJumpOrThrow(ex.exercises)) totalVolume += reps * weight
-        rows.push({ exercise_id: exerciseId, set_number: s, reps_completed: reps, weight_kg: weight, ...(measure ? { distance_cm: distance } : {}), swapped_from_exercise_id: ex.swappedFrom?.id ?? null })
+        rows.push({ exercise_id: exerciseId, set_number: s, reps_completed: reps, weight_kg: weight, ...(measure ? { distance_cm: distance } : {}), swapped_from_exercise_id: ex.swappedFrom?.id ?? null, added_by_client: !!ex._added })
         if (!isWarmup(ex, s)) workingDone++
       }
-      if (rows.length) byExercise.push({ exerciseId, exerciseName: ex.exercises?.name || 'Exercise', rows, jumpOrThrow: isJumpOrThrow(ex.exercises), measure: jumpMeasure(ex.exercises) })
+      if (rows.length) byExercise.push({ exerciseId, exerciseName: ex.exercises?.name || 'Exercise', rows, jumpOrThrow: isJumpOrThrow(ex.exercises), measure: jumpMeasure(ex.exercises), exercise: ex.exercises, workingSets: rows.filter((r) => !isWarmup(ex, r.set_number)).length })
     }
     const setRows = byExercise.flatMap((e) => e.rows)
     // The current bests are read while the session saves, not after it.
@@ -866,8 +948,9 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       console.error('Personal bests error:', e)
     }
     clearDraft(scheduledWorkout.id)
+    rest.skip() // a rest still running doesn't buzz after the session is saved
     setCompleting(false)
-    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: records.records, firsts: records.firsts, totalVolume, setsCompleted: workingDone, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId })
+    onComplete?.(workoutKey(scheduledWorkout.program_workout_id, scheduledWorkout.id, scheduledWorkout.scheduled_date), { records: records.records, firsts: records.firsts, totalVolume, setsCompleted: workingDone, exerciseCount: byExercise.length, workoutName, edited: isEditing, logId, worked: byExercise.map((e) => ({ exercise: e.exercise, sets: e.workingSets })) })
   }
 
   // AI workout whose plan could not be read: log it as done without sets.
@@ -933,17 +1016,31 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         )}
       </div>
 
-      {restTimer !== null && (
+      {rest.left !== null ? (
         <div className="shrink-0 px-4 pb-2">
-          <div className="flex items-center gap-2.5 rounded-full bg-surface-2 text-ink pl-4 pr-1.5 py-1.5">
-            <Timer size={18} className="shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-bold leading-tight">Rest <span className="tabular-nums">{fmtTime(restTimer)}</span></p>
-              {nextUp && <p className="text-[12px] text-muted truncate">Next: {nextUp.ex.exercises?.name || 'Exercise'}, set {nextUp.set}</p>}
+          <div className="rounded-[22px] bg-surface-2 text-ink pl-4 pr-1.5 py-1.5" role="timer" aria-label={`Rest, ${fmtTime(rest.left)} left`}>
+            <div className="flex items-center gap-2">
+              <Timer size={18} className="shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-[15px] font-bold leading-tight">Rest <span className="tabular-nums">{fmtTime(rest.left)}</span></p>
+                {nextUp && <p className="text-[12px] text-muted truncate">Next: {nextUp.ex.exercises?.name || 'Exercise'}, set {nextUp.set}</p>}
+              </div>
+              <button onClick={() => rest.adjust(-15)} aria-label="15 seconds less rest" className="h-9 w-12 rounded-full bg-surface text-ink text-[13px] font-bold tabular-nums shrink-0">-15</button>
+              <button onClick={() => rest.adjust(15)} aria-label="15 seconds more rest" className="h-9 w-12 rounded-full bg-surface text-ink text-[13px] font-bold tabular-nums shrink-0">+15</button>
+              <button onClick={rest.skip} className="h-9 px-3 rounded-full bg-surface text-ink text-[13px] font-bold flex items-center gap-1.5 shrink-0">
+                <SkipForward size={15} /> Skip
+              </button>
             </div>
-            <button onClick={skipRest} className="h-9 px-3.5 rounded-full bg-surface text-ink text-[13px] font-bold flex items-center gap-1.5 shrink-0">
-              <SkipForward size={15} /> Skip rest
-            </button>
+            <div className="h-1 rounded-full bg-surface mt-1.5 mr-2.5 overflow-hidden" aria-hidden="true">
+              <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${Math.min(100, (rest.left / Math.max(1, rest.total)) * 100)}%` }} />
+            </div>
+          </div>
+        </div>
+      ) : rest.justEnded && (
+        <div className="shrink-0 px-4 pb-2" role="status">
+          <div className="flex items-center gap-2.5 rounded-full bg-accent text-on-accent px-4 h-12">
+            <Timer size={18} className="shrink-0" />
+            <p className="text-[15px] font-bold truncate">Rest is up{nextUp ? `. ${nextUp.ex.exercises?.name || 'Next set'}, set ${nextUp.set}` : '.'}</p>
           </div>
         </div>
       )}
@@ -984,7 +1081,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                   {superMarks[rowKey] && <p className="text-[13px] font-bold text-hero-muted mt-1">Superset {superMarks[rowKey].letter}: {superMarks[rowKey].last ? 'rest after this one' : 'go straight to the next exercise'}</p>}
                   {prescriptionText(ex) && <p className="text-[15px] font-semibold mt-1.5">{prescriptionText(ex)}</p>}
                   {ex.notes && <p className="mt-3.5 rounded-[16px] bg-hero-chip px-3.5 py-3 text-[14px] leading-snug">{ex.notes}</p>}
-                  <SwapLine hero ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />
+                  <TypeHints ex={ex} hero />
+                  {ex._added ? <AddedLine hero ex={ex} canRemove={canRemoveAdded(ex)} onRemove={() => removeAdded(ex)} /> : <SwapLine hero ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />}
                 </Hero>
               )}
               <Card padded={false} className="overflow-hidden">
@@ -1000,7 +1098,8 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                     {superMarks[rowKey] && <p className="text-[12px] font-bold text-accent mt-0.5">Superset {superMarks[rowKey].letter}</p>}
                     {prescriptionText(ex) && <p className="text-[13px] text-muted mt-0.5">{prescriptionText(ex)}</p>}
                     {ex.notes && <p className="text-[13px] text-muted italic mt-1">{ex.notes}</p>}
-                    <SwapLine ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />
+                    <TypeHints ex={ex} />
+                    {ex._added ? <AddedLine ex={ex} canRemove={canRemoveAdded(ex)} onRemove={() => removeAdded(ex)} /> : <SwapLine ex={ex} canSwap={canSwap(ex)} onSwap={() => setSwapFor(ex)} onUndo={() => pickSwap(ex, null)} />}
                   </div>
                   {muscle && <Chip className="mt-0.5">{muscle}</Chip>}
                 </div>}
@@ -1112,6 +1211,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
             )
           })
         )}
+        {hasSetTracking && !isEditing && (
+          <button type="button" onClick={() => setAdding(true)} className="w-full h-12 rounded-[18px] border-2 border-dashed border-line-strong text-ink text-[15px] font-bold inline-flex items-center justify-center gap-2 hover:bg-surface-2">
+            <Plus size={18} /> Add exercise
+          </button>
+        )}
       </div>
 
       {planOnly ? (
@@ -1163,6 +1267,15 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
         exclude={trackedExercises.filter((x) => x.id !== swapFor?.id).map((x) => x.exercise_id ?? x.exercises?.id).filter(Boolean)}
         onPick={(picked) => pickSwap(swapFor, picked)}
         onClose={() => setSwapFor(null)}
+      />
+      <SwapSheet
+        open={adding}
+        from={null}
+        title="Add an exercise"
+        intro="Just for today. Your program stays the same, and your coach will see what you added."
+        exclude={trackedExercises.map((x) => x.exercise_id ?? x.exercises?.id).filter(Boolean)}
+        onPick={addExercise}
+        onClose={() => setAdding(false)}
       />
       {infoFor && <ExerciseInfoSheet exercise={infoFor} onClose={() => setInfoFor(null)} />}
       <LoadHelperSheet target={helperFor} onClose={() => setHelperFor(null)} />

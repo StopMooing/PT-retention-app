@@ -12,6 +12,9 @@ self.addEventListener('push', (event) => {
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     tag: data.tag,
+    // A rest alert uses the same tag every time, so it has to buzz again when it replaces one.
+    renotify: data.tag === 'rest',
+    vibrate: data.tag === 'rest' ? [250, 120, 250] : undefined,
     data: { url: data.url || '/' },
   }))
 })

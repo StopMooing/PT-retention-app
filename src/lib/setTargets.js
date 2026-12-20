@@ -4,11 +4,22 @@
 // one per set, each with its own type, reps, kg, RPE and rest. Older exercises only have
 // the summary columns (sets, reps, rest_seconds), which stand for that many equal sets.
 
+// Every kind of set a coach can write. short: the letter in the Set column. one / many: how
+// prescriptionText counts them. hint: what it means, shown to the client under the exercise.
+// The database accepts exactly these values (set_type checks on workout_exercise_sets and
+// workout_exercise_week_sets, migration 20261220093000_more_set_types).
 export const SET_TYPES = [
   { value: 'normal', label: 'Working set', short: null },
-  { value: 'warmup', label: 'Warm-up', short: 'W' },
-  { value: 'drop', label: 'Drop set', short: 'D' },
-  { value: 'failure', label: 'To failure', short: 'F' },
+  { value: 'warmup', label: 'Warm-up', short: 'W', hint: 'Warm-up: lighter, to get ready. Not counted in your sets.' },
+  { value: 'drop', label: 'Drop set', short: 'D', one: 'drop set', many: 'drop sets', hint: 'Drop set: straight after the last set, lower the weight and keep going.' },
+  { value: 'failure', label: 'To failure', short: 'F', hint: 'To failure: keep going until you cannot do another rep with good form.' },
+  { value: 'myo', label: 'Myo-reps', short: 'M', one: 'myo-rep set', many: 'myo-rep sets', hint: 'Myo-reps: one hard set, then mini sets of 3 to 5 reps with about 5 breaths between. Log the total reps.' },
+  { value: 'rest_pause', label: 'Rest-pause', short: 'RP', one: 'rest-pause set', many: 'rest-pause sets', hint: 'Rest-pause: go close to failure, rest 10 to 20 seconds, go again, repeat. Log the total reps.' },
+  { value: 'pause', label: 'Pause reps', short: 'P', one: 'pause set', many: 'pause sets', hint: 'Pause reps: hold still for 2 seconds at the hardest point of every rep.' },
+  { value: 'amrap', label: 'AMRAP', short: 'A', one: 'AMRAP set', many: 'AMRAP sets', hint: 'AMRAP: as many reps as you can with good form. Type how many you did.' },
+  { value: 'backoff', label: 'Back-off set', short: 'B', one: 'back-off set', many: 'back-off sets', hint: 'Back-off set: lighter than your top set, same good form.' },
+  { value: 'cluster', label: 'Cluster set', short: 'C', one: 'cluster set', many: 'cluster sets', hint: 'Cluster set: the reps split into small chunks with 15 to 20 seconds rest between. Log the total reps.' },
+  { value: 'partials', label: 'Partial reps', short: 'Pa', one: 'set of partials', many: 'sets of partials', hint: 'Partial reps: a shorter range of motion, usually after full reps run out.' },
 ]
 const TYPE = Object.fromEntries(SET_TYPES.map((t) => [t.value, t]))
 export const setTypeOf = (value) => TYPE[value] ?? TYPE.normal
@@ -96,11 +107,20 @@ export function prescriptionText(ex) {
   if (rpe.length) parts.push(same(rpe) ? `RPE ${rpe[0]}` : `RPE ${Math.min(...rpe)} to ${Math.max(...rpe)}`)
   const rest = main.map((s) => s.rest_seconds).filter(Boolean)
   if (rest.length) parts.push(same(rest) ? `${restLabel(rest[0])} rest` : `${restLabel(Math.min(...rest))} to ${restLabel(Math.max(...rest))} rest`)
-  const drops = sets.filter((s) => s.type === 'drop').length
+  for (const t of SET_TYPES) {
+    if (!t.one) continue
+    const n = sets.filter((s) => s.type === t.value).length
+    if (n) parts.push(plural(n, t.one, t.many))
+  }
   const fails = sets.filter((s) => s.type === 'failure').length
-  if (drops) parts.push(plural(drops, 'drop set'))
   if (fails) parts.push(fails === 1 ? 'last set to failure' : `${fails} sets to failure`)
   return parts.join(' · ')
+}
+
+// What each special kind of set in an exercise means, once per kind, for the client.
+export function setTypeHints(ex) {
+  const seen = new Set(plannedSets(ex).map((s) => s.type))
+  return SET_TYPES.filter((t) => t.hint && seen.has(t.value) && t.value !== 'warmup').map((t) => ({ short: t.short, text: t.hint }))
 }
 
 // One set as a short line, for a set row: "12 reps · 60 kg · RPE 8".
@@ -173,7 +193,7 @@ export function blocks(list) {
   return out
 }
 
-// The label of each set in the Set column: W, D or F for a warm-up, drop or failure set,
+// The label of each set in the Set column: W, D, F, M and so on for a special set (SET_TYPES),
 // otherwise the working set's number (warm-ups are not counted, as in Hevy). total can be
 // more than the plan (sets the client added), which count on as working sets.
 export function setLabels(sets, total = sets.length) {

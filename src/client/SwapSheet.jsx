@@ -1,7 +1,8 @@
 // Swap an exercise for this session only: suggestions first (same movement on other kit,
-// then similar moves for the same muscle), and a search of the whole library.
+// then similar moves for the same muscle), and a search of the whole library. With no
+// `from` (and a title), it picks an exercise to add to the session: search only.
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, Plus } from 'lucide-react'
 import { Sheet, Chip } from '../ui'
 import { SearchBox } from '../tools/kit'
 import { Loading } from './common'
@@ -27,7 +28,7 @@ function Option({ ex, reason, onPick }) {
   )
 }
 
-export default function SwapSheet({ open, from, exclude = [], onPick, onClose, intro = 'Just for today. Your program stays the same, and your coach will see what you swapped.' }) {
+export default function SwapSheet({ open, from, exclude = [], onPick, onClose, title, intro = 'Just for today. Your program stays the same, and your coach will see what you swapped.' }) {
   const [library, setLibrary] = useState(cachedExerciseLibrary)
   const [failed, setFailed] = useState(false)
   const [search, setSearch] = useState('')
@@ -41,22 +42,22 @@ export default function SwapSheet({ open, from, exclude = [], onPick, onClose, i
     return () => { cancelled = true }
   }, [open, library])
 
-  if (!from) return null
+  if (!from && !title) return null
   // The search starts empty each time the sheet opens.
   const close = () => { setSearch(''); onClose() }
   const pick = (ex) => { setSearch(''); onPick(ex) }
   const q = search.trim().toLowerCase()
-  const skip = new Set([from.id, ...exclude])
-  const suggested = library ? suggestSwaps(from, library, { exclude }) : []
+  const skip = new Set([from?.id, ...exclude])
+  const suggested = library && from ? suggestSwaps(from, library, { exclude }) : []
   const found = library && q
     ? searchExercises(library.filter((ex) => !skip.has(ex.id)), q).slice(0, 40)
     : []
 
   return (
-    <Sheet open={open} onClose={close} title={`Swap ${from.name}`}>
+    <Sheet open={open} onClose={close} title={title || `Swap ${from.name}`}>
       <div className="flex flex-col gap-3">
         <p className="flex items-start gap-2 text-[14px] text-muted">
-          <ArrowLeftRight size={16} className="shrink-0 mt-0.5" />
+          {from ? <ArrowLeftRight size={16} className="shrink-0 mt-0.5" /> : <Plus size={16} className="shrink-0 mt-0.5" />}
           <span>{intro}</span>
         </p>
         <SearchBox value={search} onChange={setSearch} placeholder="Search all exercises" />
@@ -80,7 +81,7 @@ export default function SwapSheet({ open, from, exclude = [], onPick, onClose, i
             </ul>
           </>
         ) : (
-          <p className="text-sm text-muted text-center py-6">Search for the exercise you'd like to do instead.</p>
+          <p className="text-sm text-muted text-center py-6">{from ? "Search for the exercise you'd like to do instead." : 'Search for the exercise you want to add.'}</p>
         )}
       </div>
     </Sheet>

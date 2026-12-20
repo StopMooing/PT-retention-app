@@ -1,8 +1,10 @@
 // Delivers one notification to every phone or browser its person turned notifications on
 // for. Called by the database (private.push_notification, through pg_net) with the
-// notification id and the shared x-push-secret header; the keys come from the vault through
-// public.push_config(), which only the service role can read. Devices that the push service
-// says are gone (404 or 410) are removed.
+// notification id and the shared x-push-secret header, or (private.send_due_rest_timers)
+// with { rest: { user_id, body } } for a rest timer that ran out while the app was closed:
+// that one is sent straight away, short-lived, and never kept in the notifications list.
+// The keys come from the vault through public.push_config(), which only the service role
+// can read. Devices that the push service says are gone (404 or 410) are removed.
 import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
@@ -38,7 +40,9 @@ Deno.serve(async (req) => {
   try { cfg = await loadConfig() } catch (e) { console.error(e); return json({ error: 'not set up' }, 503) }
   if (req.headers.get('x-push-secret') !== cfg.push_hook_secret) return json({ error: 'forbidden' }, 403)
 
-  const { id } = await req.json().catch(() => ({}))
+  const input = await req.json().catch(() => ({}))
+  if (input?.rest?.user_id) return json(await sendRest(input.rest.user_id, String(input.rest.body || 'Rest is up. Time for your next set.').slice(0, 140)))
+  const { id } = input
   if (!id) return json({ error: 'id' }, 400)
   const { data: n } = await db.from('notifications').select('*').eq('id', id).maybeSingle()
   if (!n) return json({ skipped: 'missing' })
@@ -63,3 +67,23 @@ Deno.serve(async (req) => {
   }
   return json({ sent })
 })
+
+// A rest timer that ran out: to their devices now, gone after a minute if it can't be
+// delivered (a late "rest is up" is worse than none). Same tag each time, so a new one
+// replaces the last on the lock screen.
+async function sendRest(userId: string, body: string) {
+  const { data: subs } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId)
+  const payload = JSON.stringify({ title: 'Rest is up', body, url: '/my-workout', tag: 'rest' })
+  let sent = 0
+  for (const s of subs ?? []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60, urgency: 'high' })
+      sent++
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode
+      if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('id', s.id)
+      else console.error('rest push failed', code, (e as { body?: string }).body)
+    }
+  }
+  return { sent }
+}

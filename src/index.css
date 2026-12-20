@@ -53,6 +53,11 @@
   --carbs: #B07A0A;
   --fats: #C24E33;
   --kcal: #1C1A17;
+  /* body map on the finished screen: worked a little, more, most; the body itself */
+  --heat-1: #F2C14E;
+  --heat-2: #E07B2E;
+  --heat-3: #B8322A;
+  --body-base: #E9E1D4;
   --shadow: rgba(28, 26, 23, 0.12);
 }
 
@@ -90,6 +95,11 @@
   --carbs: #E8C25A;
   --fats: #EF9A82;
   --kcal: #E6D3B3;
+  /* never yellow on black (CNDTND's look): champagne, amber, red in the dark */
+  --heat-1: #E6D3B3;
+  --heat-2: #DE9450;
+  --heat-3: #D2473A;
+  --body-base: #34312C;
   --shadow: rgba(0, 0, 0, 0.4);
 }
 
