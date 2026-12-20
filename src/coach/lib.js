@@ -87,14 +87,15 @@ export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDa
   return n
 }
 
-export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null, lastMessageAt = null } = {}) {
+// today: the day to judge from (Insights asks for last week's status too).
+export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null, lastMessageAt = null, today = toLocalDateStr() } = {}) {
   const last = lastActivity({ lastCheckIn, workoutLogs, since, lastMessageAt })
   if (!last) return 'New'
-  const days = daysSince(last)
+  const days = daysBetween(last, today)
   if (days >= INACTIVE_DAYS) return 'Inactive'
   if (days >= 14) return 'At Risk'
   if (days >= 7) return 'Drifting'
-  if (missedInARow({ scheduledWorkouts, workoutLogs, since }) >= 2) return 'Drifting'
+  if (missedInARow({ scheduledWorkouts, workoutLogs, since, today }) >= 2) return 'Drifting'
   return 'Engaged'
 }
 

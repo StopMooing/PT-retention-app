@@ -22,7 +22,14 @@ async function install(page, role) {
     const buf = Buffer.from(await res.arrayBuffer())
     return route.fulfill({ status: res.status, headers, body: buf })
   })
-  await page.route('**/api/chat', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: 'Sample AI reply.' }] }) }))
+  // A sample check-in summary for mode checkin_brief; a sample reply for the rest.
+  const SAMPLE_BRIEF = { changed: ['2 of 3 sessions done, squat up 2.5 kg', 'Sleep dipped to 2 of 5 midweek', 'Food logged 5 of 7 days, protein near target'], praise: 'Showed up for a heavy squat day after a short night.', ask: 'How did the lower back feel after Wednesday?', reply_start: 'Great work getting two big sessions in this week, Jane.' }
+  await page.route('**/api/chat', (route) => {
+    let mode = null
+    try { mode = JSON.parse(route.request().postData() || '{}').mode } catch { /* not JSON */ }
+    const body = mode === 'checkin_brief' ? { brief: SAMPLE_BRIEF } : { content: [{ type: 'text', text: 'Sample AI reply.' }] }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  })
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
   await page.route('https://world.openfoodfacts.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"products":[]}' }))
 }

@@ -4,6 +4,7 @@ import { Send, Pencil } from 'lucide-react'
 import { Card, Chip, Button } from '../../ui'
 import { formatDate, relativeDay, checkinNote } from '../lib'
 import { answersOf } from '../../lib/checkinQuestions'
+import CheckinBrief from '../CheckinBrief'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 
@@ -182,6 +183,14 @@ export function CheckinCard({ ci, number, clientName, reply, autoFocus, compact 
           ))}
         </div>
       )}
+
+      <div className="px-4 pt-3">
+        <CheckinBrief
+          checkinId={ci.id}
+          auto={!ci.coach_reply}
+          onUseReply={editing ? (text) => setDrafts((prev) => ({ ...prev, [ci.id]: (prev[ci.id] ?? ci.coach_reply ?? '').trim() ? prev[ci.id] ?? ci.coach_reply : text })) : null}
+        />
+      </div>
 
       <div className="p-4">
         {editing ? (

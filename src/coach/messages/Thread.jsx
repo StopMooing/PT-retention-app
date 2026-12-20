@@ -4,6 +4,7 @@
 // reply, "Reply to check-in" puts the composer in reply mode: sending then saves the
 // check-in reply (checkins.coach_reply) instead of a message.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import CheckinBrief from '../CheckinBrief'
 import { Send, MessageSquare, CornerDownRight, X } from 'lucide-react'
 import { useConversation, markThreadRead, checkinNote } from '../../lib/messages'
 import { CheckinChatCard, DailyChatCard, ReplyLabel } from '../../lib/CheckinChatCards'
@@ -147,9 +148,17 @@ export default function Thread({ clientId, userId, clientName = '', onChange, cl
           ci={it.ci}
           mine={it.mine}
           footer={open && (
-            replying
-              ? <p className="text-[13px] font-bold text-accent inline-flex items-center gap-1.5"><CornerDownRight size={15} /> Replying below</p>
-              : <Button variant="soft" size="sm" onClick={() => startReply(it.ci.id)}><CornerDownRight size={16} /> Reply to check-in</Button>
+            <div className="space-y-2.5">
+              <CheckinBrief
+                checkinId={it.ci.id}
+                auto
+                compact
+                onUseReply={(t) => { if (!replying) startReply(it.ci.id); setDraft((d) => (d.trim() ? d : t)) }}
+              />
+              {replying
+                ? <p className="text-[13px] font-bold text-accent inline-flex items-center gap-1.5"><CornerDownRight size={15} /> Replying below</p>
+                : <Button variant="soft" size="sm" onClick={() => startReply(it.ci.id)}><CornerDownRight size={16} /> Reply to check-in</Button>}
+            </div>
           )}
         />
       )

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { gatherWeek, BRIEF_PROMPT, parseBrief } from './_checkinBrief.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
@@ -185,6 +186,7 @@ export default async function handler(req, res) {
 
   // The system prompt is built here, never accepted from the client.
   if (mode === 'food_photo') return foodPhoto(req, res, auth)
+  if (mode === 'checkin_brief') return checkinBrief(req, res, auth)
   if (mode !== 'workout' && mode !== 'nutrition') {
     return res.status(400).json({ error: 'Unknown mode' })
   }
@@ -314,6 +316,43 @@ async function foodPhoto(req, res, auth) {
     return res.status(200).json({ text })
   } catch (err) {
     console.error('Food photo error:', err)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+// A weekly check-in summarised for the coach (api/_checkinBrief.js). Made once and kept in
+// checkin_briefs; only the client's own coach can ask for it.
+async function checkinBrief(req, res, auth) {
+  const id = String(req.body?.checkin_id || '')
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'checkin_id is required' })
+  const db = auth.supabase
+  const { data: kept } = await db.from('checkin_briefs').select('brief').eq('checkin_id', id).maybeSingle()
+  if (kept?.brief) return res.status(200).json({ brief: kept.brief })
+  const { data: checkin } = await db.from('checkins')
+    .select('id, client_id, training_score, energy_score, mood_score, notes, blocker, answers, submitted_at, created_at').eq('id', id).maybeSingle()
+  if (!checkin) return res.status(404).json({ error: 'Check-in not found' })
+  const { data: client } = await db.from('clients').select('id, full_name, goal, calorie_target, protein_target_g, pt_id').eq('id', checkin.client_id).maybeSingle()
+  if (!client || client.pt_id !== auth.user.id) return res.status(403).json({ error: 'Only the coach can see this' })
+  if (!(await quotaOk(db))) return res.status(429).json({ error: "You've used the AI helper a lot today. Please try again later." })
+  try {
+    const facts = await gatherWeek(db, checkin, client)
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 700, system: BRIEF_PROMPT, messages: [{ role: 'user', content: JSON.stringify(facts) }] }),
+    })
+    if (!response.ok) {
+      console.error('Anthropic API error (brief):', response.status, await response.text())
+      return res.status(502).json({ error: 'AI service error' })
+    }
+    const data = await response.json()
+    const brief = parseBrief(data.content?.[0]?.text)
+    if (!brief) return res.status(502).json({ error: 'AI service error' })
+    const { error } = await db.from('checkin_briefs').insert({ checkin_id: id, coach_id: auth.user.id, brief })
+    if (error && error.code !== '23505') console.error('Brief save error:', error.message)
+    return res.status(200).json({ brief })
+  } catch (err) {
+    console.error('Brief error:', err)
     return res.status(500).json({ error: 'Internal server error' })
   }
 }

@@ -5,7 +5,7 @@
 // the photo on the Overview (useOutletContext().openSettings) or the rail.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, MessageSquare, LibraryBig, ListChecks, ChevronRight } from 'lucide-react'
+import { House, Users, ClipboardList, Dumbbell, Utensils, Heart, LogOut, MessageSquare, LibraryBig, ListChecks, ChevronRight, ChartNoAxesColumn } from 'lucide-react'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
 import { NotificationSettingsRow } from '../lib/Notifications'
 import { supabase } from '../supabase'
@@ -17,13 +17,15 @@ import { emit, useMessageEvent, READ, INCOMING } from './messages/events'
 const OVERVIEW = { label: 'Overview', icon: House, path: '/dashboard' }
 const CLIENTS = { label: 'Clients', icon: Users, path: '/clients', also: ['/clients'] }
 const MESSAGES = { label: 'Messages', icon: MessageSquare, path: '/messages', also: ['/messages'], badge: true }
+const INSIGHTS = { label: 'Insights', icon: ChartNoAxesColumn, path: '/insights' }
 const PROGRAMS = { label: 'Programs', icon: ClipboardList, path: '/program-builder' }
 const EXERCISES = { label: 'Exercises', icon: Dumbbell, path: '/exercise-library' }
 const NUTRITION = { label: 'Nutrition', icon: Utensils, path: '/nutrition' }
 const HABITS = { label: 'Habits', icon: Heart, path: '/habits' }
 
-// Desktop rail: the daily three, then the Library (what a coach builds once and reuses).
-const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES]
+// Desktop rail: the daily three and Insights, then the Library (what a coach builds once
+// and reuses). Phones reach Insights from the Overview.
+const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES, INSIGHTS]
 const LIBRARY = [PROGRAMS, EXERCISES, NUTRITION, HABITS]
 
 function isActive(item, pathname) {

@@ -190,6 +190,9 @@ export function useCoachClients(user) {
       lastCheckIn,
       ownCheckins: own,
       logs,
+      scheduledWorkouts: sched,
+      breakSince: since,
+      lastMessageAt,
       assignment,
       // Only their latest check-in is owed a reply (shared rule with the profile).
       awaitingCheckin: awaitingReply(own),
