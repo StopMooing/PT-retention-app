@@ -12,6 +12,7 @@ import { toLocalDateStr, addDays } from './lib'
 import { GROUPS, weekOnWeek, earlySigns } from './insights'
 import { fetchAllPages } from '../lib/exerciseLibrary'
 import TeamCard from './TeamCard'
+import PaymentsCard from './PaymentsCard'
 
 const LABEL = { Engaged: 'Engaged', Drifting: 'Drifting', 'At Risk': 'At risk', New: 'New', Inactive: 'Inactive' }
 // Engaged is the hero; the tiles are the other four, so each number shows once.
@@ -117,7 +118,7 @@ export default function InsightsPage({ user }) {
               </Card>
             ))}
           </div>
-          <div className="order-last lg:order-none"><TeamCard user={user} /></div>
+          <div className="order-last lg:order-none space-y-5"><PaymentsCard user={user} clients={active} /><TeamCard user={user} /></div>
         </div>
 
         <div className="space-y-5 min-w-0">

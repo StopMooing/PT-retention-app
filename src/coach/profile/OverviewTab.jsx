@@ -3,6 +3,8 @@
 // habits and notes. Beside it, who they are (injuries, starting answers, tasks), a one-line
 // daily check-in summary and how their body and food are tracking.
 import { Fragment, useState } from 'react'
+import PtSessionsPanel from './PtSessionsPanel'
+import BillingPanel from './BillingPanel'
 import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone, History, ChevronRight } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
 import { Panel, UnitInput, Bar } from './parts'
@@ -383,6 +385,8 @@ export default function OverviewTab(props) {
         <HistoryLink {...props} />
       </div>
       <div className="space-y-3 lg:space-y-4 min-w-0">
+        <PtSessionsPanel client={props.client} />
+        <BillingPanel client={props.client} />
         <InjuriesPanel {...props} />
         <StartingAnswers clientId={props.client.id} />
         <CheckinTasks client={props.client} coachId={props.client.pt_id} />

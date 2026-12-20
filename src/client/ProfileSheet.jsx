@@ -1,5 +1,6 @@
 // Profile and settings: photo, name, light or dark mode, resources, sign out.
 import { useEffect, useRef, useState } from 'react'
+import Membership from './Membership'
 import { Camera, BookOpen, ChevronRight, LogOut, ClipboardList } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Avatar, ThemeSwitch, Button } from '../ui'
@@ -138,6 +139,7 @@ export default function ProfileSheet({ open, onClose, client, setClient, hasReso
             )}
           </div>
         )}
+        {client.pt_id && open && <Membership client={client} coachName={coachName} variant="profile" />}
         {answersOpen && (
           <IntakeSheet
             open onClose={() => setAnswersOpen(false)} clientId={client.id} coach={coachName || 'your coach'} initial={intake}

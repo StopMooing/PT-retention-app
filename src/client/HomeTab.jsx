@@ -6,6 +6,8 @@
 // the right. Tapping a day on the week strip opens that day's session in full, or the day
 // itself when there was no session.
 import { useState } from 'react'
+import NextPtSession from './NextPtSession'
+import Membership from './Membership'
 import { ChevronRight, ChevronLeft, Check, Pencil, ClipboardCheck, Plus } from 'lucide-react'
 import { Card, Button, Avatar, Sheet, Hero, Ring } from '../ui'
 import AddFoodSheet from './AddFoodSheet'
@@ -439,6 +441,8 @@ export default function HomeTab({
           )}
 
           {hasCoach && !onBreak && <IntakeCard client={client} coachName={coachName} showToast={showToast} />}
+          {hasCoach && !onBreak && <NextPtSession client={client} coachName={coachName} />}
+          {hasCoach && <Membership client={client} coachName={coachName} variant="home" />}
 
           <WeekCard today={today} train={train} streak={streak} byDate={byDate} completedIds={completedIds} onPickDay={pickDay} soFar={soFar} />
 
