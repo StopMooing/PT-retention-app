@@ -1,0 +1,794 @@
+## dinner | Chicken fajita tray bake | Chicken, capsicum and onion roasted with fajita spice, served in tortillas. | 10 | 25 | Everything cooks on one tray.
+F002594 140 1 breast
+F002247 100 1 capsicum
+F009800 50 1/2 red onion
+F009072 5 1 tsp
+F006177 7 1 1/2 tsp
+AUSNUT-12302010 60 1 wrap
+COLES-1856583 30 1 1/2 tbsp
+F004729 5 1 wedge
+- Heat the oven to 210 C.
+- Slice the chicken, capsicum and onion and toss with the oil and spice on a tray.
+- Roast for 20 to 25 minutes until the chicken is cooked.
+- Serve in the warmed wrap with yoghurt and lime.
+
+## dinner | Lemon herb chicken with roast potatoes and beans | Golden chicken breast with crispy potatoes and green beans. | 10 | 35 | Parboil the potatoes for crispier roasties.
+F002594 140 1 breast
+F007399 200 1 large potato
+F000431 80 1 handful
+F004726 10 1 tbsp
+F006281 1 1/2 tsp
+F006177 8 2 tsp
+- Heat the oven to 210 C. Cut the potato into chunks, toss with half the oil and roast for 35 minutes.
+- Rub the chicken with lemon, oregano, salt and the rest of the oil.
+- Add the chicken to the tray for the last 20 minutes.
+- Steam the beans and serve.
+
+## dinner | Beef stir-fry with vegetables and rice | Lean beef strips with broccoli, capsicum and snow peas in a garlic soy sauce. | 10 | 10 | Have everything chopped before you start. It cooks fast.
+F000739 130 1 steak
+F001905 80 1 cup
+F002247 60 1/2 capsicum
+F008373 40 1 handful
+F008067 12 1 tbsp
+F004193 4 1 clove
+F004213 3 1 tsp
+F007682 60 1 cup cooked
+F006187 5 1 tsp
+- Cook the rice.
+- Slice the beef thinly and stir-fry in the oil over high heat for 2 minutes. Remove.
+- Stir-fry the veg, garlic and ginger for 3 minutes.
+- Return the beef, add the soy and toss. Serve over rice.
+
+## dinner | Spaghetti with turkey meatballs | Turkey meatballs in tomato sauce over spaghetti. | 15 | 20 | Wet your hands to roll the meatballs so they don't stick.
+F010386 130 130 g
+F001683 10 1 tbsp
+F009209 200 3/4 cup
+F006465 70 3/4 cup dry
+F004193 4 1 clove
+AUSNUT-19401024 8 1 1/2 tbsp
+F000396 3 a few leaves
+- Mix the mince with breadcrumbs, crushed garlic and pepper. Roll into 8 balls.
+- Brown in a non-stick pan for 5 minutes, then add the passata and simmer for 12 minutes.
+- Cook the spaghetti.
+- Serve the meatballs over pasta with parmesan and basil.
+
+## dinner | Baked salmon with sweet potato and broccolini | Salmon fillet roasted with sweet potato wedges and broccolini. | 10 | 25 | Start the sweet potato first. It takes longest.
+AUSNUT-15101066 130 1 fillet
+F009035 150 1 small sweet potato
+F001909 100 1 bunch
+F006177 5 1 tsp
+F004726 10 1 wedge
+- Heat the oven to 210 C. Cut the sweet potato into wedges, toss with the oil and roast for 25 minutes.
+- Add the salmon to the tray for the last 12 minutes.
+- Add the broccolini for the last 8 minutes.
+- Squeeze over lemon to serve.
+
+## dinner | Chicken and vegetable curry | A mild coconut chicken curry with pumpkin and spinach, served with rice. | 10 | 25 | Light coconut milk keeps it creamy without the fat.
+F002806 140 2 small fillets
+F007535 120 3/4 cup
+F002990 80 1/3 cup
+F010071 100 1/4 can
+F003337 4 2 tsp
+F006225 40 1/2 onion
+F008749 30 1 handful
+F007682 60 1 cup cooked
+F006177 5 1 tsp
+- Cook the onion in the oil for 3 minutes, then add the curry powder for 30 seconds.
+- Add the diced chicken and brown for 3 minutes.
+- Add the pumpkin, tomatoes and coconut milk and simmer for 18 minutes.
+- Stir in the spinach and serve with rice.
+
+## dinner | Lean beef tacos with salsa | Spiced beef in corn tortillas with lettuce, cheese and salsa. | 10 | 10 | Taco night that fits your macros.
+AUSNUT-18101064 120 120 g
+F009854 70 2 small tortillas
+F005192 40 2/3 cup shredded
+AUSNUT-19401004 15 2 tbsp
+F008056 40 2 1/2 tbsp
+F009072 5 1 tsp
+- Brown the mince in a hot pan for 6 minutes, breaking it up.
+- Add the spice mix and a splash of water and cook for 2 minutes.
+- Warm the tortillas and fill with beef, lettuce, cheese and salsa.
+
+## dinner | Garlic butter prawns with rice and greens | Prawns cooked in a little garlic butter, with rice and bok choy. | 5 | 10 | Don't overcook prawns. They're done when they curl and turn pink.
+F007433 150 12 prawns
+F001973 8 2 tsp
+F004193 6 2 cloves
+F007682 60 1 cup cooked
+F001301 90 1 bunch
+F004726 5 1 squeeze
+F006321 4 a little
+- Cook the rice.
+- Melt the butter, add the garlic and cook for 30 seconds.
+- Add the prawns and cook for 2 to 3 minutes until hot through.
+- Steam the bok choy and serve with rice, prawns, lemon and parsley.
+
+## dinner | Mediterranean fish parcels | White fish baked in foil with tomato, olives and zucchini. | 10 | 18 | Seal the foil tightly so the fish steams in its juices.
+AUSNUT-15101025 160 1 fillet
+F009190 80 8 cherry tomatoes
+F006198 15 3 olives
+F009775 80 2/3 zucchini
+F006177 5 1 tsp
+F006281 1 1/2 tsp
+F007399 150 1 medium potato
+- Heat the oven to 200 C. Boil the potato in chunks for 12 minutes.
+- Put the fish on a large piece of foil with the tomatoes, olives and sliced zucchini.
+- Drizzle with oil, sprinkle with oregano and seal the foil.
+- Bake for 15 to 18 minutes and serve with the potato.
+
+## dinner | Beef and vegetable bolognese bake | Pasta baked in a veg-loaded beef bolognese with melted cheese. | 15 | 30 | Grated zucchini and carrot hide extra veg in the sauce.
+AUSNUT-18101064 120 120 g
+F006458 60 2/3 cup dry
+F009209 150 2/3 cup
+F009775 60 1/2 zucchini, grated
+F002276 40 1/3 carrot, grated
+F006225 30 1/4 onion
+F002472 20 3 tbsp
+- Heat the oven to 200 C. Cook the pasta for 2 minutes less than the packet says.
+- Brown the mince and onion for 6 minutes, then add the carrot, zucchini and passata and simmer for 10 minutes.
+- Mix with the pasta in a small baking dish and top with cheese.
+- Bake for 15 minutes until golden.
+
+## dinner | Honey mustard pork with roast veg | Pork fillet glazed with honey mustard, with roast potato and carrots. | 10 | 30 | Rest the pork for 5 minutes before slicing.
+F006899 150 1/3 fillet
+F007399 150 1 medium potato
+F002276 80 1 carrot
+F004380 7 1 tsp
+F005973 8 2 tsp
+F006177 7 1 1/2 tsp
+F000431 60 1 handful
+- Heat the oven to 200 C. Toss the potato and carrot chunks with the oil and roast for 30 minutes.
+- Mix the honey and mustard and brush over the pork.
+- Sear the pork for 2 minutes each side, then roast on the tray for the last 15 minutes.
+- Steam the beans and serve with sliced pork.
+
+## dinner | Chicken pad Thai-style noodles | Rice noodles with chicken, egg, carrot, peanuts and lime. | 15 | 10 | Soak the noodles in hot water while you prep.
+F006038 150 1 cup cooked
+F002594 110 1 small breast
+F003729 50 1 egg
+F002276 40 1/3 carrot
+AUSNUT-24802021 10 1 stalk
+F008004 5 1 tsp
+F004729 10 2 tsp
+F009052 5 1 tsp
+F006107 10 1 tbsp
+F006177 5 1 tsp
+- Prepare the noodles following the packet.
+- Stir-fry the sliced chicken in the oil for 5 minutes. Push aside and scramble the egg.
+- Add the noodles, carrot, fish sauce, lime and maple syrup and toss for 2 minutes.
+- Top with spring onion and crushed peanuts.
+
+## dinner | Lamb kofta with Greek salad | Spiced lamb skewers with a chunky Greek salad and pita. | 15 | 12 | Squeeze the mince firmly onto the skewers so it holds.
+F005049 130 130 g
+F003327 1 1/2 tsp
+F009193 80 1 tomato
+F003321 60 1/3 cucumber
+AUSNUT-19402004 15 1 tbsp
+F006198 10 2 olives
+F001401 50 1/2 pita
+COLES-1856583 30 1 1/2 tbsp
+- Mix the lamb with cumin, salt and pepper and press around 2 skewers.
+- Grill or pan fry for 10 to 12 minutes, turning, until cooked.
+- Chop the tomato and cucumber and toss with feta and olives.
+- Serve with pita and yoghurt.
+
+## dinner | Turkey and vegetable stir-fry | Turkey mince with mixed veg and hoisin sauce over rice. | 5 | 10 | Frozen stir-fry veg makes this a 15 minute dinner.
+F010386 130 130 g
+F005805 120 1 cup
+F008008 12 2 tsp
+F008067 8 2 tsp
+F004193 4 1 clove
+F007682 60 1 cup cooked
+- Cook the rice.
+- Brown the mince in a hot pan for 5 minutes.
+- Add the frozen veg and garlic and stir-fry for 4 minutes.
+- Add the hoisin and soy and serve over rice.
+
+## dinner | Crispy skin barramundi with mash and peas | Pan fried barramundi with creamy mash and minty peas. | 10 | 20 | Press the fish skin side down for 30 seconds so it stays flat.
+AUSNUT-15101001 160 1 fillet
+F007399 180 1 large potato
+F005614 40 2 1/2 tbsp
+AUSNUT-24501001 80 1/2 cup
+F005700 3 a few leaves
+F006177 5 1 tsp
+F004726 5 1 wedge
+- Boil the potato for 15 minutes, drain and mash with the milk.
+- Cook the peas and crush with mint.
+- Pan fry the fish skin side down in the oil for 4 minutes, flip and cook for 2 minutes.
+- Serve with mash, peas and lemon.
+
+## dinner | Chickpea and spinach curry | Chickpeas and spinach in a tomato coconut sauce with rice. Vegan. | 5 | 20 | Even better the next day.
+F002880 150 3/4 can
+F010071 150 1/3 can
+F002990 60 1/4 cup
+F008749 50 1 big handful
+F003337 4 2 tsp
+F006225 40 1/2 onion
+F004193 4 1 clove
+F007682 60 1 cup cooked
+F006177 5 1 tsp
+- Cook the onion and garlic in the oil for 4 minutes, then add the curry powder.
+- Add the tomatoes, coconut milk and chickpeas and simmer for 15 minutes.
+- Stir through the spinach.
+- Serve with rice.
+
+## dinner | Steak with sweet potato mash and greens | Lean rump steak with creamy sweet potato and broccolini. | 10 | 20 | Let the steak come to room temperature before cooking.
+F000739 150 1 steak
+F009035 180 1 medium sweet potato
+F001909 100 1 bunch
+F005614 20 1 tbsp
+F006177 5 1 tsp
+- Peel and chop the sweet potato, boil for 12 minutes, drain and mash with the milk.
+- Rub the steak with oil, salt and pepper and cook in a hot pan for 3 to 4 minutes each side. Rest.
+- Steam the broccolini.
+- Slice the steak and serve.
+
+## dinner | Chicken parmigiana with salad | Oven crumbed chicken with tomato sauce and melted cheese, with a side salad. | 15 | 25 | Bake it rather than fry it. Just as crispy, much lighter.
+F002594 150 1 breast
+F001683 20 2 tbsp
+F003729 25 1/2 egg
+F009209 60 1/4 cup
+F002472 25 1/4 cup
+AUSNUT-24401005 50 1 cup
+F009190 60 6 cherry tomatoes
+F006177 5 1 tsp
+- Heat the oven to 210 C. Slice the chicken in half horizontally to make it thinner.
+- Dip in beaten egg, then breadcrumbs, and bake on a lined tray with a drizzle of oil for 18 minutes.
+- Spread with passata, top with cheese and bake for 6 minutes more.
+- Serve with the leaves and tomatoes.
+
+## dinner | Honey garlic tofu with rice | Crispy tofu tossed in a sticky honey garlic sauce with broccoli. Vegetarian. | 10 | 15 | Toss the tofu in a little flour for extra crunch.
+F009176 160 1/2 block
+F004007 8 1 tbsp
+F004380 10 1 1/2 tsp
+F008067 10 2 tsp
+F004193 4 1 clove
+F001905 80 1 cup
+F007682 60 1 cup cooked
+F006177 7 1 1/2 tsp
+- Cook the rice and steam the broccoli.
+- Cube the tofu, toss in flour and fry in the oil until golden, about 8 minutes.
+- Add the garlic, honey and soy and toss until sticky.
+- Serve over rice with broccoli.
+
+## dinner | Snapper with lemon couscous | Pan fried snapper with herby lemon couscous and zucchini. | 10 | 12 | Couscous takes 5 minutes. Make it while the fish cooks.
+F008359 160 1 fillet
+F003239 50 1/3 cup
+F009775 80 2/3 zucchini
+F004726 10 1 tbsp
+F006321 5 a small handful
+F006177 7 1 1/2 tsp
+- Pour 70 ml boiling water over the couscous, cover for 5 minutes, then fluff with lemon and parsley.
+- Slice the zucchini and pan fry in half the oil for 4 minutes.
+- Cook the fish in the rest of the oil for 3 to 4 minutes each side.
+- Serve together.
+
+## dinner | Beef and black bean burrito bowl | Spiced beef, rice, black beans, corn, lettuce and avocado. | 10 | 15 | Batch cook the beef and rice for 3 dinners.
+AUSNUT-18101064 120 120 g
+F007682 50 1 cup cooked
+F010188 60 1/3 cup
+F003220 40 1/4 cup
+F005192 30 1/2 cup
+F000162 30 1/5 avocado
+F009072 5 1 tsp
+F008056 30 2 tbsp
+- Cook the rice.
+- Brown the mince with the spice mix for 7 minutes.
+- Warm the beans and corn.
+- Build the bowl and top with salsa and avocado.
+
+## dinner | Moroccan chicken with couscous | Chicken thighs with cumin, paprika and cinnamon, served with couscous and carrot. | 10 | 20 | Sultanas in the couscous add a little sweetness.
+F002806 140 2 small fillets
+F003239 50 1/3 cup
+F002276 60 1/2 carrot
+F008983 10 1 tbsp
+F003327 1 1/2 tsp
+F006316 1 1/2 tsp
+F002963 0.5 a pinch =Cinnamon
+COLES-1856583 30 1 1/2 tbsp
+F006177 7 1 1/2 tsp
+- Rub the chicken with the spices, salt and half the oil.
+- Cook in a pan for 6 minutes each side until cooked through.
+- Pour 70 ml boiling water over the couscous and sultanas, cover for 5 minutes and fluff.
+- Grate the carrot through and serve with the chicken and yoghurt.
+
+## dinner | Pesto salmon with crushed potatoes | Salmon topped with pesto, with crushed potatoes and green beans. | 10 | 25 | Crushing the potatoes makes crispy edges.
+AUSNUT-15101066 130 1 fillet
+F008029 12 2 tsp
+F007356 160 4 baby potatoes
+F000431 80 1 handful
+F006177 5 1 tsp
+- Heat the oven to 210 C. Boil the potatoes for 12 minutes, then crush lightly on a tray, drizzle with oil and roast for 15 minutes.
+- Spread the pesto on the salmon and add to the tray for the last 12 minutes.
+- Steam the beans and serve.
+
+## dinner | Lentil and mushroom bolognese | A rich meat-free bolognese with lentils and mushrooms over pasta. Vegan if you skip the parmesan. | 10 | 20 | Brown the mushrooms well for a meaty flavour.
+F010192 120 2/3 cup
+F005946 100 5 mushrooms
+F009209 180 3/4 cup
+F006225 40 1/2 onion
+F004193 4 1 clove
+F006465 70 3/4 cup dry
+F006177 5 1 tsp
+- Cook the onion, garlic and chopped mushrooms in the oil for 6 minutes until browned.
+- Add the lentils and passata and simmer for 12 minutes.
+- Cook the pasta and serve with the sauce.
+
+## dinner | Sausage, bean and veg casserole | Lean sausages simmered with cannellini beans, tomato and capsicum. | 10 | 25 | Brown the sausages first for flavour.
+F008111 140 2 sausages
+AUSNUT-25102002 100 1/2 can
+F010071 200 1/2 can
+F002247 60 1/2 capsicum
+F006225 40 1/2 onion
+F006316 1 1/2 tsp
+F008749 30 1 handful
+- Brown the sausages in a pan for 5 minutes and slice.
+- Add the onion and capsicum and cook for 3 minutes.
+- Add the tomatoes, beans and paprika and simmer for 15 minutes.
+- Stir through spinach before serving.
+
+## dinner | Teriyaki chicken stir-fry noodles | Chicken, broccoli and carrot with egg noodles in a teriyaki-style sauce. | 10 | 12 | Mix the sauce before you start cooking.
+F002594 130 1 breast
+AUSNUT-12401002 50 1 nest
+F001905 80 1 cup
+F002276 40 1/3 carrot
+F008067 12 1 tbsp
+F004380 8 1 tsp
+F004213 3 1 tsp
+F006187 5 1 tsp
+- Cook the noodles and drain.
+- Stir-fry the sliced chicken in the oil for 5 minutes.
+- Add the broccoli and carrot and cook for 3 minutes.
+- Add the soy, honey and ginger, then toss through the noodles.
+
+## dinner | Greek lemon chicken and rice | Chicken thighs baked on lemony rice with oregano and feta. | 10 | 35 | Use a dish with a lid, or cover tightly with foil.
+F002806 140 2 small fillets
+F007682 60 1/3 cup uncooked
+F008937 180 3/4 cup
+F004726 15 1 1/2 tbsp
+F006281 1 1/2 tsp
+AUSNUT-19402004 15 1 tbsp
+F008749 30 1 handful
+- Heat the oven to 190 C.
+- Put the rice, stock, lemon and oregano in a small baking dish and lay the chicken on top.
+- Cover and bake for 30 minutes, then uncover for 5 minutes.
+- Stir through spinach and top with feta.
+
+## dinner | Chilli con carne with rice | Lean beef and kidney bean chilli with rice and yoghurt. | 10 | 25 | Make a double batch and freeze half.
+AUSNUT-18101064 120 120 g
+F000448 80 1/2 cup
+F010071 200 1/2 can
+F006225 40 1/2 onion
+AUSNUT-31302003 2 1 tsp
+F003327 1 1/2 tsp
+F007682 50 1 cup cooked
+COLES-1856583 30 1 1/2 tbsp
+- Brown the mince and onion for 6 minutes.
+- Add the spices, tomatoes and beans and simmer for 15 to 20 minutes.
+- Serve with rice and a spoon of yoghurt.
+
+## dinner | Cauliflower and chickpea tray bake | Roasted cauliflower, chickpeas and red onion with tahini yoghurt. Vegetarian. | 10 | 30 | Make sure the veg isn't crowded on the tray so it roasts, not steams.
+F002378 200 2 1/2 cups
+F002880 120 2/3 cup
+F009800 50 1/2 red onion
+F003327 1 1/2 tsp
+F006177 8 2 tsp
+F009076 8 1 1/2 tsp
+COLES-1856583 40 2 tbsp
+F004726 5 1 squeeze
+- Heat the oven to 210 C.
+- Toss the cauliflower, chickpeas and onion with oil, cumin and salt and roast for 30 minutes.
+- Mix the tahini, yoghurt and lemon.
+- Drizzle over the tray bake.
+
+## dinner | Chicken and mushroom creamy pasta | Pasta with chicken and mushrooms in a light ricotta and parmesan sauce. | 10 | 15 | Ricotta makes a creamy sauce with a fraction of the fat.
+F006465 70 3/4 cup dry
+F002594 120 1 small breast
+F005946 80 4 mushrooms
+BRAND-perfect-italiano-light-ricotta 70 1/3 cup
+AUSNUT-19401024 8 1 1/2 tbsp
+F004193 4 1 clove
+F008749 30 1 handful
+F006177 5 1 tsp
+- Cook the pasta, keeping a little pasta water.
+- Cook the sliced chicken in the oil for 5 minutes, then add mushrooms and garlic for 4 minutes.
+- Stir in the ricotta, parmesan and spinach with a splash of pasta water.
+- Toss with the pasta.
+
+## dinner | Sticky soy pork stir-fry | Thin pork strips with capsicum and snow peas in a sticky soy sauce. | 10 | 10 | Pork fillet is very lean and cooks in minutes.
+F006899 140 1/3 fillet
+F002247 60 1/2 capsicum
+F008373 50 1 handful
+F008067 10 2 tsp
+F004380 7 1 tsp
+F004193 4 1 clove
+F007682 60 1 cup cooked
+F006187 5 1 tsp
+- Cook the rice.
+- Stir-fry the sliced pork in the oil over high heat for 3 minutes.
+- Add the veg and garlic and cook for 3 minutes.
+- Add soy and honey and toss until glossy. Serve with rice.
+
+## dinner | Tuna pasta bake | Pasta, tuna, corn and peas in a light cheesy sauce, baked until golden. | 10 | 25 | A cheap and filling family favourite.
+F006458 60 2/3 cup dry
+OFF-9310768107080 95 1 can
+F003220 40 1/4 cup
+AUSNUT-24501001 40 1/4 cup
+F005614 100 1/3 cup
+F004007 8 1 tbsp
+AUSNUT-19401004 20 1/4 cup
+- Heat the oven to 200 C and cook the pasta for 2 minutes less than the packet.
+- Whisk the flour into the milk in a small pot and stir over heat until it thickens.
+- Mix the pasta, sauce, tuna, corn and peas and put in a baking dish.
+- Top with cheese and bake for 15 minutes.
+
+## dinner | Thai green-style chicken soup | A fragrant coconut broth with chicken, rice noodles and greens. | 10 | 15 | Add more chilli if you like heat.
+F002594 120 1 small breast
+F002990 80 1/3 cup
+F008937 250 1 cup
+F006038 100 2/3 cup cooked
+F001301 80 1 small bunch
+F004213 4 1 tsp
+F008004 5 1 tsp
+F004729 10 2 tsp
+F003192 4 a small handful
+- Simmer the stock, coconut milk and ginger for 3 minutes.
+- Add the sliced chicken and simmer for 8 minutes.
+- Add the bok choy and noodles for 2 minutes.
+- Season with fish sauce and lime and top with coriander.
+
+## dinner | Lamb and vegetable stew | Lamb mince stew with potato, carrot and peas. Comfort food. | 10 | 30 | Thicken with a spoon of tomato paste.
+F005049 130 130 g
+F007399 150 1 medium potato
+F002276 60 1/2 carrot
+AUSNUT-24501001 50 1/3 cup
+F009206 15 1 tbsp
+F008937 250 1 cup
+F006225 30 1/4 onion
+AUSNUT-31302012 1 1/2 tsp
+- Brown the lamb and onion in a pot for 6 minutes.
+- Add the diced potato, carrot, tomato paste, herbs and stock.
+- Simmer for 20 minutes until the veg is tender.
+- Add the peas for the last 3 minutes.
+
+## dinner | Fish tacos with mango salsa | Spiced white fish in corn tortillas with fresh mango salsa and slaw. | 15 | 8 | Any firm white fish works.
+AUSNUT-15101025 150 1 fillet
+F009854 70 2 small tortillas
+F005299 60 1/3 mango
+F009800 15 a little diced
+F002015 50 1/2 cup
+F009072 4 1 tsp
+F004729 10 2 tsp
+F006177 5 1 tsp
+- Dice the mango and onion and mix with half the lime juice.
+- Rub the fish with the spice and cook in the oil for 3 minutes each side. Flake.
+- Toss the cabbage with the rest of the lime.
+- Fill the tortillas with slaw, fish and salsa.
+
+## dinner | Beef and broccoli with sesame | Tender beef and broccoli in oyster sauce with sesame, over rice. | 10 | 10 | A takeaway favourite, made lighter at home.
+F000739 130 1 steak
+F001905 120 1 1/2 cups
+F008026 15 1 tbsp
+F008067 5 1 tsp
+F004193 4 1 clove
+F008214 3 1 tsp
+F007682 60 1 cup cooked
+F006187 5 1 tsp
+- Cook the rice.
+- Stir-fry the thinly sliced beef in the oil for 2 minutes. Remove.
+- Stir-fry the broccoli and garlic with a splash of water for 3 minutes.
+- Return the beef, add the sauces and toss. Top with sesame seeds.
+
+## dinner | Halloumi and vegetable skewers with couscous | Grilled halloumi, zucchini, capsicum and onion skewers with lemon couscous. Vegetarian. | 15 | 12 | Soak wooden skewers in water so they don't burn.
+F002466 70 3 to 4 slices
+F009775 80 2/3 zucchini
+F002247 60 1/2 capsicum
+F009800 40 1/3 red onion
+F003239 45 1/4 cup
+F004726 10 1 tbsp
+F006177 5 1 tsp
+- Cube the halloumi and veg and thread onto skewers. Brush with oil.
+- Grill or pan fry for 10 to 12 minutes, turning.
+- Pour 60 ml boiling water over the couscous, cover for 5 minutes, then add lemon.
+- Serve the skewers on the couscous.
+
+## dinner | Chicken and sweet potato curry | Chicken and sweet potato in a mild tomato curry with yoghurt. | 10 | 25 | Gluten free if you serve it with rice.
+F002594 130 1 small breast
+F009035 120 2/3 sweet potato
+F010071 150 1/3 can
+F003337 4 2 tsp
+F006225 40 1/2 onion
+F004193 4 1 clove
+COLES-1856583 40 2 tbsp
+F007682 50 1 cup cooked
+F006177 5 1 tsp
+- Cook the onion and garlic in the oil, then add the curry powder.
+- Add the diced chicken and sweet potato and stir for 2 minutes.
+- Add the tomatoes and 100 ml water and simmer for 20 minutes.
+- Stir through the yoghurt off the heat and serve with rice.
+
+## dinner | Prawn and chicken paella | Saffron-coloured rice with prawns, chicken, capsicum and peas. | 10 | 25 | Don't stir the rice once the stock goes in.
+F007682 60 1/3 cup uncooked
+F007433 100 8 prawns
+F002806 80 1 small fillet
+F002247 50 1/2 capsicum
+AUSNUT-24501001 40 1/4 cup
+F008937 250 1 cup
+F006316 1 1/2 tsp
+F009335 0.5 a pinch
+F006177 5 1 tsp
+- Brown the diced chicken and capsicum in the oil for 4 minutes.
+- Add the rice, paprika and turmeric and stir for 1 minute.
+- Pour in the stock and simmer without stirring for 15 minutes.
+- Press the prawns and peas into the rice and cook for 5 minutes more.
+
+## dinner | Turkey taco lettuce wraps | Spiced turkey mince in lettuce cups with tomato, cheese and yoghurt. Gluten free with a GF spice mix. | 10 | 10 | A light dinner that still feels like taco night.
+F010386 140 140 g
+F005192 80 6 lettuce leaves
+F009193 80 1 tomato
+AUSNUT-19401004 15 2 tbsp
+COLES-1856583 30 1 1/2 tbsp
+F009072 5 1 tsp
+F003220 40 1/4 cup
+- Brown the mince with the spice mix for 7 minutes.
+- Add the corn to warm through.
+- Spoon into lettuce cups and top with diced tomato, cheese and yoghurt.
+
+## dinner | Baked chicken thighs with Mediterranean veg | Chicken thighs roasted with eggplant, zucchini, tomato and olives. | 10 | 35 | Leftovers are great in a wrap.
+F002806 140 2 small fillets
+F003761 100 1/3 eggplant
+F009775 80 2/3 zucchini
+F009190 80 8 cherry tomatoes
+F006198 15 3 olives
+F006281 1 1/2 tsp
+F006177 8 2 tsp
+F001537 40 1 small slice
+- Heat the oven to 200 C.
+- Toss the chopped veg and olives with oil and oregano on a tray.
+- Lay the chicken on top and roast for 30 to 35 minutes.
+- Serve with bread to mop up the juices.
+
+## dinner | Salmon and veggie fried rice | Fried rice loaded with salmon, egg, peas and corn. | 10 | 10 | Use leftover rice and canned salmon for a 10 minute dinner.
+F007682 50 1 cup cooked
+F007853 90 1 small can
+F003729 50 1 egg
+F005805 80 3/4 cup
+F008067 10 2 tsp
+F006187 5 1 tsp
+AUSNUT-24802021 10 1 stalk
+- Heat the sesame oil and stir-fry the frozen veg for 3 minutes.
+- Add the rice and soy and stir-fry for 3 minutes.
+- Push aside, scramble the egg, then mix through.
+- Fold in the flaked salmon and spring onion.
+
+## dinner | Stuffed sweet potato with chilli beans | Baked sweet potato filled with spicy beans, cheese and yoghurt. Vegetarian. | 10 | 25 | Microwave the sweet potato to cut the time.
+F009035 220 1 large sweet potato
+F000448 80 1/2 cup
+F010071 80 1/4 can
+F009072 3 1/2 tsp
+AUSNUT-19401004 15 2 tbsp
+COLES-1856583 30 1 1/2 tbsp
+- Prick the sweet potato and microwave for 8 to 10 minutes until soft, or bake at 200 C for 45 minutes.
+- Simmer the beans, tomatoes and spice for 8 minutes.
+- Split the potato and spoon in the beans.
+- Top with cheese and yoghurt.
+
+## dinner | Ginger chicken and bok choy rice bowl | Juicy ginger chicken thighs with bok choy and rice. | 10 | 15 | Grate the ginger fresh for the best flavour.
+F002806 140 2 small fillets
+F004213 6 2 tsp
+F008067 10 2 tsp
+F001301 90 1 bunch
+F007682 60 1 cup cooked
+F006187 5 1 tsp
+AUSNUT-24802021 10 1 stalk
+- Cook the rice.
+- Slice the chicken and stir-fry in the oil for 7 minutes.
+- Add the ginger, soy and bok choy and cook for 2 minutes.
+- Serve over rice with spring onion.
+
+## dinner | Lemon pepper fish with chips and salad | Baked crumbed white fish with oven chips and green salad. | 10 | 30 | Cut the chips thin so they crisp.
+AUSNUT-15101025 150 1 fillet
+F001683 15 1 1/2 tbsp
+F007399 180 1 large potato
+AUSNUT-24401005 50 1 cup
+F004726 10 1 wedge
+F006177 8 2 tsp
+- Heat the oven to 220 C. Cut the potato into chips, toss with most of the oil and bake for 30 minutes.
+- Press the breadcrumbs, lemon zest and pepper onto the fish and drizzle with the rest of the oil.
+- Bake the fish for the last 12 minutes.
+- Serve with salad and lemon.
+
+## dinner | Beef souvlaki bowl | Marinated beef with rice, tomato, cucumber, onion and tzatziki. | 15 | 10 | Marinate the beef for 30 minutes if you have time.
+F000739 130 1 steak
+F007682 50 1 cup cooked
+F009193 60 1/2 tomato
+F003321 50 1/4 cucumber
+F009800 15 a few slices
+COLES-1856583 40 2 tbsp
+F004726 10 1 tbsp
+F006281 1 1/2 tsp
+F006177 5 1 tsp
+- Cube the beef and mix with lemon, oregano and oil.
+- Cook in a hot pan for 5 to 6 minutes.
+- Grate a little cucumber into the yoghurt for tzatziki.
+- Serve the beef over rice with tomato, cucumber, onion and tzatziki.
+
+## dinner | Mushroom and spinach risotto | Creamy oven-baked risotto with mushrooms, spinach and parmesan. Vegetarian. | 10 | 30 | Oven risotto needs no stirring.
+F007682 60 1/3 cup uncooked =Arborio or short grain rice
+F005946 100 5 mushrooms
+F008749 40 1 big handful
+F008937 300 1 1/4 cups
+AUSNUT-19401024 12 2 tbsp
+F006225 30 1/4 onion
+F006177 5 1 tsp
+- Heat the oven to 190 C.
+- Cook the onion and mushrooms in the oil in an ovenproof pot for 5 minutes. Stir in the rice.
+- Add the hot stock, cover and bake for 25 minutes.
+- Stir in spinach and parmesan until creamy.
+
+## dinner | Chicken satay skewers with rice | Chicken skewers with a quick peanut sauce, cucumber and rice. | 15 | 12 | Thin the satay sauce with warm water.
+F002594 140 1 breast
+F006579 20 1 heaped tbsp
+F008067 8 2 tsp
+F004729 5 1 tsp
+F002990 30 2 tbsp
+F003321 60 1/3 cucumber
+F007682 50 1 cup cooked
+- Cube the chicken, thread onto skewers and grill or pan fry for 10 to 12 minutes.
+- Warm the peanut butter, soy, lime and coconut milk together, stirring until smooth.
+- Serve the skewers with rice, cucumber and satay sauce.
+
+## dinner | Spinach and ricotta lasagne for one | A quick layered bake with ricotta, spinach and tomato. Vegetarian. | 15 | 30 | Use lasagne sheets broken into a small dish.
+F006458 60 3 lasagne sheets =Lasagne sheets
+BRAND-perfect-italiano-light-ricotta 100 1/3 cup plus 1 tbsp
+F008749 60 2 handfuls
+F009209 180 3/4 cup
+F002472 20 3 tbsp
+F004193 4 1 clove
+- Heat the oven to 190 C.
+- Mix the ricotta with the chopped spinach and garlic.
+- Layer passata, pasta sheets and ricotta in a small dish, finishing with passata.
+- Top with cheese, cover and bake for 25 minutes, then uncover for 5.
+
+## dinner | Turkey and apple burger with slaw | A lean turkey patty with apple in a wholemeal bun with slaw. | 15 | 12 | Grated apple keeps lean patties juicy.
+F010386 130 130 g
+F000107 40 1/3 apple, grated
+F001683 10 1 tbsp
+F010990 70 1 muffin =Wholemeal bun
+F002015 50 1/2 cup
+AUSNUT-23302004 10 2 tsp
+F006177 5 1 tsp
+- Mix the mince, apple, breadcrumbs, salt and pepper and shape into a patty.
+- Cook in the oil for 5 to 6 minutes each side.
+- Mix the cabbage with the mayonnaise.
+- Serve the patty in the toasted bun with slaw.
+
+## dinner | Tofu and vegetable red curry | Tofu, capsicum and green beans in a light coconut curry. Vegan. | 10 | 15 | Press the tofu between paper towel to dry it.
+F009176 150 1/2 block
+F002247 60 1/2 capsicum
+F000431 70 1 handful
+F002990 80 1/3 cup
+F003337 4 2 tsp
+F007682 60 1 cup cooked
+F006177 5 1 tsp
+- Cube the tofu and fry in the oil until golden.
+- Add the curry powder, then the coconut milk and 80 ml water.
+- Add the sliced veg and simmer for 8 minutes.
+- Serve with rice.
+
+## dinner | Lemon garlic chicken skewers with tabouli | Chicken skewers with bulgur tabouli and hummus. | 15 | 12 | Bulgur only needs soaking, no cooking.
+F002594 140 1 breast
+AUSNUT-12101006 40 1/4 cup
+F006321 15 1 big handful
+F009193 60 1/2 tomato
+F004726 15 1 1/2 tbsp
+F004193 4 1 clove
+F003539 30 1 1/2 tbsp
+F006177 7 1 1/2 tsp
+- Soak the bulgur in 80 ml boiling water for 10 minutes.
+- Cube the chicken and mix with garlic, half the lemon and oil. Thread onto skewers and cook for 10 to 12 minutes.
+- Mix the bulgur with chopped parsley, tomato and the rest of the lemon.
+- Serve with hummus.
+
+## dinner | Beef and vegetable stew with mash | Slow-simmered lean beef with carrots in rich gravy, over mash. | 15 | 40 | Even better made a day ahead.
+F000739 140 1 steak, diced
+F002276 80 1 carrot
+F005946 60 3 mushrooms
+F009206 15 1 tbsp
+F008937 250 1 cup
+F007399 180 1 large potato
+F005614 30 2 tbsp
+F004007 5 1 tsp
+- Toss the beef in the flour and brown in a pot.
+- Add the carrot, mushrooms, tomato paste and stock and simmer covered for 35 to 40 minutes.
+- Boil and mash the potato with the milk.
+- Serve the stew over the mash.
+
+## dinner | Garlic prawn spaghetti | Spaghetti with prawns, garlic, chilli, cherry tomatoes and parsley. | 10 | 12 | Save a splash of pasta water to make it silky.
+F006465 70 3/4 cup dry
+F007433 120 10 prawns
+F009190 80 8 cherry tomatoes
+F004193 6 2 cloves
+F002893 0.5 a pinch
+F006321 5 a small handful
+F006177 8 2 tsp
+- Cook the spaghetti.
+- Cook the garlic and chilli in the oil for 30 seconds, add the tomatoes and cook for 3 minutes.
+- Add the prawns and cook for 2 minutes.
+- Toss with the pasta, a splash of pasta water and parsley.
+
+## dinner | Chicken and corn chowder | A thick, creamy-tasting chowder with chicken, corn and potato. | 10 | 20 | Mash some potato into the soup to thicken it.
+F002593 90 3/4 cup
+F003220 80 1/2 cup
+F007399 120 1 small potato
+F005614 150 2/3 cup
+F008937 150 2/3 cup
+F006225 30 1/4 onion
+F001973 5 1 tsp
+- Cook the onion in the butter for 3 minutes.
+- Add the diced potato and stock and simmer for 12 minutes.
+- Add the milk, corn and chicken and heat through without boiling.
+- Mash a little of the potato to thicken.
+
+## dinner | Bean and cheese oven nachos | Baked corn tortilla chips with beans, salsa, cheese and avocado. Vegetarian. | 10 | 10 | Cut tortillas into wedges and bake to make your own chips.
+F009854 70 2 small tortillas
+F000448 80 1/2 cup
+F008056 40 2 1/2 tbsp
+AUSNUT-19401004 20 1/4 cup
+F000162 40 1/4 avocado
+COLES-1856583 30 1 1/2 tbsp
+- Heat the oven to 200 C. Cut the tortillas into wedges and bake for 6 minutes.
+- Top with the beans, salsa and cheese and bake for 4 minutes more.
+- Add avocado and yoghurt.
+
+## dinner | Asian salmon parcels with greens | Salmon steamed in foil with ginger, soy and bok choy, with rice. | 10 | 15 | No mess and no washing up.
+AUSNUT-15101066 130 1 fillet
+F001301 90 1 bunch
+F004213 4 1 tsp
+F008067 10 2 tsp
+F007682 50 1 cup cooked
+AUSNUT-24802021 10 1 stalk
+- Heat the oven to 200 C.
+- Put the bok choy and salmon on foil, top with ginger and soy and seal.
+- Bake for 15 minutes.
+- Serve with rice and spring onion.
+
+## dinner | Roast pumpkin and ricotta pasta | Pasta with roast pumpkin, ricotta, spinach and herbs. Vegetarian. | 10 | 25 | Roast the pumpkin while the pasta cooks.
+F006458 70 3/4 cup dry
+F007535 150 1 cup
+BRAND-perfect-italiano-light-ricotta 60 1/4 cup
+F008749 30 1 handful
+AUSNUT-19401024 8 1 1/2 tbsp
+F006177 5 1 tsp
+AUSNUT-31302012 1 1/2 tsp
+- Roast the diced pumpkin with the oil and herbs at 210 C for 25 minutes.
+- Cook the pasta.
+- Toss the pasta with pumpkin, ricotta, spinach and a splash of pasta water.
+- Top with parmesan.
+
+## dinner | Coconut fish curry with rice | White fish simmered in a light coconut and tomato curry with spinach. | 10 | 15 | Add the fish last so it stays in chunks.
+AUSNUT-15101025 160 1 fillet
+F002990 80 1/3 cup
+F010071 120 1/3 can
+F003337 4 2 tsp
+F004213 3 1 tsp
+F008749 30 1 handful
+F007682 60 1 cup cooked
+F006177 5 1 tsp
+- Cook the curry powder and ginger in the oil for 30 seconds.
+- Add the coconut milk and tomatoes and simmer for 5 minutes.
+- Add the fish in chunks and simmer gently for 6 minutes until it flakes.
+- Stir through the spinach and serve with rice.
+
+## dinner | Chicken, pea and spinach risotto | Creamy oven risotto with chicken, peas, spinach and parmesan. | 10 | 30 | Oven risotto needs no stirring.
+F007682 60 1/3 cup uncooked =Arborio or short grain rice
+F002594 120 1 small breast
+AUSNUT-24501001 50 1/3 cup
+F008749 30 1 handful
+F008937 300 1 1/4 cups
+AUSNUT-19401024 10 2 tbsp
+F006225 30 1/4 onion
+F006177 5 1 tsp
+- Heat the oven to 190 C.
+- Brown the diced chicken and onion in the oil in an ovenproof pot for 5 minutes, then stir in the rice.
+- Add the hot stock, cover and bake for 25 minutes.
+- Stir in the peas, spinach and parmesan and stand for 2 minutes.
