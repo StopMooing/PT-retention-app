@@ -63,7 +63,7 @@ export default async function handler(req, res) {
   const out = await Promise.all(CASES.slice(from, to).map(async (text, i) => {
     try {
       const { text: reply, model } = await askClaude(process.env.ANTHROPIC_API_KEY, FOOD_TEXT_PROMPT, `What they ate: ${text}`)
-      return { n: from + i, text, model, plan: parsePlan(reply) }
+      return { n: from + i, text, model, plan: parsePlan(reply), raw: req.query.raw ? reply.slice(0, 1500) : undefined }
     } catch (e) {
       return { n: from + i, text, error: String(e.message).slice(0, 300) }
     }

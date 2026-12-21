@@ -104,7 +104,11 @@ export async function askClaude(apiKey, system, content) {
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model, max_tokens: 2000, system, messages: [{ role: 'user', content }] }),
     })
-    if (response.ok) return { text: (await response.json()).content?.[0]?.text || '', model }
+    if (response.ok) {
+      // The reply's text blocks, joined: a model may send more than one block.
+      const blocks = (await response.json()).content || []
+      return { text: blocks.filter((b) => b?.type === 'text').map((b) => b.text).join('\n'), model }
+    }
     last = `${response.status} ${await response.text()}`
     if (response.status !== 404) break // only a missing model is worth another try
   }
