@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../supabase'
 import { fetchUnreadCounts, fetchLatestPerThread } from '../lib/messages'
-import { clientStatus, sessionsLast7, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, isPaused, pauseEnded, checkinDaysLate, programEnding, dayOf, breakEnd } from './lib'
+import { clientStatus, sessionsLast7, toLocalDateStr, addDays, awaitingReply, lastActivity, missedInARow, isPaused, pauseEnded, checkinDaysLate, programEnding, dayOf, breakEnd, fetchLastAppDays } from './lib'
 import { fetchReachOuts, latestByClient } from './reachOuts'
 import { latestPB } from '../client/metrics'
 import { useMessageEvent, READ, INCOMING, REPLIED } from './messages/events'
@@ -20,6 +20,7 @@ export function useCoachClients(user) {
   const [latestMsg, setLatestMsg] = useState({})
   const [reachOuts, setReachOuts] = useState([])
   const [assignments, setAssignments] = useState([]) // active programs, with their days
+  const [appDays, setAppDays] = useState({}) // latest daily check-in, weigh-in or food log
   const [personalBests, setPersonalBests] = useState([]) // est. 1RM bests from the last 7 days
   const [queued, setQueued] = useState([]) // programs lined up to start next
   const [tasks, setTasks] = useState([]) // check-in tasks with their status
@@ -80,7 +81,7 @@ export function useCoachClients(user) {
         return rows.map((a) => ({ ...a, hasUpcoming: planned.has(a.client_id), days: (days ?? []).filter((d) => d.program_id === a.programs?.id) }))
       })
     const taskLoad = fetchTasks(clientIds).then(async (rows) => withStatus(rows, await fetchTaskEntries(rows)))
-    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }, taskRows] = await Promise.all([
+    const [{ data: checkinRows }, { data: logRows }, { data: swRows }, unreadCounts, latest, lastLog, reachRows, assignRows, { data: pbRows }, taskRows, appDayRows] = await Promise.all([
       supabase
         .from('checkins')
         .select('id, client_id, submitted_at, training_score, energy_score, blocker, notes, coach_reply')
@@ -110,8 +111,10 @@ export function useCoachClients(user) {
         .eq('pb_type', '1rm')
         .gte('achieved_at', addDays(today, -7)),
       taskLoad,
+      fetchLastAppDays(clientIds),
     ])
     setTasks(taskRows)
+    setAppDays(appDayRows)
     setPersonalBests(liftBests(pbRows))
     setReachOuts(reachRows)
     setAssignments(assignRows.filter((a) => a.is_active))
@@ -185,6 +188,7 @@ export function useCoachClients(user) {
     const m = latestMsg[c.id]
     const lastMessageAt = c.user_id && m && m.sender_id === c.user_id ? m.created_at : null
     const ownTasks = tasks.filter((t) => t.client_id === c.id)
+    const lastAppDay = appDays[c.id]?.last ?? null
     return {
       ...c,
       lastCheckIn,
@@ -193,14 +197,15 @@ export function useCoachClients(user) {
       scheduledWorkouts: sched,
       breakSince: since,
       lastMessageAt,
+      appDays: appDays[c.id] ?? null,
       assignment,
       // Only their latest check-in is owed a reply (shared rule with the profile).
       awaitingCheckin: awaitingReply(own),
-      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs, since, lastMessageAt }),
+      lastActive: lastActivity({ lastCheckIn, workoutLogs: logs, since, lastMessageAt, lastAppDay }),
       missed: missedInARow({ scheduledWorkouts: sched, workoutLogs: logs, since }),
       unreadMessages: unread[c.id] || 0,
       sessions: sessionsLast7(logs),
-      status: paused ? 'Paused' : clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: sched, since, lastMessageAt }),
+      status: paused ? 'Paused' : clientStatus({ lastCheckIn, workoutLogs: logs, scheduledWorkouts: sched, since, lastMessageAt, lastAppDay }),
       paused,
       breakOver: pauseEnded(c),
       reach: latestReach[c.id] ?? null,

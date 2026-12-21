@@ -8,7 +8,7 @@ import { FOOD_LOG_SELECT } from './lib/meals'
 import { fetchExercisesFor } from './client/data'
 import { exercisesForWeek } from './lib/setTargets.js'
 import { Avatar, Chip, Button, Mark, Card, EmptyState } from './ui'
-import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason, isPaused, pauseEnded, breakEnd } from './coach/lib'
+import { toLocalDateStr, clientStatus, awaitingReply, STATUS, relativeDay, sessionsLast7, formatDate, startedByClient, firstName, lastActivity, missedInARow, nudgeReason, isPaused, pauseEnded, breakEnd, fetchLastAppDays } from './coach/lib'
 import TimelineTab from './coach/profile/TimelineTab'
 const WorkoutLogging = lazy(() => import('./client/WorkoutLogging'))
 import NudgeSheet from './coach/NudgeSheet'
@@ -126,10 +126,13 @@ export default function ClientProfile({ user }) {
   const [activeTab, setActiveTab] = useState(() => (VIEWS.includes(location.state?.tab) ? location.state.tab : 'overview'))
   // The latest message in their thread: one they sent counts as activity (same rule as
   // the Clients list and Overview, so the status matches).
+  // Their latest daily check-in, weigh-in or food log counts too (same loader as the list).
   const [latestMsg, setLatestMsg] = useState(null)
+  const [lastAppDay, setLastAppDay] = useState(null)
   useEffect(() => {
     let live = true
     fetchLatestPerThread([clientId]).then((l) => { if (live) setLatestMsg(l[clientId] ?? null) })
+    fetchLastAppDays([clientId]).then((d) => { if (live) setLastAppDay(d[clientId]?.last ?? null) })
     return () => { live = false }
   }, [clientId])
   // Phone: once the header scrolls away, the tab row shows the client's name.
@@ -777,10 +780,10 @@ export default function ClientProfile({ user }) {
   const breakOver = pauseEnded(client)
   const since = breakEnd(client)
   const lastMessageAt = client?.user_id && latestMsg?.sender_id === client.user_id ? latestMsg.created_at : null
-  const status = paused ? 'Paused' : clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts, since, lastMessageAt })
+  const status = paused ? 'Paused' : clientStatus({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, scheduledWorkouts, since, lastMessageAt, lastAppDay })
   // Same reason line and ready messages as the dashboard's Needs you list.
   const slipping = (status === 'Drifting' || status === 'At Risk') && !client?.archived_at && !breakOver
-  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, since, lastMessageAt }), missed: missedInARow({ scheduledWorkouts, workoutLogs, since }) }
+  const slipInfo = { status, lastActive: lastActivity({ lastCheckIn: checkins[0]?.submitted_at, workoutLogs, since, lastMessageAt, lastAppDay }), missed: missedInARow({ scheduledWorkouts, workoutLogs, since }) }
   const awaiting = awaitingReply(checkins) ? 1 : 0
   const week = sessionsLast7(workoutLogs)
   const reply = {

@@ -118,8 +118,10 @@ export function LineChart({ series, labels = [], target, height = 120 }) {
   )
 }
 
-/* One check-in, with the coach reply right under the client's words. */
-export function CheckinCard({ ci, number, clientName, reply, autoFocus, compact }) {
+/* One check-in, with the coach reply right under the client's words.
+   latest: their newest check-in. Only that one is owed a reply (the shared rule in lib.js),
+   so an older one without a reply is just marked, not flagged. */
+export function CheckinCard({ ci, number, clientName, reply, autoFocus, compact, latest = true }) {
   const { drafts, setDrafts, savingId, editingId, setEditingId, error, onSave } = reply
   const ref = useRef(null)
   const note = checkinNote(ci)
@@ -149,7 +151,7 @@ export function CheckinCard({ ci, number, clientName, reply, autoFocus, compact 
           <p className="font-bold text-ink">{formatDate(ci.submitted_at, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <p className="text-[13px] text-muted">{relativeDay(ci.submitted_at)}{number ? ` · Check-in ${number}` : ''}</p>
         </div>
-        {!ci.coach_reply && <Chip tone="warn">Needs reply</Chip>}
+        {!ci.coach_reply && (latest ? <Chip tone="warn">Needs reply</Chip> : <Chip>No reply</Chip>)}
       </div>
 
       <div className="px-4 pt-3 space-y-2">

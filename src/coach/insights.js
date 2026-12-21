@@ -8,6 +8,12 @@ import { daysBetween } from '../client/dates'
 export const GROUPS = ['Engaged', 'Drifting', 'At Risk', 'New', 'Inactive']
 const RANK = { Engaged: 0, New: 1, Drifting: 2, 'At Risk': 3, Inactive: 4 }
 
+function appDayOn(days, asOf) {
+  if (!days) return null
+  if (days.last && days.last <= asOf) return days.last
+  return days.beforeDate === asOf ? days.before : null
+}
+
 // A client (from useCoachClients) as their status stood on `asOf`.
 export function statusOn(c, asOf) {
   const upTo = (v) => { const d = dayOf(v); return d && d <= asOf }
@@ -18,6 +24,9 @@ export function statusOn(c, asOf) {
     scheduledWorkouts: c.scheduledWorkouts ?? [],
     since: c.breakSince && c.breakSince <= asOf ? c.breakSince : null,
     lastMessageAt: upTo(c.lastMessageAt) ? c.lastMessageAt : null,
+    // Their latest app day by then: the latest overall if it was by then, or the one loaded
+    // for that date (last week); otherwise unknown, so not counted.
+    lastAppDay: appDayOn(c.appDays, asOf),
     today: asOf,
   })
 }
@@ -69,10 +78,10 @@ export function earlySigns(clients, extra, today = toLocalDateStr()) {
   for (const c of clients) {
     if (c.archived_at || c.paused || !['Engaged', 'New'].includes(c.status) || !c.user_id) continue
     const signs = []
-    // Planned this week up to yesterday, and not done.
+    // Planned in the last 7 days up to yesterday, and not done.
     const done = new Set((c.logs ?? []).filter((w) => w.completed && w.scheduled_workout_id).map((w) => w.scheduled_workout_id))
     const missedNow = (c.scheduledWorkouts ?? []).filter((sw) => thisWeek(sw.scheduled_date) && sw.scheduled_date < today && !done.has(sw.id)).length
-    if (missedNow >= 1 && c.missed < 2) signs.push(`Missed ${missedNow} planned ${missedNow === 1 ? 'session' : 'sessions'} this week`)
+    if (missedNow >= 1 && c.missed < 2) signs.push(`Missed ${missedNow} planned ${missedNow === 1 ? 'session' : 'sessions'} in the last 7 days`)
     // Food logging that stopped: most days the week before, a day or less this week.
     const food = [...(extra.food?.[c.id] ?? [])]
     const fBefore = food.filter(weekBefore).length

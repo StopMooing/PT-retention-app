@@ -169,6 +169,22 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
         }
         return json(200, Object.values(best).map((l) => ({ client_id: l.client_id, logged_at: l.logged_at, completed: true, scheduled_workout_id: l.scheduled_workout_id ?? null })))
       }
+      // Each client's latest daily check-in, weigh-in or food log (last_app_activity).
+      if (fn === 'last_app_activity') {
+        const ids = new Set(b.p_client_ids || [])
+        const out = {}
+        const add = (cid, d) => {
+          if (!ids.has(cid) || !d) return
+          const day = String(d).slice(0, 10)
+          const r = (out[cid] ??= { client_id: cid, last_day: null, last_day_before: null })
+          if (!r.last_day || day > r.last_day) r.last_day = day
+          if (b.p_before && day <= b.p_before && (!r.last_day_before || day > r.last_day_before)) r.last_day_before = day
+        }
+        for (const r of db.daily_checkins || []) add(r.client_id, r.checkin_date)
+        for (const r of db.body_weight_logs || []) add(r.client_id, r.logged_date)
+        for (const r of db.food_logs || []) add(r.client_id, r.logged_at)
+        return json(200, Object.values(out))
+      }
       // Inbox: the latest row per client, like the database functions.
       const LATEST = { latest_message_per_client: ['coach_messages', 'created_at'], latest_checkin_per_client: ['checkins', 'submitted_at'], latest_daily_checkin_per_client: ['daily_checkins', 'created_at'] }
       if (LATEST[fn]) {

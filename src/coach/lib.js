@@ -5,6 +5,7 @@ import { logsForDate, foodTotals, checkinStatus, fmtLitres } from '../client/met
 import { assignmentWeeks, assignmentEndDate } from '../lib/schedule'
 import { effortLine } from '../lib/effort'
 import { daysBetween } from '../client/dates'
+import { supabase } from '../supabase'
 
 // Day logic is always local time (Adelaide), never toISOString().
 export function toLocalDateStr(date = new Date()) {
@@ -59,8 +60,9 @@ export function addDays(dayStr, n) {
 }
 
 /* ---------- Client status: one rule for the dashboard and the profile ---------- */
-// Showing up counts, not just the weekly check-in: the latest check-in, finished session or
-// message they sent is their last activity.
+// Showing up counts, not just the weekly check-in: the latest check-in, finished session,
+// message they sent, daily check-in, weigh-in or food log is their last activity.
+// lastAppDay: the latest daily check-in, weigh-in or food log (last_app_activity).
 //   New       nothing yet
 //   Inactive  nothing for 90+ days (most likely finished with you: out of Needs you and the
 //             slipping counts, never archived on its own; the coach decides)
@@ -71,8 +73,26 @@ export function addDays(dayStr, n) {
 // since: the day a break ended (breakEnd). Time on a break never counts against anyone:
 // that day counts as activity, and sessions planned during the break aren't "missed".
 export const INACTIVE_DAYS = 90
-export function lastActivity({ lastCheckIn, workoutLogs, since = null, lastMessageAt = null }) {
-  const days = [dayOf(lastCheckIn), since, dayOf(lastMessageAt), ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
+
+// A free-text answer worth showing: not empty and not a "none", "n/a" or "-" that says
+// nothing (clients often type one to get past a question).
+const NOTHING = new Set(['none', 'n/a', 'na', 'nil', 'no', 'nope', 'nothing', 'nothing really', 'not really', 'all good', '-', '.', 'x'])
+export function saysSomething(text) {
+  const t = String(text ?? '').trim().toLowerCase().replace(/[.!]+$/, '')
+  return t.length > 0 && !NOTHING.has(t)
+}
+
+// Each client's latest daily check-in, weigh-in or food log, by client id: { last, before }
+// (before: the latest on or before `before`, for Insights' last-week view). Missing data
+// just means those days don't count, so a failed load never blocks a screen.
+export async function fetchLastAppDays(clientIds, before = addDays(toLocalDateStr(), -7)) {
+  if (!clientIds?.length) return {}
+  const { data, error } = await supabase.rpc('last_app_activity', { p_client_ids: clientIds, p_before: before })
+  if (error) { console.error('Last app activity load error:', error); return {} }
+  return Object.fromEntries((data ?? []).map((r) => [r.client_id, { last: r.last_day, before: r.last_day_before, beforeDate: before }]))
+}
+export function lastActivity({ lastCheckIn, workoutLogs, since = null, lastMessageAt = null, lastAppDay = null }) {
+  const days = [dayOf(lastCheckIn), since, dayOf(lastMessageAt), lastAppDay && lastAppDay <= toLocalDateStr() ? lastAppDay : null, ...(workoutLogs ?? []).filter((w) => w.completed).map((w) => dayOf(w.logged_at))].filter(Boolean)
   return days.length ? days.sort().at(-1) : null
 }
 
@@ -88,8 +108,8 @@ export function missedInARow({ scheduledWorkouts, workoutLogs, today = toLocalDa
 }
 
 // today: the day to judge from (Insights asks for last week's status too).
-export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null, lastMessageAt = null, today = toLocalDateStr() } = {}) {
-  const last = lastActivity({ lastCheckIn, workoutLogs, since, lastMessageAt })
+export function clientStatus({ lastCheckIn, workoutLogs, scheduledWorkouts, since = null, lastMessageAt = null, lastAppDay = null, today = toLocalDateStr() } = {}) {
+  const last = lastActivity({ lastCheckIn, workoutLogs, since, lastMessageAt, lastAppDay: lastAppDay && lastAppDay <= today ? lastAppDay : null })
   if (!last) return 'New'
   const days = daysBetween(last, today)
   if (days >= INACTIVE_DAYS) return 'Inactive'

@@ -1,6 +1,6 @@
 // Coach Overview: who needs me today, what's been happening, and how the business is doing.
 // The full client list is its own page (ClientsPage.jsx); both read useCoachClients.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Plus, MessageSquare, MessageCircle, MessageCircleHeart, Flame, X, ClipboardList, Sun, Upload, Trophy, CalendarPlus, ChevronRight } from 'lucide-react'
 import { Card, Button, Chip, Avatar, Mark, Hero } from '../ui'
@@ -13,6 +13,8 @@ import ImportClientsSheet from './ImportClientsSheet'
 import RecentActivity from './RecentActivity'
 import { fmtEstMax, workoutName } from '../client/metrics'
 import NudgeSheet from './NudgeSheet'
+import QuickLook from './QuickLook'
+import { useExtras, makeHelpers } from './clientExtras'
 import ReplySheet from './ReplySheet'
 import NotificationBell from '../lib/Notifications'
 import CheckinQuestionsSheet from './CheckinQuestionsSheet'
@@ -61,7 +63,8 @@ function StartHere({ onAdd, onPrograms, onQuestions }) {
 function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen, onInsights }) {
   const total = clients.length
   if (total === 0) return null
-  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => a.c.full_name.localeCompare(b.c.full_name))
+  // Who trained most in the last 7 days first (the card shows the top 3).
+  const rows = clients.map((c) => ({ c, n: c.sessions })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n || a.c.full_name.localeCompare(b.c.full_name))
   const sessions = rows.reduce((sum, r) => sum + r.n, 0)
   return (
     <Card>
@@ -83,10 +86,12 @@ function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen, onInsigh
       </p>
 
       {rows.length > 0 && (
-        <ul className="mt-3 pt-1 border-t border-line">
+        <div className="mt-3 pt-3 border-t border-line">
+          <p className="text-[13px] font-semibold text-muted">{rows.length > 3 ? 'Trained the most' : 'Trained this week'}</p>
+        <ul className="mt-1">
           {rows.slice(0, 3).map(({ c, n }) => (
             <li key={c.id}>
-              <button onClick={() => onOpen(c)} className="w-full flex items-center gap-2.5 py-2 text-left hover:opacity-80">
+              <button onClick={() => onOpen(c, rows.map((r) => r.c))} className="w-full flex items-center gap-2.5 py-2 text-left hover:opacity-80">
                 <Avatar name={c.full_name} src={c.profile_photo_url} size={28} />
                 <span className="flex-1 min-w-0 text-[14px] font-semibold text-ink truncate">{c.full_name}</span>
                 <span className="inline-flex items-center gap-1 text-[13px] font-bold text-ink tabular-nums" aria-label={`${n} sessions`}><Flame size={14} className="text-accent" />{n}</span>
@@ -94,6 +99,7 @@ function YourWeek({ clients, checkinCount, onBreak = 0, onPick, onOpen, onInsigh
             </li>
           ))}
         </ul>
+        </div>
       )}
       {onInsights && (
         <button type="button" onClick={onInsights} className="w-full flex items-center justify-between gap-2 mt-3 pt-3 border-t border-line text-[14px] font-semibold text-ink hover:opacity-80">
@@ -170,7 +176,7 @@ function TrainingToday({ rows, clients, onOpen }) {
       <ul className="mt-2">
         {list.map((r) => (
           <li key={r.id}>
-            <button onClick={() => onOpen(r.client)} className="w-full flex items-center gap-2.5 py-2 text-left rounded-[12px] hover:bg-surface-2 transition-colors -mx-1.5 px-1.5">
+            <button onClick={() => onOpen(r.client, list.map((x) => x.client))} className="w-full flex items-center gap-2.5 py-2 text-left rounded-[12px] hover:bg-surface-2 transition-colors -mx-1.5 px-1.5">
               <Avatar name={r.client.full_name} src={r.client.profile_photo_url} size={32} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-semibold text-ink truncate">{r.client.full_name}</span>
@@ -240,6 +246,14 @@ export default function Dashboard({ user }) {
   const [needGroup, setNeedGroup] = useState(null)
   const [needAll, setNeedAll] = useState(false)
   const trainingRows = useTrainingToday(active ?? [])
+  // Tap a person: the client pop-up, with arrows through the list they were tapped in.
+  const [peek, setPeek] = useState(null) // { ids, index }
+  const peekHelpers = makeHelpers(useExtras(useMemo(() => (active ?? []).map((c) => c.id), [active])))
+  const peekIn = (people, c) => {
+    const ids = [...new Set(people.map((p) => p.id))]
+    setPeek({ ids, index: Math.max(0, ids.indexOf(c.id)) })
+  }
+  const peekList = peek ? peek.ids.map((id) => (active ?? []).find((x) => x.id === id)).filter(Boolean) : []
 
   function markPbSeen(pb) {
     setPbSeen((prev) => {
@@ -304,7 +318,7 @@ export default function Dashboard({ user }) {
   const trainingN = trainingRows.filter((r) => !r.done && active.some((c) => c.id === r.client_id)).length
   const summary = [
     replyItems.length > 0 && `${replyItems.length} ${replyItems.length === 1 ? 'reply' : 'replies'} to send`,
-    trainingN > 0 && `${trainingN} ${trainingN === 1 ? 'client' : 'clients'} training today`,
+    trainingN > 0 && `${trainingN} ${trainingN === 1 ? 'session' : 'sessions'} planned today`,
     celebrate.length > 0 && `${celebrate.length} new ${celebrate.length === 1 ? 'best' : 'bests'} to celebrate`,
   ].filter(Boolean)
   const summaryLine = summary.length ? `${summary.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : null
@@ -323,6 +337,10 @@ export default function Dashboard({ user }) {
   }
 
   // Everyone who needs the coach, in four groups the coach flicks between with chips.
+  const replyPeople = replyItems.map((i) => i.client)
+  const slipPeople = [...followUps, ...slipping, ...lateCheckins]
+  const setupPeople = [...unplanned, ...endingPrograms, ...lateTasks, ...notStarted]
+  const celebratePeople = [...welcomes, ...celebrate]
   const replyRows = replyItems.map((item) => {
                 const c = item.client
                 const ci = item.ci
@@ -330,7 +348,7 @@ export default function Dashboard({ user }) {
                 return (
                   <div key={item.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                     <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
-                    <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`/clients/${c.id}`)}>
+                    <button className="min-w-0 flex-1 text-left" onClick={() => peekIn(replyPeople, c)}>
                       <p className="flex flex-wrap items-baseline gap-x-2 min-w-0">
                         <span className="font-bold">{c.full_name}</span>
                         {item.at && <span className="text-[13px] text-hero-muted whitespace-nowrap">{ci && item.at === ci.submitted_at ? relativeDay(item.at) : messageTime(item.at)}</span>}
@@ -362,7 +380,7 @@ export default function Dashboard({ user }) {
   const slipRows = [
     ...followUps.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(slipPeople, c)}
         chip={c.status === 'Drifting' || c.status === 'At Risk' ? c.status : null}
         line={`No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}${c.reach.channel === 'text' ? ' by text' : ''}`}
         action={{ label: 'Follow up', icon: MessageCircleHeart, onClick: () => openNudge(c, 'followup', `No reply since you reached out ${relativeDay(c.reach.sent_at).toLowerCase()}.`) }}
@@ -373,7 +391,7 @@ export default function Dashboard({ user }) {
       const nudged = open ?? nudgedAt(latestMsg[c.id], user.id, c.lastActive)
       return (
         <NeedRow
-          key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+          key={c.id} client={c} onOpen={() => peekIn(slipPeople, c)}
           chip={c.status}
           line={nudgeReason(c)}
           sub={nudged ? `You reached out ${relativeDay(nudged).toLowerCase()}, waiting to hear back` : null}
@@ -383,7 +401,7 @@ export default function Dashboard({ user }) {
     }),
     ...lateCheckins.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(slipPeople, c)}
         line={`Weekly check-in ${c.checkinLate} days late`}
         action={{ label: 'Remind', icon: MessageCircleHeart, onClick: () => openNudge(c, 'checkin', `Weekly check-in ${c.checkinLate} days late. Still training, just not checking in.`) }}
       />
@@ -392,14 +410,14 @@ export default function Dashboard({ user }) {
   const setupRows = [
     ...unplanned.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(setupPeople, c)}
         line={`${c.assignment.programs?.name || 'Their program'} is running, but nothing is on their calendar`}
         action={{ label: 'Fill the calendar', icon: CalendarPlus, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'calendar', fill: true } }) }}
       />
     )),
     ...endingPrograms.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(setupPeople, c)}
         line={programEndingLine(c.programEnd)}
         action={{ label: 'Next program', icon: ClipboardList, onClick: () => navigate(`/clients/${c.id}`, { state: { tab: 'training', assign: true } }) }}
       />
@@ -409,7 +427,7 @@ export default function Dashboard({ user }) {
       const line = `${k.label} ${c.lateTask.st.late} days late`
       return (
         <NeedRow
-          key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+          key={c.id} client={c} onOpen={() => peekIn(setupPeople, c)}
           line={line}
           action={{ label: 'Remind', icon: MessageCircleHeart, onClick: () => openNudge(c, `task_${c.lateTask.kind}`, `${line}.`) }}
         />
@@ -419,14 +437,14 @@ export default function Dashboard({ user }) {
   const celebrateRows = [
     ...welcomes.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(celebratePeople, c)}
         line={`Back from a break ${relativeDay(c.pause_until).toLowerCase()}`}
         action={{ label: 'Welcome back', icon: Sun, onClick: () => openNudge(c, 'welcome', `Back from a break ${relativeDay(c.pause_until).toLowerCase()}.`) }}
       />
     )),
     ...celebrate.map((c) => (
       <NeedRow
-        key={c.id} client={c} onOpen={() => navigate(`/clients/${c.id}`)}
+        key={c.id} client={c} onOpen={() => peekIn(celebratePeople, c)}
         line={`New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtEstMax(c.newPb.value)} kg est. 1RM`}
         extra={<button onClick={() => markPbSeen(c.newPb)} aria-label={`Not now, ${c.full_name}`} title="Not now" className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-hero-muted hover:text-on-hero hover:bg-hero-track shrink-0"><X size={16} /></button>}
         action={{ label: 'Celebrate', icon: Trophy, onClick: () => openNudge(c, 'pb', `New best on ${c.newPb.exercises?.name || 'a lift'}, ${fmtEstMax(c.newPb.value)} kg est. 1RM.`) }}
@@ -437,7 +455,7 @@ export default function Dashboard({ user }) {
     ...notStarted.map((c) => (
                 <div key={c.id} className="flex items-center gap-3 py-3 animate-[need-in_420ms_cubic-bezier(.2,.8,.2,1)_both]">
                   <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
-                  <button className="min-w-0 flex-1 text-left" onClick={() => navigate(`/clients/${c.id}`)}>
+                  <button className="min-w-0 flex-1 text-left" onClick={() => peekIn(setupPeople, c)}>
                     <span className="block font-bold truncate">{c.full_name}</span>
                     <span className="block text-[14px] text-hero-muted">Has not set up their account yet</span>
                   </button>
@@ -533,19 +551,22 @@ export default function Dashboard({ user }) {
         </Hero>
         {/* On a phone the week comes straight after Needs you; on a computer it sits in the
             right column. */}
-        <div className="lg:hidden"><TrainingToday rows={trainingRows} clients={active} onOpen={(c) => navigate(`/clients/${c.id}`)} onInsights={() => navigate(`/insights`)} /></div>
-        <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => navigate(`/clients/${c.id}`)} onInsights={() => navigate(`/insights`)} />
-        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} onInsights={() => navigate(`/insights`)} /></div>
+        <div className="lg:hidden"><TrainingToday rows={trainingRows} clients={active} onOpen={(c, people) => peekIn(people, c)} onInsights={() => navigate(`/insights`)} /></div>
+        <RecentActivity clients={active} checkins={checkins} personalBests={personalBests} onOpen={(c) => peekIn([c], c)} onInsights={() => navigate(`/insights`)} />
+        <div className="lg:hidden"><YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c, people) => peekIn(people, c)} onInsights={() => navigate(`/insights`)} /></div>
         <div className="lg:hidden"><KeepingClients clients={enriched} reachOuts={reachOuts} /></div>
         </div>
 
         <div className="max-lg:hidden flex flex-col gap-4 min-w-0 animate-[rise-in_420ms_120ms_cubic-bezier(.2,.8,.2,1)_both]">
-        <YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c) => navigate(`/clients/${c.id}`)} onInsights={() => navigate(`/insights`)} />
-        <TrainingToday rows={trainingRows} clients={active} onOpen={(c) => navigate(`/clients/${c.id}`)} onInsights={() => navigate(`/insights`)} />
+        <YourWeek clients={counted} checkinCount={checkinsLast7(checkins)} onBreak={active.length - counted.length} onPick={(v) => navigate('/clients', { state: { filter: v } })} onOpen={(c, people) => peekIn(people, c)} onInsights={() => navigate(`/insights`)} />
+        <TrainingToday rows={trainingRows} clients={active} onOpen={(c, people) => peekIn(people, c)} onInsights={() => navigate(`/insights`)} />
         <KeepingClients clients={enriched} reachOuts={reachOuts} />
         </div>
       </div>
 
+      {peek && peekList[peek.index] && (
+        <QuickLook list={peekList} index={peek.index} onIndex={(i) => setPeek((p) => ({ ...p, index: i }))} helpers={peekHelpers} onClose={() => setPeek(null)} />
+      )}
       <NudgeSheet
         open={!!nudge}
         clients={nudge ?? []}

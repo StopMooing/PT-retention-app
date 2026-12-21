@@ -8,7 +8,7 @@ import BillingPanel from './BillingPanel'
 import { MessageSquare, Scale, Utensils, Plus, AlertCircle, Activity, CalendarDays, Smartphone, History, ChevronRight } from 'lucide-react'
 import { Button, Ring, EmptyState, Segmented, Card, Hero } from '../../ui'
 import { Panel, UnitInput, Bar } from './parts'
-import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES } from '../lib'
+import { startOfWeekStr, addDays, toLocalDateStr, formatDate, dayNutrition, formatMl, sessionsThisMonth, sessionsThisWeek, completedKeys, awaitingReply, checkinNote, dayOf, firstName, relativeDay, lastDays, feelingFlag, scoreTone, DAILY_SCORES, saysSomething } from '../lib'
 import { weightOverview, WEIGHT_RANGE_DAYS, fmtKg, weekStreak, readiness, dailyCheckinFor, DAILY_SCALES } from '../../client/metrics'
 import { formatShortDate } from '../../client/dates'
 import WeightChart from '../../client/WeightChart'
@@ -237,7 +237,7 @@ export function Feeling({ dailyCheckins = [], client, onOpenDaily, compact = fal
   const days = lastDays(7, today)
   const byDay = Object.fromEntries(dailyCheckins.map((d) => [d.checkin_date, d]))
   const inWeek = days.filter((d) => byDay[d]).length
-  const latestNote = dailyCheckins.find((d) => d.note?.trim())
+  const latestNote = dailyCheckins.find((d) => saysSomething(d.note))
   const flag = feelingFlag(dailyCheckins, today)
   const first = firstName(client.full_name)
 
@@ -375,12 +375,17 @@ export default function OverviewTab(props) {
   const fresh = !props.checkins?.length && !props.dailyCheckins?.length && !props.weightLogs?.length && !props.foodLogs?.length && !props.workoutLogs?.some((l) => l.completed)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
+      {/* Left (wide): today, this week, food and what you know about them. Right: the cards
+          to act on and the body numbers (the weight chart is drawn for this narrow column).
+          Starting answers sit on the left so the two columns end at about the same height. */}
       <div className="space-y-3 lg:space-y-4 min-w-0">
         <ReadyToday dailyCheckins={props.dailyCheckins} client={props.client} />
         {fresh ? <WaitingCard client={props.client} /> : <LatestCheckin {...props} />}
         <ThisWeek {...props} />
+        {!fresh && (props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
         <HabitsPanel {...props} />
         <CoachNotes {...props} />
+        <StartingAnswers clientId={props.client.id} />
         <PhotosPanel {...props} />
         <HistoryLink {...props} />
       </div>
@@ -388,12 +393,10 @@ export default function OverviewTab(props) {
         <PtSessionsPanel client={props.client} />
         <BillingPanel client={props.client} />
         <InjuriesPanel {...props} />
-        <StartingAnswers clientId={props.client.id} />
-        <CheckinTasks client={props.client} coachId={props.client.pt_id} />
         {!fresh && (props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}
+        <CheckinTasks client={props.client} coachId={props.client.pt_id} />
         <Weight {...props} />
         <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />
-        {!fresh && (props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
       </div>
     </div>
   )

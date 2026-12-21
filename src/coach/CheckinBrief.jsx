@@ -8,6 +8,22 @@ import { Sparkles } from 'lucide-react'
 import { supabase } from '../supabase'
 
 const cache = new Map() // checkin id -> brief, for this visit
+// checkin id -> the request in flight: a check-in can show in two places at once (a page
+// lays out phone and desktop views), and they share one AI call instead of making two.
+const pending = new Map()
+
+async function requestBrief(checkinId) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) throw new Error('Not signed in')
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ mode: 'checkin_brief', checkin_id: checkinId }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.brief) throw new Error(data.error || 'Request failed')
+  return data.brief
+}
 
 export default function CheckinBrief({ checkinId, auto = false, onUseReply, compact = false }) {
   const [brief, setBrief] = useState(() => cache.get(checkinId) ?? null)
@@ -16,17 +32,10 @@ export default function CheckinBrief({ checkinId, auto = false, onUseReply, comp
   async function make() {
     setState('loading')
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) throw new Error('Not signed in')
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ mode: 'checkin_brief', checkin_id: checkinId }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.brief) throw new Error(data.error || 'Request failed')
-      cache.set(checkinId, data.brief)
-      setBrief(data.brief)
+      if (!pending.has(checkinId)) pending.set(checkinId, requestBrief(checkinId).finally(() => pending.delete(checkinId)))
+      const b = await pending.get(checkinId)
+      cache.set(checkinId, b)
+      setBrief(b)
       setState('ready')
     } catch (e) {
       console.error('Check-in summary error:', e)

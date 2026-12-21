@@ -2,91 +2,34 @@
 // Training, Nutrition, Body, Check-ins) that swap the columns. Tap a column heading to sort
 // by it. The Overview (Dashboard.jsx) is for what needs doing today; this page is the list.
 // Both read useCoachClients, so statuses and counts always match.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Search, ChevronRight, Plus, Upload, Send, MessageCircle, Users, ArrowUp, ArrowDown } from 'lucide-react'
-import { supabase } from '../supabase'
 import { Card, Button, Chip, Segmented, Avatar, EmptyState } from '../ui'
-import { STATUS, relativeDay, formatDate, toLocalDateStr, addDays, programWeekLine } from './lib'
+import { STATUS, relativeDay, formatDate } from './lib'
 import { useCoachClients } from './useCoachClients'
 import { HealthBar, Pager, InviteButton, AddClientSheet, WeekBars } from './clientParts'
 import ImportClientsSheet from './ImportClientsSheet'
 import NudgeSheet from './NudgeSheet'
 import QuickLook from './QuickLook'
-import { fetchAllPages } from '../lib/exerciseLibrary'
-import { latestPB, fmtKg, fmtEstMax, weightChange, weightSeries, logsForDate, foodTotals, nutritionTargetsFor } from '../client/metrics'
-import { liftBests } from '../lib/exerciseLoad.js'
+import { useExtras, makeHelpers, sessionsByWeek } from './clientExtras'
+import { fmtKg, fmtEstMax } from '../client/metrics'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const PER_PAGE = 5
 // Worst first when sorting by status.
 const STATUS_ORDER = { 'At Risk': 0, Drifting: 1, New: 2, Engaged: 3, Paused: 4, Inactive: 5 }
 
-// What the views need beyond the shared client data: weigh-ins (60 days), food logged and
-// daily check-ins (7 days) and personal bests (30 days). Loaded once when the page opens.
-function useExtras(clientIds) {
-  const key = clientIds.join(',')
-  const [extras, setExtras] = useState({ key: '', weights: [], food: [], daily: [], pbs: [] })
-  useEffect(() => {
-    if (!key) return
-    const ids = key.split(',')
-    const today = toLocalDateStr()
-    let live = true
-    Promise.all([
-      fetchAllPages((a, b) => supabase.from('body_weight_logs').select('client_id, weight_kg, logged_date, created_at').in('client_id', ids).gte('logged_date', addDays(today, -60)).order('logged_date').range(a, b)),
-      fetchAllPages((a, b) => supabase.from('food_logs').select('client_id, logged_at, calories, protein_g, carbs_g, fats_g').in('client_id', ids).gte('logged_at', addDays(today, -6)).order('logged_at').range(a, b)),
-      fetchAllPages((a, b) => supabase.from('daily_checkins').select('client_id, checkin_date').in('client_id', ids).gte('checkin_date', addDays(today, -6)).order('checkin_date').range(a, b)),
-      supabase.from('personal_bests').select('id, client_id, exercise_id, pb_type, value, achieved_at, exercises(name, equipment)').in('client_id', ids).eq('pb_type', '1rm').gte('achieved_at', addDays(today, -30)),
-    ]).then(([w, f, d, p]) => {
-      if (!live) return
-      setExtras({ key, weights: w.data ?? [], food: f.data ?? [], daily: d.data ?? [], pbs: liftBests(p.data) })
-    })
-    return () => { live = false }
-  }, [key])
-  return { ...extras, ready: extras.key === key }
-}
-
-// Sessions in each of the last 4 weeks (7-day blocks ending today), oldest first.
-function sessionsByWeek(logs, today = toLocalDateStr()) {
-  const days = (logs ?? []).filter((l) => l.logged_at).map((l) => toLocalDateStr(new Date(l.logged_at)))
-  return [3, 2, 1, 0].map((w) => {
-    const to = addDays(today, -7 * w)
-    const from = addDays(to, -6)
-    return days.filter((d) => d >= from && d <= to).length
-  })
-}
-
 const muted = (text) => <span className="text-muted">{text}</span>
 
 // Each view: its columns (label, width, cell, sort value) and a one-line version for phones.
 function buildViews({ extras }) {
-  const today = toLocalDateStr()
-  const days7 = Array.from({ length: 7 }, (_, i) => addDays(today, -i))
   const per = (rows, id) => rows.filter((r) => r.client_id === id)
-  const food = (c) => {
-    const logs = per(extras.food, c.id)
-    const logged = days7.filter((d) => logsForDate(logs, d).length > 0)
-    const totals = logged.map((d) => foodTotals(logsForDate(logs, d)))
-    const avg = (k) => (totals.length ? Math.round(totals.reduce((s, t) => s + t[k], 0) / totals.length) : null)
-    return { days: logged.length, kcal: avg('kcal'), protein: avg('protein'), targets: nutritionTargetsFor(c, null) }
-  }
-  const body = (c) => {
-    const w = per(extras.weights, c.id)
-    // The latest weigh-in counted the client's way (one a day, the newest entry wins).
-    const s = weightSeries(w)
-    return { change: weightChange(w, 30, today), last: s.length ? { weight_kg: s[s.length - 1].weight, logged_date: s[s.length - 1].date } : null }
-  }
-  const scores = (c) => {
-    const recent = (c.ownCheckins ?? []).slice(0, 4)
-    const avg = (k) => {
-      const v = recent.map((x) => x[k]).filter((x) => x != null)
-      return v.length ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 10) / 10 : null
-    }
-    return { training: avg('training_score'), energy: avg('energy_score') }
-  }
-  const best = (c) => latestPB(per(extras.pbs, c.id), 30, today)
-  const program = (c) => (c.assignment ? { name: c.assignment.programs?.name || 'Program', line: programWeekLine({ assignment: c.assignment, days: c.assignment.days }) } : null)
-  const checkinCell = (c) => (c.awaitingCheckin && !c.archived_at ? <span className="font-bold text-warn">To reply</span> : c.lastCheckIn ? relativeDay(c.lastCheckIn) : muted('Never'))
+  const { food, body, scores, best, program } = makeHelpers(extras)
+  // Food, daily and weekly check-ins come from the app: for someone not on it yet, say so once
+  // in the row instead of a line of dashes.
+  const offApp = (c) => !c.user_id
+  const checkinCell = (c) => (c.awaitingCheckin && !c.archived_at ? <span className="font-bold text-warn">To reply</span> : c.lastCheckIn ? relativeDay(c.lastCheckIn) : muted(offApp(c) ? 'Not on the app yet' : 'Never'))
 
   return {
     helpers: { food, body, scores, best, program },
@@ -114,11 +57,11 @@ function buildViews({ extras }) {
     nutrition: {
       label: 'Nutrition',
       cols: [
-        { key: 'days', label: 'Days logged (7)', w: '130px', cell: (c) => { const f = food(c); return f.days ? `${f.days} of 7` : muted('None') }, sort: (c) => food(c).days },
-        { key: 'kcal', label: 'Avg calories', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.kcal == null ? muted('-') : <span className="tabular-nums">{f.kcal.toLocaleString('en-AU')}{f.targets.kcal > 0 && <span className="text-muted"> of {f.targets.kcal.toLocaleString('en-AU')}</span>}</span> }, sort: (c) => food(c).kcal ?? -1 },
-        { key: 'protein', label: 'Avg protein', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.protein == null ? muted('-') : <span className="tabular-nums">{f.protein} g{f.targets.protein > 0 && <span className="text-muted"> of {f.targets.protein} g</span>}</span> }, sort: (c) => food(c).protein ?? -1 },
+        { key: 'days', label: 'Days logged (7)', w: '130px', cell: (c) => { const f = food(c); return f.days ? `${f.days} of 7` : muted(offApp(c) ? 'Not on the app yet' : 'None') }, sort: (c) => food(c).days },
+        { key: 'kcal', label: 'Avg calories', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.kcal == null ? (offApp(c) ? null : muted('-')) : <span className="tabular-nums">{f.kcal.toLocaleString('en-AU')}{f.targets.kcal > 0 && <span className="text-muted"> of {f.targets.kcal.toLocaleString('en-AU')}</span>}</span> }, sort: (c) => food(c).kcal ?? -1 },
+        { key: 'protein', label: 'Avg protein', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.protein == null ? (offApp(c) ? null : muted('-')) : <span className="tabular-nums">{f.protein} g{f.targets.protein > 0 && <span className="text-muted"> of {f.targets.protein} g</span>}</span> }, sort: (c) => food(c).protein ?? -1 },
       ],
-      line: (c) => { const f = food(c); return f.days ? `Food logged ${f.days} of 7 days${f.kcal != null ? `, about ${f.kcal.toLocaleString('en-AU')} kcal a day` : ''}` : 'No food logged this week' },
+      line: (c) => { const f = food(c); return f.days ? `Food logged ${f.days} of 7 days${f.kcal != null ? `, about ${f.kcal.toLocaleString('en-AU')} kcal a day` : ''}` : offApp(c) ? 'Not on the app yet' : 'No food logged this week' },
     },
     body: {
       label: 'Body',
@@ -132,11 +75,11 @@ function buildViews({ extras }) {
       label: 'Check-ins',
       cols: [
         { key: 'checkin', label: 'Weekly check-in', w: '120px', cell: checkinCell, sort: (c) => (c.awaitingCheckin ? 'z' : c.lastCheckIn || '') },
-        { key: 'training', label: 'Training (avg)', w: '120px', cell: (c) => { const s = scores(c).training; return s == null ? muted('-') : `${s}/5` }, sort: (c) => scores(c).training ?? -1 },
-        { key: 'energy', label: 'Energy (avg)', w: '120px', cell: (c) => { const s = scores(c).energy; return s == null ? muted('-') : `${s}/5` }, sort: (c) => scores(c).energy ?? -1 },
-        { key: 'daily', label: 'Daily check-ins (7)', w: 'minmax(0,1fr)', cell: (c) => { const n = new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size; return n ? `${n} of 7` : muted('None') }, sort: (c) => new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size },
+        { key: 'training', label: 'Training (avg)', w: '120px', cell: (c) => { const s = scores(c).training; return s == null ? (offApp(c) ? null : muted('-')) : `${s}/5` }, sort: (c) => scores(c).training ?? -1 },
+        { key: 'energy', label: 'Energy (avg)', w: '120px', cell: (c) => { const s = scores(c).energy; return s == null ? (offApp(c) ? null : muted('-')) : `${s}/5` }, sort: (c) => scores(c).energy ?? -1 },
+        { key: 'daily', label: 'Daily check-ins (7)', w: 'minmax(0,1fr)', cell: (c) => { const n = new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size; return n ? `${n} of 7` : offApp(c) ? null : muted('None') }, sort: (c) => new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size },
       ],
-      line: (c) => (c.awaitingCheckin ? 'Check-in to reply' : c.lastCheckIn ? `Checked in ${relativeDay(c.lastCheckIn).toLowerCase()}` : 'No check-ins yet'),
+      line: (c) => (c.awaitingCheckin ? 'Check-in to reply' : c.lastCheckIn ? `Checked in ${relativeDay(c.lastCheckIn).toLowerCase()}` : offApp(c) ? 'Not on the app yet' : 'No check-ins yet'),
     },
   }
 }
@@ -158,7 +101,7 @@ export default function ClientsPage({ user }) {
   const extras = useExtras(useMemo(() => clients.map((c) => c.id), [clients]))
   const { helpers, ...views } = buildViews({ extras })
   const v = views[view]
-  const [look, setLook] = useState(null) // client shown in the quick look
+  const [look, setLook] = useState(null) // id of the client shown in the quick look
 
   const q = search.trim().toLowerCase()
   const base = (showArchived ? archived : active)
@@ -226,7 +169,10 @@ export default function ClientsPage({ user }) {
         onLogged={(rows) => { if (rows.length) setReachOuts((prev) => [...rows, ...prev]) }}
       />
 
-      {look && <QuickLook client={look} helpers={helpers} weeks={sessionsByWeek(look.logs)} onClose={() => setLook(null)} onOpen={() => navigate(`/clients/${look.id}`)} onMessage={() => navigate(`/messages/${look.id}`)} />}
+      {look && list.some((c) => c.id === look) && (
+        // Arrows step through the list as filtered and sorted, across pages.
+        <QuickLook list={list} index={list.findIndex((c) => c.id === look)} onIndex={(i) => setLook(list[i].id)} helpers={helpers} onClose={() => setLook(null)} />
+      )}
 
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
@@ -322,8 +268,8 @@ export default function ClientsPage({ user }) {
                 <li key={c.id}>
                   <div
                     role="link" tabIndex={0}
-                    onClick={() => setLook(c)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') setLook(c) }}
+                    onClick={() => setLook(c.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') setLook(c.id) }}
                     className="flex md:grid gap-3 md:gap-4 items-center px-4 py-3 min-h-[64px] cursor-pointer hover:bg-surface-2 transition-colors"
                     style={{ gridTemplateColumns: grid }}
                   >

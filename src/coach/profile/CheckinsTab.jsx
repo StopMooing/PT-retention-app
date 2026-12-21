@@ -105,7 +105,7 @@ function Weekly({ checkins, client, reply }) {
     <>
       <Averages checkins={checkins} className="lg:hidden" />
       {checkins.map((ci) => (
-        <CheckinCard key={ci.id} ci={ci} number={checkins.length - checkins.indexOf(ci)} clientName={firstName(client.full_name)} reply={reply} />
+        <CheckinCard key={ci.id} ci={ci} number={checkins.length - checkins.indexOf(ci)} latest={ci === checkins[0]} clientName={firstName(client.full_name)} reply={reply} />
       ))}
     </>
   )

@@ -1,12 +1,16 @@
-// Clients list: tap a client for a quick look without leaving the list. Their status,
-// training (last 4 weeks, program and what's next), last check-in, body and food numbers,
-// check-in tasks, starting answers and your latest notes. Open profile goes the full way.
-// Numbers come from the same helpers as the list views (ClientsPage buildViews).
+// The client pop-up, on the Clients list and Insights: a quick look without leaving the
+// page, with arrows to step through everyone in the list you opened it from. Their status,
+// training (last 4 weeks, last session, program, next PT session), last check-in, body and
+// food numbers, check-in tasks, starting answers and your latest notes. Open profile goes
+// the full way. Numbers come from the same helpers as the list views (clientExtras.js).
 import { useEffect, useState } from 'react'
-import { MessageSquare, ChevronRight, MessageCircle, Mail } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { MessageSquare, ChevronRight, ChevronLeft, MessageCircle, Mail } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Button, Chip, Avatar } from '../ui'
-import { STATUS, relativeDay, formatDate, checkinNote, missedLine } from './lib'
+import { STATUS, relativeDay, formatDate, checkinNote, missedLine, toLocalDateStr } from './lib'
+import { sessionsByWeek } from './clientExtras'
+import { nextSession, formatTime, plusDays } from '../lib/ptSessions'
 import { WeekBars } from './clientParts'
 import { fetchIntake, intakeLines, INTAKE_GOALS } from '../lib/intake'
 import { TASK_KINDS, taskLine } from '../lib/clientTasks'
@@ -25,17 +29,34 @@ function Section({ title, children }) {
   )
 }
 
-export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, onMessage }) {
-  const [more, setMore] = useState({ id: null, intake: null, notes: [] })
+// list: the clients in the order shown where it was opened; index: which one is open.
+// signs: optional early-sign chips for this client (Insights).
+export default function QuickLook({ list, index, onIndex, helpers, signsFor, onClose }) {
+  const navigate = useNavigate()
+  const c = list[index]
+  const id = c?.id
+  const [more, setMore] = useState({ id: null, intake: null, notes: [], next: null })
   useEffect(() => {
+    if (!id) return
     let live = true
+    const today = toLocalDateStr()
     Promise.all([
-      fetchIntake(c.id),
-      supabase.from('pt_notes').select('id, text, created_at').eq('client_id', c.id).order('created_at', { ascending: false }).limit(2),
-    ]).then(([i, n]) => { if (live) setMore({ id: c.id, intake: i.data, notes: n.data ?? [] }) })
+      fetchIntake(id),
+      supabase.from('pt_notes').select('id, text, created_at').eq('client_id', id).order('created_at', { ascending: false }).limit(2),
+      supabase.from('pt_slots').select('*').eq('client_id', id),
+      supabase.from('pt_sessions').select('*').eq('client_id', id).gte('session_date', today).lte('session_date', plusDays(today, 56)),
+    ]).then(([i, n, s, x]) => { if (live) setMore({ id, intake: i.data, notes: n.data ?? [], next: nextSession(s.data ?? [], x.data ?? [], today) }) })
     return () => { live = false }
-  }, [c.id])
+  }, [id])
+  if (!c) return null
   const ready = more.id === c.id
+  const weeks = sessionsByWeek(c.logs)
+  const signs = signsFor?.(c) ?? []
+  // Their last finished session (the client list keeps each client's latest, however old).
+  const lastSession = (c.logs ?? []).filter((w) => w.completed !== false && w.logged_at).map((w) => toLocalDateStr(new Date(w.logged_at))).sort().at(-1) ?? null
+  const since = c.created_at ? formatDate(c.created_at, { day: 'numeric', month: 'short', year: 'numeric' }) : null
+  const unread = c.unreadMessages || 0
+  const step = (d) => onIndex?.(index + d)
 
   const program = helpers.program(c)
   const food = helpers.food(c)
@@ -50,17 +71,24 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
   return (
     <Sheet
       open onClose={onClose} title={c.full_name}
+      actions={list.length > 1 && (
+        <div className="flex items-center gap-1">
+          <span className="text-[13px] text-muted tabular-nums mr-1">{index + 1} of {list.length}</span>
+          <button type="button" aria-label="Previous client" disabled={index === 0} onClick={() => step(-1)} className="w-9 h-9 grid place-items-center rounded-full text-ink hover:bg-surface-2 disabled:opacity-30"><ChevronLeft size={18} /></button>
+          <button type="button" aria-label="Next client" disabled={index === list.length - 1} onClick={() => step(1)} className="w-9 h-9 grid place-items-center rounded-full text-ink hover:bg-surface-2 disabled:opacity-30"><ChevronRight size={18} /></button>
+        </div>
+      )}
       footer={
         <div className="flex gap-2">
           {/* App messages only reach clients on the app; for the rest, a text or an email. */}
           {c.user_id ? (
-            <Button variant="secondary" className="flex-1" onClick={onMessage}><MessageSquare size={17} /> Message</Button>
+            <Button variant="secondary" className="flex-1" onClick={() => navigate(`/messages/${c.id}`)}><MessageSquare size={17} /> {unread > 0 ? `Message (${unread} new)` : 'Message'}</Button>
           ) : c.phone ? (
             <a className={LINK_BTN} href={`sms:${c.phone.replace(/\s+/g, '')}`}><MessageCircle size={17} /> Text</a>
           ) : c.email ? (
             <a className={LINK_BTN} href={`mailto:${c.email}`}><Mail size={17} /> Email</a>
           ) : null}
-          <Button className="flex-1" onClick={onOpen}>Open profile <ChevronRight size={17} /></Button>
+          <Button className="flex-1" onClick={() => navigate(`/clients/${c.id}`)}>Open profile <ChevronRight size={17} /></Button>
         </div>
       }
     >
@@ -72,17 +100,21 @@ export default function QuickLook({ client: c, helpers, weeks, onClose, onOpen, 
             <span className="text-[13px] text-muted">{c.lastActive ? `Active ${relativeDay(c.lastActive).toLowerCase()}` : 'Not active yet'}</span>
           </div>
           <p className="text-[14px] text-ink mt-1 truncate">{c.goal || firstGoal || 'No goal set'}</p>
+          {since && <p className="text-[13px] text-faint">Client since {since}</p>}
         </div>
       </div>
+      {signs.length > 0 && <div className="flex flex-wrap gap-1.5 pb-3">{signs.map((x) => <Chip key={x} className="!text-[12px]">{x}</Chip>)}</div>}
 
       <Section title="Training">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[14px] text-ink">{weekTotal === 1 ? '1 session' : `${weekTotal} sessions`} in the last 4 weeks</span>
           <WeekBars weeks={weeks} />
         </div>
+        {lastSession && <p className="text-[13px] text-muted mt-0.5">Last session {relativeDay(lastSession).toLowerCase()}</p>}
         {program && <p className="text-[14px] text-ink mt-1.5"><span className="font-bold">{program.name}</span>{program.line && <span className="text-muted"> · {program.line}</span>}</p>}
         {c.queued && <p className="text-[13px] text-muted">Up next: {c.queued.programs?.name || 'next program'} from {fmt(c.queued.start_date)}</p>}
         {c.missed >= 2 && <p className="text-[13px] font-semibold text-warn mt-1">{missedLine(c.missed, !!c.user_id)}</p>}
+        {ready && more.next && <p className="text-[13px] text-muted mt-1">Next PT session: {fmt(more.next.date)}, {formatTime(more.next.start_time)}</p>}
         {best && <p className="text-[13px] text-muted mt-1">Latest best: {best.exercises?.name || 'a lift'}, {fmtKg(best.value)} kg est. 1RM, {relativeDay(best.achieved_at).toLowerCase()}</p>}
       </Section>
 

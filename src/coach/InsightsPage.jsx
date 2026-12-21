@@ -13,7 +13,8 @@ import { fetchAllPages } from '../lib/exerciseLibrary'
 import TeamCard from './TeamCard'
 import PaymentsCard from './PaymentsCard'
 
-import ClientSummarySheet from './ClientSummarySheet'
+import QuickLook from './QuickLook'
+import { useExtras, makeHelpers } from './clientExtras'
 
 const LABEL = { Engaged: 'Engaged', Drifting: 'Drifting', 'At Risk': 'At risk', New: 'New', Inactive: 'Inactive' }
 const DOT = { Engaged: 'bg-good', Drifting: 'bg-warn', 'At Risk': 'bg-bad', New: 'bg-faint', Inactive: 'bg-line-strong' }
@@ -107,9 +108,12 @@ export default function InsightsPage({ user }) {
   const week = useMemo(() => weekOnWeek(active), [active])
   const signs = useMemo(() => (logging ? earlySigns(active, logging) : null), [active, logging])
   const signMap = useMemo(() => new Map((signs ?? []).map((s) => [s.c.id, s.signs])), [signs])
-  const [sheet, setSheet] = useState(null) // { list: [client], index }
+  const [sheet, setSheet] = useState(null) // { ids: [client id], index }
+  // The pop-up's food, body and best numbers: the same loader as the Clients list.
+  const helpers = makeHelpers(useExtras(useMemo(() => active.map((c) => c.id), [active])))
+  const sheetList = sheet ? sheet.ids.map((id) => active.find((c) => c.id === id)).filter(Boolean) : []
   const counted = GROUPS.reduce((s, g) => s + week.now[g], 0)
-  const open = (people, index) => setSheet({ list: people.map((p) => p.c), index })
+  const open = (people, index) => setSheet({ ids: people.map((p) => p.c.id), index })
 
   // Moved: better first, then worse, each grouped by where they went.
   const groups = useMemo(() => {
@@ -195,13 +199,13 @@ export default function InsightsPage({ user }) {
         <TeamCard user={user} />
       </div>
 
-      {sheet && (
-        <ClientSummarySheet
-          list={sheet.list}
+      {sheet && sheetList[sheet.index] && (
+        <QuickLook
+          list={sheetList}
           index={sheet.index}
           onIndex={(i) => setSheet((s) => ({ ...s, index: i }))}
+          helpers={helpers}
           onClose={() => setSheet(null)}
-          logging={logging}
           signsFor={(c) => signMap.get(c.id) ?? []}
         />
       )}
