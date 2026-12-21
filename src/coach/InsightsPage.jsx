@@ -17,8 +17,9 @@ import ClientSummarySheet from './ClientSummarySheet'
 
 const LABEL = { Engaged: 'Engaged', Drifting: 'Drifting', 'At Risk': 'At risk', New: 'New', Inactive: 'Inactive' }
 const DOT = { Engaged: 'bg-good', Drifting: 'bg-warn', 'At Risk': 'bg-bad', New: 'bg-faint', Inactive: 'bg-line-strong' }
-// Fewer is better news for these; New is neither.
-const TONE = { Engaged: 'up', Drifting: 'down', 'At Risk': 'down', New: 'none', Inactive: 'down' }
+// Green only for clear good news: more Engaged, fewer At risk. Fewer Drifting or Inactive
+// can mean people slid further (Drifting to At risk), so those stay neutral.
+const TONE = { Engaged: 'up', Drifting: 'none', 'At Risk': 'down', New: 'none', Inactive: 'none' }
 const PREVIEW = 9
 
 // Food logged and daily check-ins for the last 14 days, for the early signs.

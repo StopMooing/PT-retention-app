@@ -68,6 +68,9 @@ export default function ClientSummarySheet({ list, index, onIndex, onClose, logg
   const weight = ready ? currentWeight(extra.weights) : null
   const signs = signsFor?.(c) ?? []
   const status = c.paused ? 'Paused' : c.status
+  // Last finished session (the list keeps each client's latest, however old).
+  const lastSession = (c.logs ?? []).filter((w) => w.completed !== false).map((w) => toLocalDateStr(new Date(w.logged_at))).sort().at(-1) ?? null
+  const joined = c.created_at ? new Date(c.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : null
 
   return (
     <Sheet open onClose={onClose} wide title={c.full_name} actions={list.length > 1 && (
@@ -88,6 +91,7 @@ export default function ClientSummarySheet({ list, index, onIndex, onClose, logg
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[15px] font-semibold text-ink"><span className={`w-2.5 h-2.5 rounded-full ${DOT[status] ?? 'bg-faint'}`} />{LABEL[status] ?? status}</p>
             <p className="text-[14px] text-muted truncate">{c.paused ? 'On a break' : reasonFor(c, c.status)}{c.assignment?.programs?.name ? `. ${c.assignment.programs.name}` : ''}</p>
+            {joined && <p className="text-[13px] text-faint">Client since {joined}</p>}
           </div>
         </div>
 
@@ -95,7 +99,7 @@ export default function ClientSummarySheet({ list, index, onIndex, onClose, logg
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <Stat value={c.sessions ?? 0} label="sessions, last 7 days" />
-          <Stat value={ago(c.lastActive, today)} label="last active" />
+          <Stat value={lastSession ? ago(lastSession, today) : 'Not yet'} label="last session" />
           <Stat value={`${foodDays} of 7`} label="days food logged" />
           <Stat value={`${daily.length} of 7`} label="daily check-ins" />
         </div>
