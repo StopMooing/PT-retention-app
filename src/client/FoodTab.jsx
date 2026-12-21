@@ -687,7 +687,7 @@ export default function FoodTab({
             if (row) setFoodLogs((prev) => [row, ...prev])
             if (opts.quiet) return
             refreshFoodLogs(date)
-            showToast(opts.copied ? `Copied ${opts.copied} ${opts.copied === 1 ? 'item' : 'items'} to ${opts.meal === 'other' ? 'your log' : opts.meal}` : `Added ${row.food_name}`)
+            showToast(opts.label || (opts.copied ? `Copied ${opts.copied} ${opts.copied === 1 ? 'item' : 'items'} to ${opts.meal === 'other' ? 'your log' : opts.meal}` : `Added ${row.food_name}`))
           }}
         />
       )}

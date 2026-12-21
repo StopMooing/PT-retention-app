@@ -4,29 +4,21 @@
 // saved to the shared product list for everyone. With the search box empty it offers the
 // day before's meal (one tap copies it, ingredients and all) and recent foods.
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
-import { Search, ScanBarcode, Copy, History, Camera } from 'lucide-react'
+import { Search, ScanBarcode, Copy, History, Camera, MessageSquareText } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Sheet, Button, Field } from '../ui'
-import { searchFoods, MEAL_ORDER, capitalise } from './foods'
+import { searchFoods, MEAL_ORDER, capitalise, mealForNow } from './foods'
 import { lookupBarcode, saveBarcodeProduct } from './barcode'
 import { FOOD_LOG_SELECT, mealItems, copyLogs } from '../lib/meals'
 import { addDays, toLocalDateStr } from './dates'
 
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'))
 const FoodPhotoSheet = lazy(() => import('./FoodPhotoSheet'))
+const TypeMealSheet = lazy(() => import('./TypeMealSheet'))
 const EMPTY_PRODUCT = { name: '', brand: '', serving: '', calories: '', protein: '', carbs: '', fats: '' }
 
 const EMPTY_INPUT = { name: '', calories: '', protein: '', carbs: '', fats: '', meal_type: 'breakfast' }
 const cx = (...c) => c.filter(Boolean).join(' ')
-
-// A sensible starting meal for the time of day; the client can change it.
-function mealForNow() {
-  const h = new Date().getHours()
-  if (h < 11) return 'breakfast'
-  if (h < 15) return 'lunch'
-  if (h >= 17) return 'dinner'
-  return 'snack'
-}
 
 // Mount it only while open, so each time it starts clean on the meal it was opened for.
 export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdded }) {
@@ -44,6 +36,7 @@ export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdd
   const [error, setError] = useState(null)
   const [scanOpen, setScanOpen] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
+  const [typeOpen, setTypeOpen] = useState(false)
   const [barcode, setBarcode] = useState(null) // the scanned product's barcode, saved with the log
   const [scanNote, setScanNote] = useState(null)
   const [newProduct, setNewProduct] = useState(null) // { barcode, ...EMPTY_PRODUCT } when we don't know it
@@ -273,9 +266,30 @@ export default function AddFoodSheet({ onClose, date, defaultMeal, client, onAdd
             <Camera size={22} />
           </button>
         </div>
+        {/* Type what you ate: the quickest way to log a whole meal (TypeMealSheet). */}
+        <button
+          type="button"
+          onClick={() => { setError(null); setTypeOpen(true) }}
+          className="w-full flex items-center gap-3 rounded-[14px] bg-surface-2 px-4 py-3 text-left hover:brightness-95"
+        >
+          <MessageSquareText size={20} className="text-accent shrink-0" />
+          <span className="min-w-0">
+            <span className="block text-[15px] font-bold text-ink">Type what you ate</span>
+            <span className="block text-[13px] text-muted truncate">Like "2 eggs on toast and a flat white"</span>
+          </span>
+        </button>
         {photoOpen && (
           <Suspense fallback={null}>
-            <FoodPhotoSheet client={client} date={date} defaultMeal={defaultMeal} onClose={() => setPhotoOpen(false)} onAdded={(row) => { onAdded(row); onClose() }} />
+            <FoodPhotoSheet client={client} date={date} defaultMeal={foodInput.meal_type} onClose={() => setPhotoOpen(false)} onAdded={(row) => { onAdded(row); onClose() }} />
+          </Suspense>
+        )}
+        {typeOpen && (
+          <Suspense fallback={null}>
+            <TypeMealSheet
+              client={client} date={date} defaultMeal={foodInput.meal_type}
+              onClose={() => setTypeOpen(false)}
+              onAdded={(row, opts) => { onAdded(row, opts); if (!opts?.quiet) onClose() }}
+            />
           </Suspense>
         )}
         {scanNote && <p className="text-[13px] text-muted -mt-2 px-1">{scanNote}</p>}

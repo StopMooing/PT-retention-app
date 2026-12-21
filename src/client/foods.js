@@ -7,6 +7,15 @@ import { supabase } from '../supabase'
 export const MEAL_ORDER = ['breakfast', 'lunch', 'dinner', 'snack', 'other']
 export const capitalise = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 
+// A sensible starting meal for the time of day; the client can change it.
+export function mealForNow() {
+  const h = new Date().getHours()
+  if (h < 11) return 'breakfast'
+  if (h < 15) return 'lunch'
+  if (h >= 17) return 'dinner'
+  return 'snack'
+}
+
 export const COMMON_FOODS = [
   { name: 'Chicken breast, raw, skinless', brand: 'Whole food', calories: 110, protein: 23.1, carbs: 0, fats: 1.2 },
   { name: 'Chicken breast, cooked, skinless', brand: 'Whole food', calories: 157, protein: 32.1, carbs: 0, fats: 3.2 },

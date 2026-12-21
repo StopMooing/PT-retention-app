@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { gatherWeek, BRIEF_PROMPT, parseBrief } from './_checkinBrief.js'
+import { foodText } from './_foodText.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
@@ -186,6 +187,7 @@ export default async function handler(req, res) {
 
   // The system prompt is built here, never accepted from the client.
   if (mode === 'food_photo') return foodPhoto(req, res, auth)
+  if (mode === 'food_text') return foodText(req, res, auth, { apiKey: ANTHROPIC_API_KEY, quotaOk })
   if (mode === 'checkin_brief') return checkinBrief(req, res, auth)
   if (mode !== 'workout' && mode !== 'nutrition') {
     return res.status(400).json({ error: 'Unknown mode' })
