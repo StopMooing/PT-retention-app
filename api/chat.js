@@ -251,7 +251,7 @@ export default async function handler(req, res) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: 'claude-sonnet-5-5',
         max_tokens: 4096,
         system,
         messages: messages.map(m => ({ role: m.role, content: m.content })),
@@ -294,7 +294,7 @@ async function foodPhoto(req, res, auth) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: 'claude-sonnet-5-5',
         max_tokens: 1500,
         system: FOOD_PHOTO_PROMPT,
         messages: [{
@@ -339,7 +339,7 @@ async function checkinBrief(req, res, auth) {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-sonnet-4-5', max_tokens: 700, system: BRIEF_PROMPT, messages: [{ role: 'user', content: JSON.stringify(facts) }] }),
+      body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 700, system: BRIEF_PROMPT, messages: [{ role: 'user', content: JSON.stringify(facts) }] }),
     })
     if (!response.ok) {
       console.error('Anthropic API error (brief):', response.status, await response.text())
