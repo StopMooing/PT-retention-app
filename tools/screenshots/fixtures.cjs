@@ -225,7 +225,8 @@ module.exports = {
       { id: '50000000-0000-4000-8000-000000000004', name: 'Anytime Fitness', suburb: 'Unley' },
     ],
     // BOARD_JOINED=1: Jane has joined the leaderboards at Revo Woodcroft.
-    leaderboard_members: process.env.BOARD_JOINED ? [{ user_id: CLIENT_USER, client_id: CLIENT, gym_id: '50000000-0000-4000-8000-000000000001', show_on_gym: true, adult_confirmed_at: ts(-2), friend_code: 'K7Q2MX', created_at: ts(-2) }] : [],
+    // Home gym set (Revo Woodcroft) unless NO_HOME_GYM=1; BOARD_JOINED=1 adds joining the boards.
+    leaderboard_members: process.env.NO_HOME_GYM ? [] : [{ user_id: CLIENT_USER, client_id: CLIENT, gym_id: '50000000-0000-4000-8000-000000000001', show_on_gym: !!process.env.BOARD_JOINED, adult_confirmed_at: process.env.BOARD_JOINED ? ts(-2) : null, friend_code: 'K7Q2MX', created_at: ts(-2) }],
     coach_team: process.env.NO_TEAM ? [] : [{ coach_id: COACH, gym_id: '50000000-0000-4000-8000-000000000001', share_stats: true, created_at: ts(-2) }],
     // PT_BOOKED=1: Jane trains with Sam on Tuesdays at 6 pm. BILLING=none|active|past_due: Sam set $30 a week.
     pt_slots: process.env.PT_BOOKED ? [{ id: '60000000-0000-4000-8000-000000000001', coach_id: COACH, client_id: CLIENT, weekday: 2, start_time: '18:00:00', duration_min: 60, location: 'Revo Woodcroft', starts_on: day(-35), ends_on: null, created_at: ts(-35) }] : [],

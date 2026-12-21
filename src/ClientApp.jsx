@@ -8,6 +8,7 @@ import { Button, TabBar, SideRail, Avatar, StatusBarCover } from './ui'
 import { formatDateLabel, toLocalDateStr, addDays } from './client/dates'
 import { completedKeys, workoutName, sessionsThisWeek, weekStreak, coachPlanTargets, isDone } from './client/metrics'
 import RemoveFromWeek from './client/RemoveFromWeek'
+import HomeGymStep from './client/HomeGymStep'
 import {
   fetchScheduled, fetchExercisesFor, fetchWorkoutLogs, fetchFoodLogs, fetchWeightLogs,
   fetchStrength, fetchResources, fetchByClient, fetchAssignment, fetchOnDemand, fetchCoachName, fetchCoachPhoto, fetchDailyCheckins, FOOD_DAYS,
@@ -637,6 +638,7 @@ export default function ClientApp() {
         )}
       />
 
+      {!loggingWorkout && <HomeGymStep client={client} />}
       <ProfileSheet
         open={profileOpen}
         onClose={() => setProfileOpen(false)}

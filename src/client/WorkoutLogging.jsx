@@ -4,7 +4,7 @@
 // session updates it in place. AI workouts have their exercise names matched with
 // resolve_exercise_ids. Ticked sets are kept as a draft on the phone until saved.
 import { useState, useEffect, useMemo } from 'react'
-import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator, Weight } from 'lucide-react'
+import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator, Weight, MapPin, ChevronDown } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Button, Card, Chip, Sheet, Hero } from '../ui'
 import { ShareSheet } from './ShareStory'
@@ -26,6 +26,8 @@ import { effortWord } from '../lib/effort.js'
 import { fetchAllPages } from '../lib/exerciseLibrary.js'
 import { hasWarmupHelper, usesPlates } from '../lib/plates.js'
 import { takesWeight, isTimedTarget, isJumpOrThrow, jumpMeasure, measureText } from '../lib/exerciseLoad.js'
+import { useGyms, gymLabel } from '../lib/gyms.js'
+import { GymPicker } from './GymPicker'
 
 const EMPTY = []
 const cx = (...c) => c.filter(Boolean).join(' ')
@@ -106,6 +108,8 @@ function writeSwaps(swId, data) {
 }
 // Exercises the client added to today's session ([exercises row]), kept the same way.
 const addedKey = (swId) => `unfnshd-workout-added-${swId}`
+// The gym this session is done at, when it isn't their home gym.
+const gymKey = (swId) => `unfnshd-workout-gym-${swId}`
 function readAdded(swId) {
   if (!swId) return null
   try {
@@ -122,7 +126,7 @@ function writeAdded(swId, list) {
 }
 function clearDraft(swId) {
   if (!swId) return
-  try { localStorage.removeItem(draftKey(swId)); localStorage.removeItem(swapsKey(swId)); localStorage.removeItem(addedKey(swId)) } catch { /* storage unavailable */ }
+  try { localStorage.removeItem(draftKey(swId)); localStorage.removeItem(swapsKey(swId)); localStorage.removeItem(addedKey(swId)); localStorage.removeItem(gymKey(swId)) } catch { /* storage unavailable */ }
 }
 // An added exercise as a session row: 3 sets to fill in, 90 seconds rest, no coach target.
 const addedRow = (exercise) => ({
@@ -402,6 +406,26 @@ function TypeHints({ ex, hero }) {
 // buzzes their phone (off when a coach logs a session for a client).
 export default function WorkoutLogging({ scheduledWorkout, existingLog, exercises, client, onBack, onComplete, moveToDoneDay = true, logDate = null, restAlerts = false }) {
   const isCustom = scheduledWorkout._isCustom || !scheduledWorkout.program_workout_id
+  // Gym: their home gym unless they pick another for this session (counts on that gym's board).
+  const [homeGymId, setHomeGymId] = useState(null)
+  const [pickedGym, setPickedGym] = useState(() => { try { return localStorage.getItem(gymKey(scheduledWorkout.id)) } catch { return null } })
+  const [gymSheet, setGymSheet] = useState(false)
+  const [gyms, addGym] = useGyms()
+  useEffect(() => {
+    if (!client?.user_id) return
+    let live = true
+    supabase.from('leaderboard_members').select('gym_id').eq('user_id', client.user_id).maybeSingle()
+      .then(({ data }) => { if (live) setHomeGymId(data?.gym_id ?? null) })
+    return () => { live = false }
+  }, [client?.user_id])
+  const sessionGymId = pickedGym ?? homeGymId
+  const sessionGym = gyms.find((g) => g.id === sessionGymId)
+  function pickGym(id) {
+    const v = id === homeGymId ? null : id
+    setPickedGym(v)
+    try { if (v && scheduledWorkout.id) localStorage.setItem(gymKey(scheduledWorkout.id), v); else if (scheduledWorkout.id) localStorage.removeItem(gymKey(scheduledWorkout.id)) } catch { /* storage unavailable */ }
+    setGymSheet(false)
+  }
   const customContent = scheduledWorkout._customWorkout?.content || scheduledWorkout.saved_workouts?.content || null
   const workoutName = nameOf(scheduledWorkout)
 
@@ -866,6 +890,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       logged_at: at,
       completed: true,
       total_volume_kg: totalVolume,
+      gym_id: sessionGymId ?? null,
     }).select('id').single()
     if (error || !data) throw error || new Error('workout_logs insert returned no row')
     // Done on a different day from the one it was planned for (Tuesday's session done on
@@ -1088,6 +1113,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
           <div className="flex-1 min-w-0">
             <h1 className="text-[15px] font-bold text-ink truncate leading-tight">{workoutName}</h1>
             <p className="text-[13px] text-muted truncate">{subline}</p>
+            {!existingLog?.id && sessionGym && (
+              <button type="button" onClick={() => setGymSheet(true)} className="mt-0.5 inline-flex items-center gap-1 max-w-full text-[13px] font-semibold text-ink" aria-label={`Training at ${gymLabel(sessionGym)}. Change gym`}>
+                <MapPin size={13} className="shrink-0" /><span className="truncate">{gymLabel(sessionGym)}</span><ChevronDown size={13} className="shrink-0" />
+              </button>
+            )}
           </div>
           {hasSetTracking && totalSetsCount > 0 && (
             <p className="font-display text-[26px] leading-none text-ink tabular-nums shrink-0" aria-label={`${doneSetsCount} of ${plural(totalSetsCount, 'set')} done`}>
@@ -1380,6 +1410,15 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       />
       {infoFor && <ExerciseInfoSheet exercise={infoFor} onClose={() => setInfoFor(null)} />}
       <LoadHelperSheet target={helperFor} onClose={() => setHelperFor(null)} />
+      {gymSheet && (
+        <Sheet open onClose={() => setGymSheet(false)} title="Where are you training today?">
+          <div className="space-y-3">
+            <p className="text-[14px] text-muted">This session counts on that gym's leaderboard.{homeGymId ? ' Your home gym stays the same.' : ''}</p>
+            <GymPicker gyms={gyms} value={sessionGymId} onChange={pickGym} onAdded={addGym} userId={client.user_id} />
+            {pickedGym && homeGymId && <Button variant="ghost" block onClick={() => pickGym(homeGymId)}>Back to my home gym</Button>}
+          </div>
+        </Sheet>
+      )}
     </Overlay>
   )
 }

@@ -134,14 +134,15 @@ export function createMockServer({ tables, user, role = null, env = {}, photoBas
       const fn = path.split('/').pop()
       const b = (await body(req)) || {}
       // Leaderboards: sample boards, so the screens can be checked without real people.
-      if (fn === 'leaderboard') {
+      if (fn === 'leaderboard' || fn === 'board_rank') {
         const names = ['Mia R.', 'Tom N.', 'Jane C.', 'Ari K.', 'Liv C.', 'Ben S.']
         const base = b.p_kind === 'sessions' ? [9, 7, 6, 5, 3, 2] : b.p_kind === 'lift' ? [4200, 3810, 3150, 2400, 1980, 900] : [48210, 41370, 36420, 30115, 22880, 9050]
         const n = b.p_scope === 'friends' ? 3 : 6
         const rows = names.slice(0, n).map((name, i) => ({ place: i + 1, name, value: base[i], is_me: name === 'Jane C.' }))
         return json(200, env.BOARD_EMPTY ? [] : rows)
       }
-      if (fn === 'leaderboard_lifts') return json(200, (db.exercises || []).slice(0, 4).map((e, i) => ({ exercise_id: e.id, name: e.name, people: 4 - i })))
+      if (fn === 'my_gyms') return json(200, [{ id: '50000000-0000-4000-8000-000000000001', name: 'Revo Fitness', suburb: 'Woodcroft', home: true }, { id: '50000000-0000-4000-8000-000000000002', name: 'Revo Fitness', suburb: 'Marion', home: false }])
+      if (fn === 'leaderboard_lifts' || fn === 'board_lifts') return json(200, (db.exercises || []).slice(0, 4).map((e, i) => ({ exercise_id: e.id, name: e.name, people: 4 - i })))
       if (fn === 'my_friends') return json(200, [
         { id: 'f1', name: 'Ari K.', status: 'pending', incoming: true },
         { id: 'f2', name: 'Mia R.', status: 'accepted', incoming: false },

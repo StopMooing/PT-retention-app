@@ -3,8 +3,7 @@
 // status comes from the shared rule (coach/lib.js) through useCoachClients, so this page,
 // the Overview and the Clients list always agree. Numbers: coach/insights.js (tested).
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronRight, TrendingUp, TrendingDown } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Card, Hero, PageTitle, SectionLabel, Avatar, Chip, EmptyState } from '../ui'
 import { useCoachClients } from './useCoachClients'
@@ -14,11 +13,13 @@ import { fetchAllPages } from '../lib/exerciseLibrary'
 import TeamCard from './TeamCard'
 import PaymentsCard from './PaymentsCard'
 
+import ClientSummarySheet from './ClientSummarySheet'
+
 const LABEL = { Engaged: 'Engaged', Drifting: 'Drifting', 'At Risk': 'At risk', New: 'New', Inactive: 'Inactive' }
-// Engaged is the hero; the tiles are the other four, so each number shows once.
-const TILES = GROUPS.filter((g) => g !== 'Engaged')
-const TONE = { Drifting: 'down', 'At Risk': 'down', New: 'none', Inactive: 'down' }
 const DOT = { Engaged: 'bg-good', Drifting: 'bg-warn', 'At Risk': 'bg-bad', New: 'bg-faint', Inactive: 'bg-line-strong' }
+// Fewer is better news for these; New is neither.
+const TONE = { Engaged: 'up', Drifting: 'down', 'At Risk': 'down', New: 'none', Inactive: 'down' }
+const PREVIEW = 9
 
 // Food logged and daily check-ins for the last 14 days, for the early signs.
 function useRecentLogging(ids) {
@@ -46,41 +47,79 @@ function useRecentLogging(ids) {
 }
 
 // tone: 'up' when a rise is good news, 'down' when a fall is, 'none' when neither is.
-function Change({ now, before, tone }) {
+function changeText(now, before) {
   const d = now - before
-  if (!d) return <span className="text-[12px] text-muted">Same as last week</span>
-  const up = d > 0
-  const better = (tone === 'up' && up) || (tone === 'down' && !up)
-  const Icon = up ? TrendingUp : TrendingDown
-  return (
-    <span className={`text-[12px] font-semibold inline-flex items-center gap-1 ${better ? 'text-good' : 'text-muted'}`}>
-      <Icon size={13} /> {up ? '+' : ''}{d} on last week
-    </span>
-  )
+  return d === 0 ? 'same' : `${d > 0 ? '+' : ''}${d}`
+}
+function isBetter(now, before, tone) {
+  const d = now - before
+  return (tone === 'up' && d > 0) || (tone === 'down' && d < 0)
 }
 
-function PersonRow({ c, onOpen, children }) {
+// One person: avatar, name and a short line. Opens the summary pop-up.
+function Person({ c, line, onOpen, children }) {
   return (
-    <button type="button" onClick={onOpen} className="w-full flex items-center gap-3 px-4 py-3 min-h-[64px] text-left hover:bg-surface-2 transition-colors">
-      <Avatar name={c.full_name} src={c.profile_photo_url} size={40} />
+    <button type="button" onClick={onOpen} className="w-full flex items-center gap-3 px-3.5 py-3 rounded-[16px] text-left hover:bg-surface-2 transition-colors min-w-0">
+      <Avatar name={c.full_name} src={c.profile_photo_url} size={38} />
       <span className="flex-1 min-w-0">
-        <span className="block font-semibold text-ink truncate">{c.full_name}</span>
+        <span className="block text-[15px] font-semibold text-ink truncate">{c.full_name}</span>
+        {line && <span className="block text-[13px] text-muted truncate">{line}</span>}
         {children}
       </span>
-      <ChevronRight size={18} className="text-faint shrink-0" />
     </button>
   )
 }
 
+// A titled group of people in a grid; long groups show the first few with "Show all".
+function PeopleGroup({ title, dots, count, people, open, lineFor, chipsFor }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? people : people.slice(0, PREVIEW)
+  return (
+    <div>
+      {title && (
+        <div className="flex items-center gap-2 px-1 mb-1.5">
+          {dots}
+          <p className="text-[14px] font-semibold text-ink">{title}</p>
+          <span className="text-[13px] text-muted tabular-nums">{count}</span>
+        </div>
+      )}
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-2">
+        {shown.map((p, i) => (
+          <Person key={p.c.id} c={p.c} line={lineFor?.(p)} onOpen={() => open(people, i)}>
+            {chipsFor && <span className="flex flex-wrap gap-1 mt-1">{chipsFor(p).map((x) => <Chip key={x} className="!text-[11px] !py-0.5">{x}</Chip>)}</span>}
+          </Person>
+        ))}
+      </div>
+      {people.length > PREVIEW && (
+        <button type="button" onClick={() => setAll(!all)} className="mt-1 ml-3.5 text-[14px] font-semibold text-ink underline underline-offset-2">
+          {all ? 'Show fewer' : `Show all ${people.length}`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function InsightsPage({ user }) {
-  const navigate = useNavigate()
   const { loading, active } = useCoachClients(user)
   const ids = useMemo(() => active.filter((c) => c.user_id && !c.paused).map((c) => c.id).sort(), [active])
   const logging = useRecentLogging(ids)
   const week = useMemo(() => weekOnWeek(active), [active])
   const signs = useMemo(() => (logging ? earlySigns(active, logging) : null), [active, logging])
+  const signMap = useMemo(() => new Map((signs ?? []).map((s) => [s.c.id, s.signs])), [signs])
+  const [sheet, setSheet] = useState(null) // { list: [client], index }
   const counted = GROUPS.reduce((s, g) => s + week.now[g], 0)
-  const open = (c) => navigate(`/clients/${c.id}`)
+  const open = (people, index) => setSheet({ list: people.map((p) => p.c), index })
+
+  // Moved: better first, then worse, each grouped by where they went.
+  const groups = useMemo(() => {
+    const by = new Map()
+    for (const m of week.moved) {
+      const key = `${m.from}>${m.to}`
+      if (!by.has(key)) by.set(key, { from: m.from, to: m.to, better: m.better, people: [] })
+      by.get(key).people.push(m)
+    }
+    return [...by.values()].sort((a, b) => (b.better - a.better) || (b.people.length - a.people.length))
+  }, [week.moved])
 
   if (!loading && active.length === 0) {
     return (
@@ -91,82 +130,80 @@ export default function InsightsPage({ user }) {
     )
   }
 
+  const engagedDiff = week.now.Engaged - week.before.Engaged
   return (
-    <div className="pb-8 space-y-5">
+    <div className="pb-8 space-y-6">
       <PageTitle title="Insights" eyebrow="How your clients are tracking" />
 
-      {/* Phones: one column with the team card last. Desktop: two columns. */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0">
-          <Hero>
-            <p className="text-[14px] text-hero-muted">Engaged this week</p>
-            <p className="font-display text-[48px] leading-none tabular-nums mt-1">
-              {week.now.Engaged}<span className="text-[20px] text-hero-muted"> of {counted}</span>
-            </p>
-            <p className="text-[13px] text-hero-muted mt-2">
-              {week.now.Engaged - week.before.Engaged === 0 ? 'Same as last week.' : `${week.now.Engaged > week.before.Engaged ? 'Up' : 'Down'} ${Math.abs(week.now.Engaged - week.before.Engaged)} on last week.`}
-              {' '}Clients on a break aren't counted.
-            </p>
-          </Hero>
-
-          <div className="grid grid-cols-2 gap-3">
-            {TILES.map((g) => (
-              <Card key={g} className="!p-4">
-                <p className="text-[13px] font-semibold text-muted inline-flex items-center gap-2"><span className={`w-2.5 h-2.5 rounded-full ${DOT[g]}`} /> {LABEL[g]}</p>
-                <p className="font-display text-[32px] leading-none text-ink tabular-nums mt-2">{week.now[g]}</p>
-                <p className="mt-1"><Change now={week.now[g]} before={week.before[g]} tone={TONE[g]} /></p>
-              </Card>
-            ))}
+      <Hero>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
+          <div>
+            <p className="flex items-center gap-1.5 text-[14px] text-hero-muted"><span className={`w-2 h-2 rounded-full ${DOT.Engaged}`} />Engaged this week</p>
+            <p className="font-display text-[52px] leading-none tabular-nums mt-1">{week.now.Engaged}<span className="text-[20px] text-hero-muted"> of {counted}</span></p>
+            <p className="text-[13px] text-hero-muted mt-2">{engagedDiff === 0 ? 'Same as last week.' : `${engagedDiff > 0 ? 'Up' : 'Down'} ${Math.abs(engagedDiff)} on last week.`} Clients on a break aren't counted.</p>
           </div>
-          <div className="order-last lg:order-none space-y-5"><PaymentsCard user={user} clients={active} /><TeamCard user={user} /></div>
-        </div>
-
-        <div className="space-y-5 min-w-0">
-          <section>
-            <SectionLabel>Moved this week</SectionLabel>
-            <Card padded={false} className="overflow-hidden">
-              {week.moved.length === 0 ? (
-                <p className="px-4 py-4 text-[15px] text-muted">No one changed group since last week.</p>
-              ) : (
-                <div className="divide-y divide-line">
-                  {week.moved.map((m) => (
-                    <PersonRow key={m.c.id} c={m.c} onOpen={() => open(m.c)}>
-                      <span className="flex items-center gap-1.5 text-[13px] text-muted mt-0.5">
-                        <span className="inline-flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${DOT[m.from]}`} />{LABEL[m.from]}</span>
-                        <ArrowRight size={13} />
-                        <span className={`inline-flex items-center gap-1 ${m.better ? 'text-good font-semibold' : 'text-ink font-semibold'}`}><span className={`w-2 h-2 rounded-full ${DOT[m.to]}`} />{LABEL[m.to]}</span>
-                      </span>
-                      <span className="block text-[13px] text-muted">{m.reason}</span>
-                    </PersonRow>
-                  ))}
+          <div>
+            {counted > 0 && (
+              <div className="flex h-3 rounded-full overflow-hidden gap-0.5" role="img" aria-label={GROUPS.map((g) => `${LABEL[g]} ${week.now[g]}`).join(', ')}>
+                {GROUPS.filter((g) => week.now[g] > 0).map((g) => <span key={g} className={DOT[g]} style={{ width: `${(week.now[g] / counted) * 100}%` }} />)}
+              </div>
+            )}
+            {/* Engaged is the big number on the left, so the legend lists the other four. */}
+            <div className="grid grid-cols-4 gap-2 mt-4">
+              {GROUPS.filter((g) => g !== 'Engaged').map((g) => (
+                <div key={g} className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[12px] text-hero-muted truncate"><span className={`w-2 h-2 rounded-full shrink-0 ${DOT[g]}`} />{LABEL[g]}</p>
+                  <p className="font-display text-[26px] leading-none tabular-nums mt-1">{week.now[g]}</p>
+                  <p className={`text-[12px] mt-1 tabular-nums ${isBetter(week.now[g], week.before[g], TONE[g]) ? 'text-good font-semibold' : 'text-hero-muted'}`}>{changeText(week.now[g], week.before[g])}</p>
                 </div>
-              )}
-            </Card>
-          </section>
-
-          <section>
-            <SectionLabel>Worth a nudge</SectionLabel>
-            <Card padded={false} className="overflow-hidden">
-              <p className="px-4 pt-3.5 text-[13px] text-muted">Still on track, with an early sign they might slip.</p>
-              {!signs ? (
-                <p className="px-4 py-4 text-[15px] text-muted">Looking at the last two weeks...</p>
-              ) : signs.length === 0 ? (
-                <p className="px-4 py-4 text-[15px] text-muted">No early signs this week.</p>
-              ) : (
-                <div className="divide-y divide-line mt-1">
-                  {signs.map(({ c, signs: s }) => (
-                    <PersonRow key={c.id} c={c} onOpen={() => open(c)}>
-                      <span className="flex flex-wrap gap-1.5 mt-1">
-                        {s.map((x) => <Chip key={x} className="!text-[12px]">{x}</Chip>)}
-                      </span>
-                    </PersonRow>
-                  ))}
-                </div>
-              )}
-            </Card>
-          </section>
+              ))}
+            </div>
+          </div>
         </div>
+      </Hero>
+
+      <section>
+        <SectionLabel>Worth a nudge</SectionLabel>
+        <Card padded={false} className="p-2">
+          <p className="px-3.5 pt-2 pb-1 text-[13px] text-muted">Still on track, with an early sign they might slip.</p>
+          {!signs ? <p className="px-3.5 py-3 text-[15px] text-muted">Looking at the last two weeks...</p>
+            : signs.length === 0 ? <p className="px-3.5 py-3 text-[15px] text-muted">No early signs this week.</p>
+              : <PeopleGroup people={signs} open={open} chipsFor={(p) => p.signs} />}
+        </Card>
+      </section>
+
+      <section>
+        <SectionLabel>Moved this week</SectionLabel>
+        <Card padded={false} className="p-2 space-y-4">
+          {groups.length === 0 ? <p className="px-3.5 py-3 text-[15px] text-muted">No one changed group since last week.</p> : groups.map((g) => (
+            <PeopleGroup
+              key={`${g.from}>${g.to}`}
+              title={`${LABEL[g.from]} to ${LABEL[g.to]}`}
+              dots={<span className="flex items-center gap-1 pl-2.5"><span className={`w-2 h-2 rounded-full ${DOT[g.from]}`} /><ArrowRight size={12} className="text-muted" /><span className={`w-2 h-2 rounded-full ${DOT[g.to]}`} /></span>}
+              count={g.people.length}
+              people={g.people}
+              open={open}
+              lineFor={(m) => m.reason}
+            />
+          ))}
+        </Card>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2 items-start">
+        <PaymentsCard user={user} clients={active} />
+        <TeamCard user={user} />
       </div>
+
+      {sheet && (
+        <ClientSummarySheet
+          list={sheet.list}
+          index={sheet.index}
+          onIndex={(i) => setSheet((s) => ({ ...s, index: i }))}
+          onClose={() => setSheet(null)}
+          logging={logging}
+          signsFor={(c) => signMap.get(c.id) ?? []}
+        />
+      )}
     </div>
   )
 }

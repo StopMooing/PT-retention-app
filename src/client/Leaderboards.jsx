@@ -1,10 +1,12 @@
 // Compete: opt-in leaderboards for the client's gym and their friends. Joining needs a tick
 // that they are 18 or over. Boards show first name and last initial and a total only; the
 // database works out the totals (public.leaderboard) so nobody can read anyone's sessions.
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Trophy, Copy, UserPlus, Check, X, Settings2, MapPin, Search } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Trophy, Copy, UserPlus, Check, X, Settings2 } from 'lucide-react'
+import { GymPicker } from './GymPicker'
+import { gymLabel } from '../lib/gyms'
 import { supabase } from '../supabase'
-import { Card, Button, Segmented, Sheet, Field, SectionLabel } from '../ui'
+import { Card, Button, Segmented, Sheet, SectionLabel } from '../ui'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const selectClass = 'w-full h-11 px-3 rounded-[12px] border border-line-strong bg-surface text-ink text-[15px] outline-none focus:border-accent'
@@ -12,7 +14,6 @@ const SCOPES = [{ value: 'gym', label: 'My gym' }, { value: 'friends', label: 'F
 const PERIODS = [{ value: 'week', label: 'This week' }, { value: 'month', label: 'This month' }, { value: 'all', label: 'All time' }]
 const KINDS = [{ value: 'total_kg', label: 'Total kg' }, { value: 'sessions', label: 'Sessions' }, { value: 'lift', label: 'By lift' }]
 const WHEN = { week: 'this week', month: 'this month', all: 'yet' }
-const gymLabel = (g) => (g ? `${g.name} ${g.suburb}` : '')
 
 function formatValue(kind, v) {
   if (kind === 'sessions') return `${v} ${v === 1 ? 'session' : 'sessions'}`
@@ -33,75 +34,9 @@ function Switch({ on, onChange, label, hint }) {
   )
 }
 
-// Search the gym list, or add one that is missing.
-function GymPicker({ gyms, value, onChange, onAdded, userId }) {
-  const [q, setQ] = useState('')
-  const [adding, setAdding] = useState(false)
-  const [name, setName] = useState('')
-  const [suburb, setSuburb] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const chosen = gyms.find((g) => g.id === value)
-  const shown = useMemo(() => {
-    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    return gyms.filter((g) => words.every((w) => gymLabel(g).toLowerCase().includes(w))).slice(0, 8)
-  }, [gyms, q])
-
-  async function add() {
-    setError('')
-    const n = name.trim(), s = suburb.trim()
-    if (n.length < 2 || s.length < 2) { setError('Add the gym name and its suburb.'); return }
-    const same = gyms.find((g) => g.name.toLowerCase() === n.toLowerCase() && g.suburb.toLowerCase() === s.toLowerCase())
-    if (same) { onChange(same.id); setAdding(false); return }
-    setBusy(true)
-    const { data, error: e } = await supabase.from('gyms').insert({ name: n, suburb: s, created_by: userId }).select('id, name, suburb').single()
-    setBusy(false)
-    if (e) { setError('That gym could not be added. Try again.'); return }
-    onAdded(data)
-    onChange(data.id)
-    setAdding(false)
-    setName(''); setSuburb('')
-  }
-
-  if (adding) {
-    return (
-      <div className="space-y-3">
-        <Field label="Gym name" placeholder="e.g. Revo Fitness" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-        <Field label="Suburb" placeholder="e.g. Woodcroft" value={suburb} onChange={(e) => setSuburb(e.target.value)} maxLength={40} />
-        {error && <p className="text-[13px] text-bad">{error}</p>}
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setAdding(false)}>Back</Button>
-          <Button onClick={add} disabled={busy} className="flex-1">{busy ? 'Adding...' : 'Add my gym'}</Button>
-        </div>
-      </div>
-    )
-  }
-  return (
-    <div className="space-y-2">
-      {chosen && (
-        <p className="flex items-center gap-2 text-[15px] font-semibold text-ink"><MapPin size={16} className="text-muted" /> {gymLabel(chosen)}</p>
-      )}
-      <label className="relative block">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={chosen ? 'Change gym' : 'Search for your gym'} aria-label="Search for your gym" className={cx(selectClass, 'pl-9')} />
-      </label>
-      {(!chosen || q.trim()) && <div className="rounded-[14px] border border-line divide-y divide-line overflow-hidden">
-        {shown.map((g) => (
-          <button key={g.id} type="button" onClick={() => { onChange(g.id); setQ('') }} className={cx('w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-[15px] hover:bg-surface-2', g.id === value ? 'font-bold text-ink' : 'text-ink')}>
-            <span className="truncate">{gymLabel(g)}</span>
-            {g.id === value && <Check size={16} className="text-accent shrink-0" />}
-          </button>
-        ))}
-        {shown.length === 0 && <p className="px-3 py-2.5 text-[14px] text-muted">No gym matches that.</p>}
-      </div>}
-      <button type="button" onClick={() => { setAdding(true); setName(q.trim()) }} className="text-[14px] font-semibold text-ink underline underline-offset-2">Can't see your gym? Add it</button>
-    </div>
-  )
-}
-
 function JoinCard({ client, gyms, setGyms, member, onJoined }) {
   const [gymId, setGymId] = useState(member?.gym_id ?? null)
-  const [showGym, setShowGym] = useState(member ? member.show_on_gym : true)
+  const [showGym, setShowGym] = useState(member?.adult_confirmed_at ? member.show_on_gym : true)
   const [adult, setAdult] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -126,7 +61,7 @@ function JoinCard({ client, gyms, setGyms, member, onJoined }) {
         <p className="text-[13px] text-muted mt-2">Others see your first name, last initial and your totals. Never your sessions, weights or anything else.</p>
       </div>
       <div>
-        <SectionLabel className="!px-0">Your gym</SectionLabel>
+        <SectionLabel className="!px-0">Your home gym</SectionLabel>
         <GymPicker gyms={gyms} value={gymId} onChange={setGymId} onAdded={(g) => setGyms((p) => [...p, g].sort((a, b) => gymLabel(a).localeCompare(gymLabel(b))))} userId={client.user_id} />
       </div>
       {gymId && <Switch on={showGym} onChange={setShowGym} label="Show me on my gym's board" hint="Turn off to compete with friends only." />}
@@ -156,7 +91,7 @@ function SettingsSheet({ open, onClose, member, gyms, setGyms, client, onSaved }
     }>
       <div className="space-y-5">
         <div>
-          <SectionLabel className="!px-0">Your gym</SectionLabel>
+          <SectionLabel className="!px-0">Your home gym</SectionLabel>
           <GymPicker gyms={gyms} value={gymId} onChange={setGymId} onAdded={(g) => setGyms((p) => [...p, g])} userId={client.user_id} />
         </div>
         {gymId && <Switch on={showGym} onChange={setShowGym} label="Show me on my gym's board" hint="Turn off to compete with friends only." />}
@@ -288,6 +223,8 @@ export default function Leaderboards({ client, showToast }) {
   const [period, setPeriod] = useState('week')
   const [kind, setKind] = useState('total_kg')
   const [lift, setLift] = useState(null)
+  const [boardGym, setBoardGym] = useState(null) // null: home gym
+  const [myGyms, setMyGyms] = useState([])
   const [lifts, setLifts] = useState([])
   const [rows, setRows] = useState(null)
   const [friends, setFriends] = useState([])
@@ -312,6 +249,13 @@ export default function Leaderboards({ client, showToast }) {
     supabase.rpc('my_friends').then(({ data }) => setFriends(data ?? []))
   }, [])
   useEffect(() => { if (joined) loadFriends() }, [joined, loadFriends])
+  // Gyms they can see a board for: home first, then anywhere they've trained.
+  useEffect(() => {
+    if (!joined) return
+    let live = true
+    supabase.rpc('my_gyms').then(({ data }) => { if (live) setMyGyms(data ?? []) })
+    return () => { live = false }
+  }, [joined, member?.gym_id])
 
   // Gym board needs a gym and the client showing on it; otherwise start on Friends.
   const gymReady = !!member?.gym_id && !!member?.show_on_gym
@@ -320,24 +264,24 @@ export default function Leaderboards({ client, showToast }) {
   useEffect(() => {
     if (!joined || kind !== 'lift' || (scope === 'gym' && !gymReady)) return
     let live = true
-    supabase.rpc('leaderboard_lifts', { p_scope: scope, p_period: period }).then(({ data }) => {
+    supabase.rpc('board_lifts', { p_scope: scope, p_period: period, p_gym: scope === 'gym' ? boardGym : null }).then(({ data }) => {
       if (!live) return
       const list = data ?? []
       setLifts(list)
       setLift((cur) => (list.some((l) => l.exercise_id === cur) ? cur : list[0]?.exercise_id ?? null))
     })
     return () => { live = false }
-  }, [joined, kind, scope, period, gymReady])
+  }, [joined, kind, scope, period, gymReady, boardGym])
 
-  const boardKey = `${scope}|${period}|${kind}|${kind === 'lift' ? lift : ''}`
+  const boardKey = `${scope}|${period}|${kind}|${kind === 'lift' ? lift : ''}|${scope === 'gym' ? boardGym : ''}`
   const [rowsKey, setRowsKey] = useState('')
   useEffect(() => {
     if (!joined || (scope === 'gym' && !gymReady) || (kind === 'lift' && !lift)) return
     let live = true
-    supabase.rpc('leaderboard', { p_scope: scope, p_period: period, p_kind: kind, p_exercise: kind === 'lift' ? lift : null })
+    supabase.rpc('board_rank', { p_scope: scope, p_period: period, p_kind: kind, p_exercise: kind === 'lift' ? lift : null, p_gym: scope === 'gym' ? boardGym : null })
       .then(({ data }) => { if (live) { setRows(data ?? []); setRowsKey(boardKey) } })
     return () => { live = false }
-  }, [joined, scope, period, kind, lift, gymReady, boardKey, friends.length])
+  }, [joined, scope, period, kind, lift, gymReady, boardGym, boardKey, friends.length])
 
   if (member === undefined) return <Card><p className="text-[15px] text-muted">Loading the leaderboards...</p></Card>
   if (!joined) return <JoinCard client={client} gyms={gyms} setGyms={setGyms} member={member} onJoined={setMember} />
@@ -345,14 +289,20 @@ export default function Leaderboards({ client, showToast }) {
   const noLifts = kind === 'lift' && lifts.length === 0
   const current = rowsKey === boardKey ? rows : null
   const mates = friends.filter((f) => f.status === 'accepted').length
+  const shownGym = boardGym ? gyms.find((g) => g.id === boardGym) ?? myGyms.find((g) => g.id === boardGym) : null
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 px-1">
-        <p className="text-[15px] text-muted truncate">{scope === 'gym' && gym ? gymLabel(gym) : scope === 'friends' ? `You and ${mates} ${mates === 1 ? 'friend' : 'friends'}` : 'Leaderboards'}</p>
+        <p className="text-[15px] text-muted truncate">{scope === 'gym' && gymReady && myGyms.length > 1 ? 'Gyms you train at' : scope === 'gym' && (shownGym ?? gym) ? `${gymLabel(shownGym ?? gym)}${!boardGym || boardGym === member.gym_id ? ', your home gym' : ''}` : scope === 'friends' ? `You and ${mates} ${mates === 1 ? 'friend' : 'friends'}` : 'Leaderboards'}</p>
         <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Leaderboard settings" className="w-10 h-10 grid place-items-center rounded-full hover:bg-surface-2 text-ink"><Settings2 size={18} /></button>
       </div>
       <Segmented value={scope} onChange={setScope} options={SCOPES} />
+      {scope === 'gym' && gymReady && myGyms.length > 1 && (
+        <select value={boardGym ?? member.gym_id} onChange={(e) => setBoardGym(e.target.value === member.gym_id ? null : e.target.value)} aria-label="Which gym's board" className={selectClass}>
+          {myGyms.map((g) => <option key={g.id} value={g.id}>{gymLabel(g)}{g.home ? ' (home)' : ''}</option>)}
+        </select>
+      )}
       <Segmented value={period} onChange={setPeriod} options={PERIODS} />
       <div className="flex gap-2" role="tablist" aria-label="What to rank">
         {KINDS.map((k) => (
