@@ -29,7 +29,7 @@ function buildViews({ extras }) {
   // Food, daily and weekly check-ins come from the app: for someone not on it yet, say so once
   // in the row instead of a line of dashes.
   const offApp = (c) => !c.user_id
-  const checkinCell = (c) => (c.awaitingCheckin && !c.archived_at ? <span className="font-bold text-warn">To reply</span> : c.lastCheckIn ? relativeDay(c.lastCheckIn) : muted(offApp(c) ? 'Not on the app yet' : 'Never'))
+  const checkinCell = (c) => (c.awaitingCheckin && !c.archived_at ? <span className="font-bold text-warn">To reply</span> : c.lastCheckIn ? relativeDay(c.lastCheckIn) : muted(offApp(c) ? 'Not on the app' : 'Never'))
 
   return {
     helpers: { food, body, scores, best, program },
@@ -57,11 +57,11 @@ function buildViews({ extras }) {
     nutrition: {
       label: 'Nutrition',
       cols: [
-        { key: 'days', label: 'Days logged (7)', w: '130px', cell: (c) => { const f = food(c); return f.days ? `${f.days} of 7` : muted(offApp(c) ? 'Not on the app yet' : 'None') }, sort: (c) => food(c).days },
+        { key: 'days', label: 'Days logged (7)', w: '130px', cell: (c) => { const f = food(c); return f.days ? `${f.days} of 7` : muted(offApp(c) ? 'Not on the app' : 'None') }, sort: (c) => food(c).days },
         { key: 'kcal', label: 'Avg calories', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.kcal == null ? (offApp(c) ? null : muted('-')) : <span className="tabular-nums">{f.kcal.toLocaleString('en-AU')}{f.targets.kcal > 0 && <span className="text-muted"> of {f.targets.kcal.toLocaleString('en-AU')}</span>}</span> }, sort: (c) => food(c).kcal ?? -1 },
         { key: 'protein', label: 'Avg protein', w: 'minmax(0,1fr)', cell: (c) => { const f = food(c); return f.protein == null ? (offApp(c) ? null : muted('-')) : <span className="tabular-nums">{f.protein} g{f.targets.protein > 0 && <span className="text-muted"> of {f.targets.protein} g</span>}</span> }, sort: (c) => food(c).protein ?? -1 },
       ],
-      line: (c) => { const f = food(c); return f.days ? `Food logged ${f.days} of 7 days${f.kcal != null ? `, about ${f.kcal.toLocaleString('en-AU')} kcal a day` : ''}` : offApp(c) ? 'Not on the app yet' : 'No food logged this week' },
+      line: (c) => { const f = food(c); return f.days ? `Food logged ${f.days} of 7 days${f.kcal != null ? `, about ${f.kcal.toLocaleString('en-AU')} kcal a day` : ''}` : offApp(c) ? 'Not on the app' : 'No food logged this week' },
     },
     body: {
       label: 'Body',
@@ -79,7 +79,7 @@ function buildViews({ extras }) {
         { key: 'energy', label: 'Energy (avg)', w: '120px', cell: (c) => { const s = scores(c).energy; return s == null ? (offApp(c) ? null : muted('-')) : `${s}/5` }, sort: (c) => scores(c).energy ?? -1 },
         { key: 'daily', label: 'Daily check-ins (7)', w: 'minmax(0,1fr)', cell: (c) => { const n = new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size; return n ? `${n} of 7` : offApp(c) ? null : muted('None') }, sort: (c) => new Set(per(extras.daily, c.id).map((d) => d.checkin_date)).size },
       ],
-      line: (c) => (c.awaitingCheckin ? 'Check-in to reply' : c.lastCheckIn ? `Checked in ${relativeDay(c.lastCheckIn).toLowerCase()}` : offApp(c) ? 'Not on the app yet' : 'No check-ins yet'),
+      line: (c) => (c.awaitingCheckin ? 'Check-in to reply' : c.lastCheckIn ? `Checked in ${relativeDay(c.lastCheckIn).toLowerCase()}` : offApp(c) ? 'Not on the app' : 'No check-ins yet'),
     },
   }
 }
