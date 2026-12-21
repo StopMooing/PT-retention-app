@@ -371,32 +371,40 @@ function ReadyToday({ dailyCheckins, client }) {
   )
 }
 
+// Phone order for each Overview card (see OverviewTab). Tailwind needs whole class names.
+const ORDER = ['', 'max-lg:order-1', 'max-lg:order-2', 'max-lg:order-3', 'max-lg:order-4', 'max-lg:order-5', 'max-lg:order-6', 'max-lg:order-7', 'max-lg:order-8', 'max-lg:order-9', 'max-lg:order-10', 'max-lg:order-11', 'max-lg:order-12', 'max-lg:order-[13]', 'max-lg:order-[14]', 'max-lg:order-[15]', 'max-lg:order-[16]']
+function Slot({ n, children }) {
+  return <div className={`${ORDER[n]} empty:hidden min-w-0`}>{children}</div>
+}
+
 export default function OverviewTab(props) {
   const fresh = !props.checkins?.length && !props.dailyCheckins?.length && !props.weightLogs?.length && !props.foodLogs?.length && !props.workoutLogs?.some((l) => l.completed)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-3 lg:gap-4 items-start">
-      {/* Left (wide): today, this week, food and what you know about them. Right: the cards
-          to act on and the body numbers (the weight chart is drawn for this narrow column).
-          Starting answers sit on the left so the two columns end at about the same height. */}
-      <div className="space-y-3 lg:space-y-4 min-w-0">
-        <ReadyToday dailyCheckins={props.dailyCheckins} client={props.client} />
-        {fresh ? <WaitingCard client={props.client} /> : <LatestCheckin {...props} />}
-        <ThisWeek {...props} />
-        {!fresh && (props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}
-        <HabitsPanel {...props} />
-        <CoachNotes {...props} />
-        <StartingAnswers clientId={props.client.id} />
-        <PhotosPanel {...props} />
-        <HistoryLink {...props} />
+      {/* Desktop: two columns. Left (wide): today, this week, food and what you know about
+          them. Right: the cards to act on and the body numbers (the weight chart is drawn for
+          this narrow column). Phones: one column in the order a coach checks a client, set
+          with max-lg:order (the column boxes dissolve with max-lg:contents). A card that
+          renders nothing leaves an empty box, hidden with empty:hidden so gaps stay even. */}
+      <div className="max-lg:contents lg:space-y-4 min-w-0">
+        <Slot n={1}><ReadyToday dailyCheckins={props.dailyCheckins} client={props.client} /></Slot>
+        <Slot n={2}>{fresh ? <WaitingCard client={props.client} /> : <LatestCheckin {...props} />}</Slot>
+        <Slot n={3}><ThisWeek {...props} /></Slot>
+        <Slot n={4}>{!fresh && (props.client.user_id || props.foodLogs?.length > 0) && <FoodToday {...props} />}</Slot>
+        <Slot n={7}><HabitsPanel {...props} /></Slot>
+        <Slot n={13}><CoachNotes {...props} /></Slot>
+        <Slot n={14}><StartingAnswers clientId={props.client.id} /></Slot>
+        <Slot n={15}><PhotosPanel {...props} /></Slot>
+        <Slot n={16}><HistoryLink {...props} /></Slot>
       </div>
-      <div className="space-y-3 lg:space-y-4 min-w-0">
-        <PtSessionsPanel client={props.client} />
-        <BillingPanel client={props.client} />
-        <InjuriesPanel {...props} />
-        {!fresh && (props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}
-        <CheckinTasks client={props.client} coachId={props.client.pt_id} />
-        <Weight {...props} />
-        <Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} />
+      <div className="max-lg:contents lg:space-y-4 min-w-0">
+        <Slot n={8}><PtSessionsPanel client={props.client} /></Slot>
+        <Slot n={9}><BillingPanel client={props.client} /></Slot>
+        <Slot n={10}><InjuriesPanel {...props} /></Slot>
+        <Slot n={6}>{!fresh && (props.client.user_id || props.dailyCheckins?.length > 0) && <Feeling {...props} compact />}</Slot>
+        <Slot n={11}><CheckinTasks client={props.client} coachId={props.client.pt_id} /></Slot>
+        <Slot n={5}><Weight {...props} /></Slot>
+        <Slot n={12}><Measurements clientId={props.client.id} variant="coach" name={firstName(props.client.full_name)} /></Slot>
       </div>
     </div>
   )

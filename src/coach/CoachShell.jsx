@@ -1,7 +1,7 @@
 // The frame around every coach page: a floating rail on the left on desktop, a floating
 // tab bar on phones. Pages render their own PageTitle inside the frame.
-// Phone tabs follow what a coach does daily: Overview, Clients, Messages, Tools (Programs,
-// Exercises, Nutrition, Habits, with a switcher on top). Account and appearance open from
+// Phone tabs follow what a coach does daily: Overview, Clients, Messages, Insights, Tools
+// (Programs, Exercises, Nutrition, Habits, with a switcher on top). Account and appearance open from
 // the photo on the Overview (useOutletContext().openSettings) or the rail.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -24,7 +24,7 @@ const NUTRITION = { label: 'Nutrition', icon: Utensils, path: '/nutrition' }
 const HABITS = { label: 'Habits', icon: Heart, path: '/habits' }
 
 // Desktop rail: the daily three and Insights, then the Library (what a coach builds once
-// and reuses). Phones reach Insights from the Overview.
+// and reuses). Phones have the same five, the Library as Tools.
 const SIDEBAR = [OVERVIEW, CLIENTS, MESSAGES, INSIGHTS]
 const LIBRARY = [PROGRAMS, EXERCISES, NUTRITION, HABITS]
 
@@ -228,6 +228,7 @@ export default function CoachShell({ user }) {
             { key: 'overview', label: OVERVIEW.label, icon: House, active: !settingsOpen && isActive(OVERVIEW, pathname), onClick: () => navigate(OVERVIEW.path) },
             { key: 'clients', label: CLIENTS.label, icon: Users, active: !settingsOpen && isActive(CLIENTS, pathname), onClick: () => navigate(CLIENTS.path) },
             { key: 'messages', label: MESSAGES.label, icon: MessageSquare, active: !settingsOpen && isActive(MESSAGES, pathname), badge: unread, onClick: () => navigate(MESSAGES.path) },
+            { key: 'insights', label: INSIGHTS.label, icon: ChartNoAxesColumn, active: !settingsOpen && isActive(INSIGHTS, pathname), onClick: () => navigate(INSIGHTS.path) },
             { key: 'library', label: 'Tools', icon: LibraryBig, active: !settingsOpen && inLibrary, onClick: () => navigate(inLibrary ? pathname : PROGRAMS.path) },
           ]}
         />

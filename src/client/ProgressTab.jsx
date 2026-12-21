@@ -368,9 +368,23 @@ function BodyToday({ daily, ready, weekKg, week, onCheckIn }) {
   )
 }
 
-/* Kilos moved each day this week, against last week. */
+/* Kilos moved each day this week, against last week. Before the week's first session (a
+   Monday, say) there is nothing to chart yet: last week's total and a line about the new
+   week, never an empty chart or a big 0. */
 function LoadCard({ load, today }) {
   if (load.total === 0 && load.lastTotal === 0) return null
+  if (load.total === 0) {
+    return (
+      <Hero>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[15px] font-bold">Training load</p>
+          <p className="text-[13px] text-hero-muted">Last week</p>
+        </div>
+        <p className="mt-2 leading-none"><span className="font-display text-[44px] tabular-nums">{load.lastTotal.toLocaleString('en-AU')}</span><span className="text-[14px] text-hero-muted"> kg over {plural(load.lastSessions, 'session')}</span></p>
+        <p className="text-[14px] text-hero-muted mt-2">A new week. Your first session starts this week's count.</p>
+      </Hero>
+    )
+  }
   const max = Math.max(1, ...load.days.map((d) => d.kg))
   const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`)

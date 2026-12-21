@@ -574,8 +574,10 @@ export default function TrainTab({
             onChange={setView}
           />
         </div>
-        {assignment && progress?.week && !progress.upcoming && (
-          <p className="text-[14px] text-muted mt-1.5">Week {progress.week} of {progress.weeks} · {assignment.programs?.name}</p>
+        {/* Big screens only, on Workouts: on phones the program card just below says it, and
+            Programs and Leaderboard have their own headings. */}
+        {tab === 'workouts' && assignment && progress?.week && !progress.upcoming && (
+          <p className="max-lg:hidden text-[14px] text-muted mt-1.5">Week {progress.week} of {progress.weeks} · {assignment.programs?.name}</p>
         )}
       </div>
 

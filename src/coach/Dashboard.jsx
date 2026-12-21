@@ -160,12 +160,17 @@ function useTrainingToday(clients) {
   return rows
 }
 
+// Done first, then A to Z. Long days show the first 5 with "Show all", so the card doesn't
+// push everything else off the screen on a phone.
+const TODAY_PREVIEW = 5
 function TrainingToday({ rows, clients, onOpen }) {
+  const [all, setAll] = useState(false)
   const list = rows
     .map((r) => ({ ...r, client: clients.find((c) => c.id === r.client_id) }))
     .filter((r) => r.client)
-    .sort((a, b) => a.client.full_name.localeCompare(b.client.full_name))
+    .sort((a, b) => Number(b.done) - Number(a.done) || a.client.full_name.localeCompare(b.client.full_name))
   if (list.length === 0) return null
+  const shown = all || list.length <= TODAY_PREVIEW + 1 ? list : list.slice(0, TODAY_PREVIEW)
   const doneN = list.filter((r) => r.done).length
   return (
     <Card>
@@ -174,7 +179,7 @@ function TrainingToday({ rows, clients, onOpen }) {
         <p className="text-[13px] text-muted tabular-nums">{doneN > 0 ? `${doneN} of ${list.length} done` : `${list.length} planned`}</p>
       </div>
       <ul className="mt-2">
-        {list.map((r) => (
+        {shown.map((r) => (
           <li key={r.id}>
             <button onClick={() => onOpen(r.client, list.map((x) => x.client))} className="w-full flex items-center gap-2.5 py-2 text-left rounded-[12px] hover:bg-surface-2 transition-colors -mx-1.5 px-1.5">
               <Avatar name={r.client.full_name} src={r.client.profile_photo_url} size={32} />
@@ -187,6 +192,11 @@ function TrainingToday({ rows, clients, onOpen }) {
           </li>
         ))}
       </ul>
+      {list.length > shown.length || all ? (
+        <button type="button" onClick={() => setAll(!all)} className="mt-1 text-[14px] font-semibold text-ink underline underline-offset-2">
+          {all ? 'Show fewer' : `Show all ${list.length}`}
+        </button>
+      ) : null}
     </Card>
   )
 }
