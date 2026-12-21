@@ -36,7 +36,7 @@ Rules:
 - "name" for a meal: 2 to 5 plain words a person would use ("Chicken and rice"). No full stops.
 - List each food separately, including milk in coffee, oils, butter, sauces and spreads the person mentions. Do not add foods they did not mention, except the milk in a milk coffee.
 - "label": the plain name a person would say, starting with a capital ("Flat white", "Sourdough"). "name": how the Australian Food Composition Database names it, main food first, then type and preparation, separated by commas ("Bread, sourdough, white", "Coffee, flat white, from ground coffee beans, with regular fat cow's milk", "Rice, white, boiled").
-- Amounts: use what they said. Without an amount, use a typical Australian serve. Handy sizes: a large egg 52 g, a slice of bread 35 g (sourdough 40 g), a cup of cooked rice 185 g, a cup of cooked pasta 160 g, a cup of milk 250 g, half an avocado 75 g, a banana 120 g, an apple 150 g, a tablespoon of oil 18 g, a teaspoon of butter 5 g, a handful of nuts 30 g, a scoop of protein powder 30 g. Coffee: small 220 g, regular 300 g, large 400 g of drink. Drinks count 1 ml as 1 g.
+- Amounts: use what they said. Without an amount, use a typical Australian serve. Handy sizes: a large egg 52 g, a slice of bread 35 g (sourdough 40 g), a cup of cooked rice 185 g, a cup of cooked pasta 160 g, a cup of milk 250 g, half an avocado 75 g, a banana 120 g, an apple 150 g, a tablespoon of oil 18 g, a teaspoon of butter 5 g, a handful of nuts 30 g, a scoop of protein powder 30 g. Coffee: small 220 g, regular 300 g, large 400 g of drink. Drinks count 1 ml as 1 g. A bowl of a pasta dish (spag bol, carbonara) is about 400 g in all. A cafe slice of banana bread 120 g. A full-size chocolate bar 50 g. A sandwich, wrap, roll or burger the person names as one thing includes its usual fillings (salad, cheese, sauce): list them.
 - "brand": the brand only when the person names one (Chobani, Woolworths, Arnott's, McDonald's), else "". Put the product as they described it in "label" ("Chobani Fit vanilla").
 - "serves": for packaged or takeaway items counted in units ("2 Tim Tams", "a tub of yoghurt", "a Big Mac"), the number of units; otherwise 0. Still give your best grams.
 - "usual": if the person refers to something in their usual foods list (below), copy that food's label exactly here and use its usual amount unless they give another. Otherwise "".
@@ -96,9 +96,9 @@ function cleanPrevious(previous) {
   return meals.length > 0 ? meals : null
 }
 
-export async function askClaude(apiKey, system, content) {
+export async function askClaude(apiKey, system, content, models = MODELS) {
   let last = null
-  for (const model of MODELS) {
+  for (const model of models) {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
@@ -119,6 +119,14 @@ export function parsePlan(text) {
   const m = String(text).match(/\{[\s\S]*\}/)
   if (!m) return null
   try { return JSON.parse(m[0]) } catch { return null }
+}
+
+// A database row far from the AI's own estimate (over 2.5 times either way) is more
+// likely a bad label row (a pack's numbers stored per 100 g) than a better answer, so the
+// estimate stands. Small foods are left alone: tiny numbers swing by a lot.
+function believable(dbCalories, aiCalories) {
+  if (!(aiCalories > 40)) return true
+  return dbCalories <= aiCalories * 2.5 && dbCalories >= aiCalories / 2.5
 }
 
 const scaled = (per, grams) => ({
@@ -162,15 +170,24 @@ async function settleNumbers(plan, db, usuals) {
         if (!(grams > 0)) grams = usual.grams
         return { label, grams, brand, usual: usual.label, food_id: usual.food_id, food_name: null, estimated: usual.estimated, ...scaled(usual.per, grams) }
       }
+      const aiGrams = grams
+      const ai = num(ing.calories)
       const b = brandBy.get(n)
       if (b?.id && num(b.score) >= BRAND_MIN_SCORE) {
+        // Counted in units ("a tub"): the label's serving size, when it's close to the AI's
+        // own amount. Labels' serving sizes vary (a fun size or a full bar), so a big gap
+        // keeps the AI's amount, and a weight the person gave always stands.
         const serves = num(ing.serves)
-        if (serves > 0 && num(b.serving_size_g) > 0) grams = Math.round(serves * num(b.serving_size_g))
-        if (grams > 0) return { label, grams, brand, usual: '', food_id: b.id, food_name: b.name, estimated: false, ...scaled(per100(b), grams) }
+        const serve = num(b.serving_size_g)
+        const counted = Math.round(serves * serve)
+        const g2 = serves > 0 && serve > 0 && grams > 0 && Math.max(counted, grams) / Math.min(counted, grams) <= 1.35 ? counted : grams
+        const nums = scaled(per100(b), g2)
+        if (g2 > 0 && believable(nums.calories, aiGrams > 0 ? ai * (g2 / aiGrams) : ai)) return { label, grams: g2, brand, usual: '', food_id: b.id, food_name: b.name, estimated: false, ...nums }
       }
       const g = genericBy.get(n)
       if (g?.id && grams > 0 && num(g.score) >= GENERIC_MIN_SCORE) {
-        return { label, grams, brand, usual: '', food_id: g.id, food_name: g.name, estimated: false, ...scaled(per100(g), grams) }
+        const nums = scaled(per100(g), grams)
+        if (believable(nums.calories, ai)) return { label, grams, brand, usual: '', food_id: g.id, food_name: g.name, estimated: false, ...nums }
       }
       return {
         label, grams, brand, usual: '', food_id: null, food_name: null, estimated: true,
@@ -203,7 +220,9 @@ export async function foodText(req, res, auth, { apiKey, quotaOk }) {
     const ask = previous
       ? `${usualLine}This is what they logged so far:\n${JSON.stringify({ meals: previous })}\n\nThey want this change: ${change}\n\nReturn the whole updated log in the same JSON shape, keeping every food they did not ask to change exactly as it is.`
       : `${usualLine}What they ate: ${text}`
-    const plan = parsePlan((await askClaude(apiKey, FOOD_TEXT_PROMPT, ask)).text)
+    // An unreadable reply (rare) gets one more go on the bigger model.
+    let plan = parsePlan((await askClaude(apiKey, FOOD_TEXT_PROMPT, ask)).text)
+    if (!plan) plan = parsePlan((await askClaude(apiKey, FOOD_TEXT_PROMPT, ask, MODELS.slice(1))).text)
     if (!plan) return res.status(502).json({ error: 'AI service error' })
     const meals = await settleNumbers(plan, auth.supabase, usuals)
     const note = String(plan.note || '').replace(/\u2014/g, ',').slice(0, 200)
