@@ -155,12 +155,13 @@ export function parseSavedMealContent(meal) {
   return null
 }
 
-// Pull the first {...} JSON block out of an AI reply, or null.
+// Pull the first {...} JSON block out of an AI reply, or null. Forgives a stray comma
+// before a closing bracket, which an AI reply now and then has.
 export function parseAiJson(text) {
-  try {
-    const m = (text || '').match(/\{[\s\S]*\}/)
-    return m ? JSON.parse(m[0]) : null
-  } catch {
-    return null
+  const m = (text || '').match(/\{[\s\S]*\}/)
+  if (!m) return null
+  for (const t of [m[0], m[0].replace(/,\s*([}\]])/g, '$1')]) {
+    try { return JSON.parse(t) } catch { /* try the forgiving read */ }
   }
+  return null
 }

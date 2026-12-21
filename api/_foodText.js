@@ -115,10 +115,15 @@ export async function askClaude(apiKey, system, content, models = MODELS) {
   throw new Error(`Anthropic API error (food text): ${last}`)
 }
 
+// The first {...} block. Forgives a stray comma before a closing bracket, which the
+// fast model now and then leaves ("fats_g":15,}).
 export function parsePlan(text) {
   const m = String(text).match(/\{[\s\S]*\}/)
   if (!m) return null
-  try { return JSON.parse(m[0]) } catch { return null }
+  for (const t of [m[0], m[0].replace(/,\s*([}\]])/g, '$1')]) {
+    try { return JSON.parse(t) } catch { /* try the forgiving read */ }
+  }
+  return null
 }
 
 // A database row far from the AI's own estimate (over 2.5 times either way) is more

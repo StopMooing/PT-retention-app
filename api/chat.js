@@ -67,8 +67,11 @@ const round1 = (n) => Math.round(n * 10) / 10
 export async function checkMealsAgainstDatabase(text, supabase) {
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) return text
-  let plan
-  try { plan = JSON.parse(m[0]) } catch { return text }
+  let plan = null
+  for (const t of [m[0], m[0].replace(/,\s*([}\]])/g, '$1')]) {
+    try { plan = JSON.parse(t); break } catch { /* a stray comma: try the forgiving read */ }
+  }
+  if (!plan) return text
   if (!Array.isArray(plan?.meals)) return text
   const ingredients = plan.meals.flatMap((meal) => (Array.isArray(meal.ingredients) ? meal.ingredients : []))
   if (ingredients.length === 0) return text
