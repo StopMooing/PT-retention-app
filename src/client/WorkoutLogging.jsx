@@ -1265,10 +1265,16 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         title={typed ? setTypeOf(target.type).label : undefined}
                         className={cx('text-center text-[15px] font-bold tabular-nums', isDone ? 'text-accent' : typed ? 'text-muted' : 'text-ink')}
                       >{label}</span>
-                      <span className="text-[13px] text-muted tabular-nums truncate flex items-center gap-1">
-                        {bestSets[`${rowKey}-${setNum}`] && <Trophy size={14} className="text-ink shrink-0" aria-label="New best" />}
-                        <span className="truncate">{prevText}</span>
-                      </span>
+                      {/* A set that beat their best says so here, in place of last time's numbers,
+                          so the trophy can't be read as belonging to last time. */}
+                      {bestSets[`${rowKey}-${setNum}`] ? (
+                        <span className="text-[13px] font-bold text-ink truncate flex items-center gap-1">
+                          <Trophy size={14} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate">New best</span>
+                        </span>
+                      ) : (
+                        <span className="text-[13px] text-muted tabular-nums truncate">{prevText}</span>
+                      )}
                       {showKg && <input
                         type="text" inputMode="decimal" aria-label={`Set ${setNum} kg`}
                         value={setInfo.weight || ''}
