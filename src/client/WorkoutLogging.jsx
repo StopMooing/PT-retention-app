@@ -4,7 +4,7 @@
 // session updates it in place. AI workouts have their exercise names matched with
 // resolve_exercise_ids. Ticked sets are kept as a draft on the phone until saved.
 import { useState, useEffect, useMemo } from 'react'
-import { Check, Trophy, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator, Weight, MapPin, ChevronDown } from 'lucide-react'
+import { Check, Trophy, TrendingUp, Timer, SkipForward, Share2, X, Plus, Minus, Info, ArrowLeftRight, Calculator, Weight, MapPin, ChevronDown } from 'lucide-react'
 import { supabase } from '../supabase'
 import { Button, Card, Chip, Sheet, Hero } from '../ui'
 import { ShareSheet } from './ShareStory'
@@ -16,7 +16,7 @@ import { useRestTimer } from './useRestTimer'
 import BodyMap, { HeatKey } from './BodyMap'
 import { bodyHeat } from '../lib/muscles.js'
 import { toLocalDateStr } from './dates'
-import { workoutKey, workoutName as nameOf, plural, estimated1RM, fmtKg, fmtEstMax } from './metrics'
+import { workoutKey, workoutName as nameOf, plural, estimated1RM, fmtKg } from './metrics'
 import { nextWeight } from '../lib/progression.js'
 import { plannedSets, prescriptionText, setTypeOf, setTypeHints, setLabels, supersets, exerciseLabels, blocks } from '../lib/setTargets.js'
 import { applySwap } from '../lib/swaps.js'
@@ -438,12 +438,10 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [infoFor, setInfoFor] = useState(null) // an exercises row: { id, name, muscle_group }
   const [previousSets, setPreviousSets] = useState({})
-  // The client's stored bests per exercise ({ [exerciseId]: { e1rm, bestSet } }), for a new
-  // best the moment it happens, and the best so far this session (so it shows once a lift).
-  const [storedBests, setStoredBests] = useState({})
-  const [sessionBests, setSessionBests] = useState({})
+  // The heaviest weight this client has ever lifted on each exercise before this session
+  // ({ [exerciseId]: kg }), for a new best the moment it happens (see setMarks).
+  const [heaviestBefore, setHeaviestBefore] = useState({})
   const [liveBest, setLiveBest] = useState(null) // { text, key } shown for a few seconds
-  const [bestSets, setBestSets] = useState({}) // "rowKey-set" of sets that set a new best
   const rest = useRestTimer(restAlerts ? client?.user_id ?? null : null)
   const [aiExercises, setAiExercises] = useState(null)
   const [aiParseError, setAiParseError] = useState(false)
@@ -487,16 +485,6 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     // When editing, "previous" means the session before this one, never this one itself.
     const before = existingLog?.logged_at || new Date().toISOString()
     ;(async () => {
-      // Stored bests, read alongside (only for a new session: an edit isn't a live moment).
-      if (!existingLog?.id) {
-        supabase.from('personal_bests').select('exercise_id, pb_type, value').eq('client_id', client.id).in('exercise_id', wantedIds).in('pb_type', ['1rm', 'best_set'])
-          .then(({ data, error }) => {
-            if (error || cancelled) return
-            const b = {}
-            for (const r of data ?? []) (b[r.exercise_id] ||= {})[r.pb_type === '1rm' ? 'e1rm' : 'bestSet'] = Number(r.value) || 0
-            setStoredBests(b)
-          })
-      }
       const { data: setRows } = await supabase
         .from('workout_set_logs')
         .select('exercise_id, set_number, weight_kg, reps_completed, distance_cm, logged_at, workout_log_id')
@@ -508,8 +496,11 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       if (cancelled) return
       const latestSessionDate = {}
       const prev = {}
+      const heaviest = {}
       for (const row of setRows ?? []) {
         if (existingLog?.id && row.workout_log_id === existingLog.id) continue
+        const kg = Number(row.weight_kg) || 0
+        if (kg > (heaviest[row.exercise_id] || 0) && Number(row.reps_completed) > 0) heaviest[row.exercise_id] = kg
         const eid = row.exercise_id
         const dateStr = toLocalDateStr(new Date(row.logged_at))
         if (!latestSessionDate[eid]) latestSessionDate[eid] = dateStr
@@ -518,6 +509,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
       }
       for (const eid of Object.keys(prev)) prev[eid].sort((a, b) => a.set_number - b.set_number)
       setPreviousSets(prev)
+      setHeaviestBefore(heaviest)
     })()
     return () => { cancelled = true }
   }, [trackedExercises, client?.id, existingLog?.id, existingLog?.logged_at])
@@ -749,7 +741,14 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     }
     setNeedReps(null)
     updateSet(rowKey, setNumber, 'done', true)
-    if (!isWarmup(ex, setNumber)) checkLiveBest(ex, setNumber, weightFor({ weight: usedWeight }), repsFor({ reps: usedReps }, ex, setNumber))
+    // The heaviest they've ever lifted on this: say so now, with a buzz.
+    const withThis = { ...setData, [rowKey]: { ...(setData[rowKey] || {}), [setNumber]: { ...current, weight: usedWeight, reps: usedReps, done: true } } }
+    if (setMarks(ex, withThis)[setNumber] === 'best') {
+      const kg = weightFor({ weight: usedWeight })
+      const was = heaviestBefore[ex.exercise_id ?? ex.exercises?.id]
+      setLiveBest((prev) => ({ text: `New best: ${ex.exercises?.name || 'Exercise'}, ${fmtKg(kg)} kg (was ${fmtKg(was)} kg)`, key: (prev?.key || 0) + 1 }))
+      try { navigator.vibrate?.([60, 40, 60, 40, 120]) } catch { /* not supported */ }
+    }
     const mark = superMarks[ex.id]
     const restFor = mark && !mark.last ? 0 : target.rest_seconds ?? ex.rest_seconds
     if (restFor) rest.start(restFor)
@@ -780,26 +779,30 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
     })
   }
 
-  // A set that beats this client's stored best for the lift, the moment it's ticked. Free
-  // weights compare the estimated max (as on Progress), machines and cables the best set
-  // (kg x reps). Only against a best that exists: a first time isn't a "new best".
-  function checkLiveBest(ex, setNumber, kg, reps) {
-    const exerciseId = ex.exercise_id ?? ex.exercises?.id
-    if (!exerciseId || !(kg > 0) || !(reps > 0) || isJumpOrThrow(ex.exercises)) return
-    const stored = storedBests[exerciseId]
-    if (!stored) return
-    const name = ex.exercises?.name || 'Exercise'
-    const machine = /\((machine|cable|smith)/i.test(name)
-    const score = machine ? kg * reps : estimated1RM(kg, reps)
-    const before = Math.max(machine ? stored.bestSet || 0 : stored.e1rm || 0, sessionBests[exerciseId] || 0)
-    if (!(before > 0) || score <= before) return
-    setSessionBests((b) => ({ ...b, [exerciseId]: score }))
-    setBestSets((b) => ({ ...b, [`${ex.id}-${setNumber}`]: true }))
-    const text = machine
-      ? `New best set: ${name}, ${fmtKg(kg)} kg × ${reps}`
-      : `New best: ${name}, est. max ${fmtEstMax(score)} kg (was ${fmtEstMax(machine ? 0 : stored.e1rm)})`
-    setLiveBest((prev) => ({ text, key: (prev?.key || 0) + 1 }))
-    try { navigator.vibrate?.([60, 40, 60, 40, 120]) } catch { /* not supported */ }
+  // What each ticked set earned, worked out from the ticked sets (so unticking takes it
+  // away): 'best' for the heaviest weight they've ever lifted on this exercise (the same
+  // rule as "Heaviest ever" on the finished screen), 'up' (Beat last time) for heavier than anything last
+  // session. A set has to be heavier than today's earlier sets too, so each new high shows
+  // once. Not for a first time (nothing to beat), bodyweight, jumps or an edited session.
+  function setMarks(ex, data) {
+    const marks = {}
+    if (isEditing || isJumpOrThrow(ex.exercises)) return marks
+    const eid = ex.exercise_id ?? ex.exercises?.id
+    const ever = heaviestBefore[eid] || 0
+    const last = Math.max(0, ...(previousSets[eid] || []).map((p) => Number(p.weight_kg) || 0))
+    const rows = data[ex.id] || {}
+    let today = 0
+    for (let n = 1; n <= setsOf(ex, rows); n++) {
+      const set = rows[n]
+      if (!set?.done || isWarmup(ex, n)) continue
+      const kg = weightFor(set)
+      if (kg > 0 && repsFor(set, ex, n) > 0) {
+        if (ever > 0 && kg > Math.max(ever, today)) marks[n] = 'best'
+        else if (last > 0 && kg > Math.max(last, today)) marks[n] = 'up'
+      }
+      if (kg > today) today = kg
+    }
+    return marks
   }
 
   const totalSetsCount = loggableExercises.reduce((sum, ex) => sum + workingSets(ex, setData[ex.id]).length, 0)
@@ -1195,6 +1198,7 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
             const showKg = !measure && (takesWeight(ex.exercises) || prevSets.some((p) => p?.weight_kg > 0)
               || plannedSets(ex).some((t) => t.weight_kg > 0) || Object.values(exSetData).some((v) => parseFloat(v?.weight) > 0))
             const cols = showKg || measure ? 'grid-cols-[28px_1fr_64px_56px_40px]' : 'grid-cols-[28px_1fr_72px_40px]'
+            const marks = setMarks(ex, setData)
             return (
               <div key={rowKey} className="space-y-3">
               {isCurrent && (
@@ -1265,15 +1269,20 @@ export default function WorkoutLogging({ scheduledWorkout, existingLog, exercise
                         title={typed ? setTypeOf(target.type).label : undefined}
                         className={cx('text-center text-[15px] font-bold tabular-nums', isDone ? 'text-accent' : typed ? 'text-muted' : 'text-ink')}
                       >{label}</span>
-                      {/* A set that beat their best says so here, in place of last time's numbers,
-                          so the trophy can't be read as belonging to last time. */}
-                      {bestSets[`${rowKey}-${setNum}`] ? (
-                        <span className="text-[13px] font-bold text-ink truncate flex items-center gap-1">
-                          <Trophy size={14} className="shrink-0" aria-hidden="true" />
-                          <span className="truncate">New best</span>
+                      {/* A ticked set that earned something says so here, in place of last
+                          time's numbers, so it can't be read as belonging to last time.
+                          No clipping box (overflow hidden) on these: Safari on iPhone sizes
+                          the text before the even-width digits and cut the last one off. */}
+                      {marks[setNum] === 'best' ? (
+                        <span className="text-[13px] font-bold text-ink whitespace-nowrap flex items-center gap-1 min-w-0">
+                          <Trophy size={14} className="shrink-0" aria-hidden="true" />New best
+                        </span>
+                      ) : marks[setNum] === 'up' ? (
+                        <span className="text-[13px] leading-tight font-semibold text-ink flex items-center gap-1 min-w-0">
+                          <TrendingUp size={14} className="shrink-0" aria-hidden="true" /><span>Beat last time</span>
                         </span>
                       ) : (
-                        <span className="text-[13px] text-muted tabular-nums truncate">{prevText}</span>
+                        <span className="text-[13px] text-muted whitespace-nowrap min-w-0">{prevText}</span>
                       )}
                       {showKg && <input
                         type="text" inputMode="decimal" aria-label={`Set ${setNum} kg`}
